@@ -27,6 +27,9 @@ const TITLES = [
   [/^\/member/, "會員中心"], [/^\/campboss/, "營主中心"], [/^\/about/, "關於森活營家"], [/^\/terms/, "服務條款"], [/^\/contact/, "聯絡我們"], [/^\/search/, "搜尋結果"],
 ];
 
+/** 頁面類型（取代 CSS :has()，讓所有瀏覽器都套得到頁尾銜接樣式） */
+const pageMod = (p) => /^\/products\/\d+/.test(p) ? " pg-sim" : /^\/(login|camplogin|signupuser|signupcamp|forgotpw|code)$/i.test(p) ? " pg-auth" : /^\/(camplist|products)$/.test(p) ? " pg-mtn" : "";
+
 function Layout() {
   useMotion();
   const { pathname } = useLocation();
@@ -42,7 +45,7 @@ function Layout() {
     <div className="inner">
       <a className="sr skip" href="#main">跳到主要內容</a>
       <Navbar />
-      <main className="page" id="main" key={pathname.split("/").slice(0, 2).join("/")}>
+      <main className={"page" + pageMod(pathname)} id="main" key={pathname.split("/").slice(0, 2).join("/")}>
         {!ready && !info.demo ? <div className="loading" style={{ minHeight: "70vh" }}>{bootErr
           ? <><span>{bootErr}</span><button type="button" className="btn btn-o btn-sm" onClick={() => window.location.reload()}>重新整理</button></>
           : <><span className="spin"></span><span>伺服器喚醒中，第一次開啟約需 30 秒，請稍候…</span></>}</div> : (

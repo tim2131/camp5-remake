@@ -50,9 +50,9 @@ export default function Calendar({ campId, start, end, onPick, readOnly }) {
     return (
       <div key={m}>
         <div className="mh">
-          <span className="mnav">{off === 0 && <button type="button" onClick={() => setBase(prevMonth(base))} disabled={base <= ym(t0)} aria-label="上個月"><Icon n="left" /></button>}</span>
+          <span className={"mnav" + (off === 0 ? " on" : "")}>{off === 0 && <button type="button" onClick={() => setBase(prevMonth(base))} disabled={base <= ym(t0)} aria-label="上個月"><Icon n="left" /></button>}</span>
           <span>{EN[mo - 1]} {y}</span>
-          <span className="mnav">{off === 1 && <button type="button" onClick={() => setBase(nextMonth(base))} aria-label="下個月"><Icon n="right" /></button>}</span>
+          <span className={"mnav" + (off === 1 ? " on" : "")}>{off === 1 && <button type="button" onClick={() => setBase(nextMonth(base))} aria-label="下個月"><Icon n="right" /></button>}</span>
         </div>
         <table><thead><tr>{["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"].map((x) => <th key={x}>{x}</th>)}</tr></thead><tbody>{rows}</tbody></table>
       </div>

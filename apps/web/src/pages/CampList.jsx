@@ -50,8 +50,8 @@ export default function CampList() {
 
   return (
     <>
-      <section className="listhero"><img src="/img/camplist.jpg" alt="" data-px="1" /><div className="tt"><Split as="h1">營地一覽</Split><p data-rv="up" style={{ "--d": ".4s" }}>找一個對土地友善的地方，好好睡一晚</p></div></section>
-      <section className="mtn" style={{ padding: "40px 0 20px" }}>
+      <section className="listhero lcut"><img src="/img/camplist.jpg" alt="" data-px="1" /><div className="tt"><Split as="h1">營地一覽</Split><p data-rv="up" style={{ "--d": ".4s" }}>找一個對土地友善的地方，好好睡一晚</p></div></section>
+      <section className="mtn lmtn" style={{ padding: "40px 0 20px" }}>
         <div className="bg lbg"><img className="lt" src="/img/bg-cl-top.png" alt="" /><img className="lb" src="/img/bg-cl-bot.png" alt="" /></div>
         <div className="wrap"><div className="lay">
           <aside className="side" data-rv="l"><Filters f={f} sel={sel} toggle={toggle} />

@@ -16,6 +16,19 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "4.3.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
     "vite": "5.4.11"
-  }
+  },
+  "browserslist": [
+    "> 0.3%",
+    "last 2 versions",
+    "Firefox ESR",
+    "not dead",
+    "Safari >= 15",
+    "iOS >= 15",
+    "Chrome >= 90",
+    "Edge >= 90",
+    "Samsung >= 14"
+  ]
 }

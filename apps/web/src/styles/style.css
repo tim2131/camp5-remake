@@ -341,13 +341,13 @@ select.inp{appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http
 .bsec,.lsec{position:relative;isolation:isolate}
 .bsec{--bt:9.86vw;--bb:6.77vw;z-index:2}
 .lsec{--bb:6.2vw}
-.lsec:has(.band.top){--bt:9.86vw}
+.lsec.has-top{--bt:9.86vw}
 /* 區塊底色只鋪在上下山形之間（山形透明處露出下一層），用一個色塊而不是背景尺寸，Figma 也能照樣重建 */
 .feat::before,.bsec::before,.lsec::before{content:"";position:absolute;left:0;right:0;z-index:-2;pointer-events:none}
 .feat::before{top:0;bottom:calc(var(--bb,0px) - 4px);background:var(--fc)}
 .bsec::before{top:calc(var(--bt) - 4px);bottom:calc(var(--bb) - 4px);background:#E9E3DA}
 .lsec::before{top:0;bottom:calc(var(--bb) - 4px);background:#DCE1D9}
-.lsec:has(.band.top)::before{top:calc(var(--bt) - 4px)}
+.lsec.has-top::before{top:calc(var(--bt) - 4px)}
 .lsec.under{z-index:1;margin-top:-3.125vw}
 .addon{padding:calc(9.86vw + 50px) 0 calc(6.77vw + 60px);margin-top:70px}
 .addon .acards{display:grid;grid-template-columns:repeat(4,1fr);gap:26px;margin-top:34px}
@@ -468,8 +468,8 @@ select.inp{appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http
 .alt h3{margin-bottom:20px}
 .alt ul{padding-left:18px;margin:0;color:var(--ink2);font-size:15px;line-height:2.1}
 .sim{position:relative;padding:70px 0 90px;background:var(--be)}
-.sim+.foot,.page:has(.sim:last-child)+.foot{margin-top:0}
-.page:has(.sim:last-child)+.foot .mt{background-color:var(--be)}
+.sim+.foot,.page.pg-sim+.foot{margin-top:0}
+.page.pg-sim+.foot .mt{background-color:var(--be)}
 .sim .trk{display:flex;gap:26px;overflow:hidden;scroll-behavior:smooth}
 .sim .trk>.trk-in{flex:none;width:100%}
 .trk-in{display:flex;gap:26px;flex:none;width:100%;transition:transform .6s var(--ease);transform:translateX(calc(var(--i) * (100% + 26px) / -4))}
@@ -479,7 +479,7 @@ select.inp{appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http
 
 /* ---------- 登入註冊 ---------- */
 .auth{display:grid;grid-template-columns:1.45fr 1fr;min-height:min(calc(100vh - 80px),860px)}
-.auth+*,.page:has(.auth)+.foot{margin-top:0}
+.auth+*,.page.pg-auth+.foot{margin-top:0}
 .auth .aimg{position:relative;overflow:hidden}
 .auth .aimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:30% 50%;animation:kb 18s ease-in-out infinite alternate}
 @keyframes kb{to{transform:scale(1.08) translate(-1%,-1%)}}
@@ -577,7 +577,7 @@ select.inp{appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http
 .upload.row svg{width:22px;height:22px}
 .thumbs3{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .thumbs3 .upload{min-height:0;aspect-ratio:4/3;height:100%}
-.thumbs3:has(.upload:only-child){grid-template-columns:1fr}
+.thumbs3.only-up{grid-template-columns:1fr}
 .thumbs3 .upload:only-child{aspect-ratio:auto;min-height:200px}
 .thumbs3 .t{aspect-ratio:4/3;overflow:hidden;position:relative}
 .thumbs3 .t img{width:100%;height:100%;object-fit:cover}
@@ -1150,7 +1150,8 @@ body{font-size:clamp(15px,0.095vw + 14.63px,16px)}
 .recycle .rband{position:absolute;left:0;width:100%;height:auto;pointer-events:none}
 .recycle .rband.rt{top:-2.95vw}
 .recycle .rband.rb,.recycle .rband.rb0{bottom:-2.95vw;display:none}
-@media (max-width:767px){.recycle .rbg{background-image:url(/img/bg-p2-mid.jpg)}}
+/* 手機版：三步驟直排，底色跟著步驟走——露營、購物在綠色，回收在橘色色塊（桌機版是中間那一欄） */
+@media (max-width:767px){.recycle .rbg{background-image:url(/img/bg-p2-m.jpg)}.recycle .fs:nth-child(3){position:relative;z-index:0}.recycle .fs:nth-child(3)::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;-webkit-transform:translateX(-50%);transform:translateX(-50%);top:-33px;bottom:-33px;background:rgba(167,100,62,.6)}}
 @media (max-width:1199px){.recycle .rband.rb{display:block}.recycle .rband.rb0{display:none}}
 @media (min-width:1200px){.recycle .rband.rb0{display:block}}
 
@@ -1183,20 +1184,20 @@ body{font-size:clamp(15px,0.095vw + 14.63px,16px)}
 @media (max-width:767px){.sim .arr{top:calc(8px + (100cqw - 14px) / 4)}}
 @media (min-width:768px) and (max-width:1199px){.sim .arr{top:calc(8px + (100cqw - 52px) / 6)}}
 /* 列表頁頂部斜帶不可壓到文字：內容從斜帶完全結束的位置（約 13.5vw）才開始 */
-.mtn:has(>.lbg){padding-top:calc(13.5vw + 44px)!important}
+.mtn.lmtn{padding-top:calc(13.5vw + 44px)!important}
 /* 登入／註冊頁：頁尾山形直接疊在登入區下緣（照片、米色表單底），不要出現平切邊＋一條白縫 */
-.page:has(.auth)+.foot{margin-top:-13.9vw}
+.page.pg-auth+.foot{margin-top:-13.9vw}
 .auth .af{padding-bottom:calc(50px + 13.9vw)}
 @media (max-width:767px){.auth .af{padding-bottom:calc(36px + 13.9vw)}}
 /* 列表頁最後一區（米色／綠色）延伸到頁尾山形底下，不要出現平切邊＋白縫 */
-.page:has(>.mtn:last-child)+.foot{margin-top:-13.9vw}
-.mtn:has(>.lbg){padding-bottom:calc(30px + 13.9vw)!important}
+.page.pg-mtn+.foot{margin-top:-13.9vw}
+.mtn.lmtn{padding-bottom:calc(30px + 13.9vw)!important}
 /* 列表頁：主視覺照片底部依斜帶角度斜切（照片滿版、直接被切，取代原本的白色三角），跟首頁主視覺切法一致；斜帶與內容整段往上靠 */
-.listhero:has(+.mtn>.lbg){z-index:2;clip-path:polygon(0 0,100% 0,100% calc(100% - 15vw + 1px),64.6% calc(100% - 7.65vw + 1px),31.25% calc(100% - 9.18vw + 1px),0 calc(100% + 1px))}
-.listhero+.mtn:has(>.lbg){margin-top:-15.15vw}
+.listhero.lcut{z-index:2;clip-path:polygon(0 0,100% 0,100% calc(100% - 15vw + 1px),64.6% calc(100% - 7.65vw + 1px),31.25% calc(100% - 9.18vw + 1px),0 calc(100% + 1px))}
+.listhero+.mtn.lmtn{margin-top:-15.15vw}
 /* 斜切後：大螢幕主視覺高度跟著寬度放大（比例同 1440），標題置中在沒被切掉的範圍，不會碰到切線 */
-.listhero:has(+.mtn>.lbg) .tt{bottom:8.5vw}
-@media (min-width:1441px){.listhero:has(+.mtn>.lbg){height:26.4vw}.listhero.tall:has(+.mtn>.lbg){height:30.6vw}}
+.listhero.lcut .tt{bottom:8.5vw}
+@media (min-width:1441px){.listhero.lcut{height:26.4vw}.listhero.tall.lcut{height:30.6vw}}
 /* 圖片上的白字：加一層柔和的暗色濾鏡＋字影，任何照片都看得清楚（不會整張變暗） */
 .listhero .tt{background:radial-gradient(ellipse 60% 55% at 50% 50%,rgba(30,30,16,.42),rgba(30,30,16,.12) 70%,rgba(30,30,16,.08))}
 .listhero h1,.listhero p{text-shadow:0 2px 12px rgba(20,20,10,.45),0 0 2px rgba(20,20,10,.25)}
@@ -1228,7 +1229,7 @@ a.pic,a.ai,a.ti{display:block}
 .cal .mh .mnav button{width:24px;height:24px;display:grid;place-items:center;color:var(--dg)}
 .cal .mh .mnav button:disabled{opacity:.25;cursor:default}
 .cal .mh .mnav svg{width:16px;height:16px}
-.cal .mh .mnav:has(button){opacity:1}
+.cal .mh .mnav.on{opacity:1}
 /* 連結做成按鈕外觀時，行高跟 button 一樣 */
 a.lk,a.nav-login,a.nav-owner,a.btn{line-height:normal}
 a.lk{display:inline-block}

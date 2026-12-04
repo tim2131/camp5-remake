@@ -8,5 +8,5 @@ export default defineConfig({
     port: 5173,
     proxy: { "/api": { target: "http://localhost:3002", changeOrigin: false } },
   },
-  build: { outDir: "dist", sourcemap: false, chunkSizeWarningLimit: 900 },
+  build: { outDir: "dist", sourcemap: false, chunkSizeWarningLimit: 900, target: ["es2020", "safari15", "chrome90", "firefox90", "edge90"], cssTarget: ["safari15", "chrome90", "firefox90", "edge90"] },
 });

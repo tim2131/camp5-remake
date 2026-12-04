@@ -192,7 +192,7 @@ export function CampEdit() {
     <div data-rv="up">
       <div className="mh2"><h2>{!isNew && <Back to="/campboss/camps" />}{isNew ? "營地上架" : "編輯營地"}</h2>{!isNew && <StB s={camp.st} />}</div>
       <div className="panel"><h3>營地照片<span className="sub" style={{ fontSize: 12, fontWeight: 400 }}>第一張為封面，最多 8 張</span></h3>
-        <div className="thumbs3">
+        <div className={"thumbs3" + (f.imgs.length ? "" : " only-up")}>
           {f.imgs.map((m, i) => <div className="t cut" key={m + i}><img src={pic(m)} alt={`照片 ${i + 1}`} /><button type="button" className="x" onClick={() => setF((x) => ({ ...x, imgs: x.imgs.filter((_, k) => k !== i) }))} aria-label="刪除照片">×</button></div>)}
           {f.imgs.length < 8 && <label className="upload" style={{ cursor: "pointer" }}><Icon n="upload" /><span>{uploading ? "上傳中…" : "點擊上傳照片"}</span><small>JPG、PNG、WebP，單張 2MB 以內</small>
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => uploadFile(e.target.files[0])} disabled={uploading} /></label>}

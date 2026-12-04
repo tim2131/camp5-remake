@@ -1,5 +1,5 @@
 // 商品列表（原本 ProductsList.js＋PFilterbar.js）、商品詳細（原本 ProductDetail.js＋ProductReview.js＋SimilarProduct.js）
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api from "../utils/api";
 import { fmt } from "../utils/format";
@@ -53,8 +53,8 @@ export default function ProductsList() {
 
   return (
     <>
-      <section className="listhero tall"><img src="/img/shop-hero.jpg" alt="" data-px="1" /><div className="tt"><Split as="h1">優質環保商品</Split><p data-rv="up" style={{ "--d": ".4s" }}>每重複使用一次，就少一份垃圾</p></div></section>
-      <section className="mtn" style={{ padding: "40px 0 20px" }}>
+      <section className="listhero tall lcut"><img src="/img/shop-hero.jpg" alt="" data-px="1" /><div className="tt"><Split as="h1">優質環保商品</Split><p data-rv="up" style={{ "--d": ".4s" }}>每重複使用一次，就少一份垃圾</p></div></section>
+      <section className="mtn lmtn" style={{ padding: "40px 0 20px" }}>
         <div className="bg lbg"><img className="lt" src="/img/bg-cl-top.png" alt="" /><img className="lb" src="/img/bg-cl-bot.png" alt="" /></div>
         <div className="wrap"><div className="lay">
           <aside className="side" data-rv="l"><PFilters cats={cats} v={v} set={set} />
@@ -104,12 +104,22 @@ function PFilterSheet({ cats, sp, setSp }) {
 /** 你可能也喜歡：輪播 */
 function Similar({ items }) {
   const [i, setI] = useState(0);
+  const [top, setTop] = useState(null);
+  const box = useRef();
   const steps = Math.max(0, items.length - 4);
+  // 箭頭對齊商品圖片的垂直中心（不依賴 container query，舊瀏覽器也一樣）
+  useLayoutEffect(() => {
+    const fit = () => { const el = box.current, pic = el?.querySelector(".pic"); if (!el || !pic) return; const a = el.getBoundingClientRect(), r = pic.getBoundingClientRect(); setTop(r.top - a.top + r.height / 2); };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [items]);
+  const at = top == null ? undefined : { top };
   return (
-    <div className="ix ix-car simc" style={{ position: "relative" }}>
-      <button type="button" className="arr l" onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0} aria-label="上一個"><Icon n="left" /></button>
+    <div className="ix ix-car simc" style={{ position: "relative" }} ref={box}>
+      <button type="button" className="arr l" style={at} onClick={() => setI(Math.max(0, i - 1))} disabled={i === 0} aria-label="上一個"><Icon n="left" /></button>
       <div className="trk"><div className="trk-in" style={{ "--i": i }}>{items.map((x, k) => <div key={x.id} style={{ flex: "0 0 calc((100% - 78px)/4)" }}><ProdCard p={x} i={k} small /></div>)}</div></div>
-      <button type="button" className="arr r" onClick={() => setI(Math.min(steps, i + 1))} disabled={i >= steps} aria-label="下一個"><Icon n="right" /></button>
+      <button type="button" className="arr r" style={at} onClick={() => setI(Math.min(steps, i + 1))} disabled={i >= steps} aria-label="下一個"><Icon n="right" /></button>
     </div>
   );
 }
@@ -173,7 +183,7 @@ export function ProductDetail() {
         <div className="alt rev"><div className="ai" data-rv="r"><Img n={imgs[imgs.length - 1]} alt="" /></div><div data-rv="l"><h3 className="sec-t sm">尺寸規格</h3><ul>{Object.entries(p.spec).map(([k, x]) => <li key={k}>{k}：{x}</li>)}</ul></div></div>
       </div>
 
-      <section className="rv lsec" style={{ marginTop: 100 }}><img className="band top" src="/img/band-p5-top-lg.png" alt="" /><img className="band bot" src="/img/band-p4-bot.png" alt="" /><div className="wrap">
+      <section className="rv lsec has-top" style={{ marginTop: 100 }}><img className="band top" src="/img/band-p5-top-lg.png" alt="" /><img className="band bot" src="/img/band-p4-bot.png" alt="" /><div className="wrap">
         <div className="rvhead"><Split className="sec-t">商品評價</Split><Stars n={p.stars} cnt={p.rv} /><button type="button" className="btn btn-l btn-sm" onClick={writeReview}>撰寫評價</button></div>
         {rv && <Pager page={rv.page} pages={rv.pages} onChange={(pg) => api.get(`/products/${p.id}/reviews`, { params: { page: pg } }).then((r) => setRv(r.data))}>
           <div className="rvlist">{rv.data.map((r) => <div className="rvi" key={r.id}><span className="ava">{r.u[0]}</span><div><div className="who">{r.u}<Stars n={r.s} noNum /></div><div className="tx">{r.t}<small>{r.d}{r.spec ? `・規格：${r.spec}` : ""}</small></div></div></div>)}</div>
