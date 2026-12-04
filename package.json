@@ -1,0 +1,22 @@
+{
+  "name": "camp5-remake",
+  "version": "1.0.0",
+  "private": true,
+  "description": "森活營家：環保露營訂位＋回收集點＋環保商城（React + Node.js + MySQL），資策會 MFEE22 第五組專題重製",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.6"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c green,yellow \"npm run dev -w api\" \"npm run dev -w web\"",
+    "build": "npm run build -w web",
+    "start": "npm run start -w api",
+    "db:setup": "npm run db:setup -w api",
+    "test": "npm run test -w api"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
