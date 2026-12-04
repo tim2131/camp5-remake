@@ -55,7 +55,7 @@ export function MemberHome() {
       <div className="mh2"><h2>嗨，{d.name}</h2><span className="sub" style={{ fontSize: 13 }}>加入森活營家 {slash(d.since)}</span></div>
       <div className="kpis">
         <div className="kpi"><small>森活點數</small><b data-count={d.points}>{d.points}</b><span className="up">本月 +{monthPts}</span></div>
-        <div className="kpi"><small>露營次數</small><b>{d.kpi.recycled}</b><span className="up">訂位 {d.kpi.bookings} 筆</span></div>
+        <div className="kpi"><small>露營次數</small><b>{d.kpi.stays}</b><span className="up">回收審核通過 {d.kpi.recycled} 次</span></div>
         <div className="kpi"><small>可用優惠券</small><b>{d.kpi.coupons}</b><span className="up"><Link to="/member/coupons">到「優惠券」查看</Link></span></div>
         <div className="kpi"><small>會員等級</small><b style={{ fontSize: 22 }}>{d.level}</b><span className="up">{d.nextLevel ? `再消費 ${fmt(d.nextLevel.need)} 升級「${d.nextLevel.name}」` : "最高等級"}</span></div>
       </div>

@@ -7,13 +7,14 @@ const PRODUCT_FIELDS = `
   p.product_feats, p.product_spec, p.product_stock, pc.name AS cate, pc.id AS cate_id,
   (SELECT img FROM product_color WHERE product_id=p.Pid ORDER BY sort LIMIT 1) AS img,
   p.fav_base + (SELECT COUNT(*) FROM product_fav f JOIN user u ON u.id=f.user_id WHERE f.product_id=p.Pid AND u.sandbox_id=?) AS fav_count,
-  p.rate_base_count + (SELECT COUNT(*) FROM product_rate r JOIN user u ON u.id=r.user_id WHERE r.product_id=p.Pid AND u.sandbox_id=? AND r.valid=1) AS rate_count,
-  ROUND((p.rate_base_avg * p.rate_base_count + COALESCE((SELECT SUM(r.product_stars) FROM product_rate r JOIN user u ON u.id=r.user_id WHERE r.product_id=p.Pid AND u.sandbox_id=? AND r.valid=1), 0))
-    / NULLIF(p.rate_base_count + (SELECT COUNT(*) FROM product_rate r JOIN user u ON u.id=r.user_id WHERE r.product_id=p.Pid AND u.sandbox_id=? AND r.valid=1), 0), 1) AS stars,
+  (SELECT COUNT(*) FROM product_rate r LEFT JOIN user u ON u.id=r.user_id
+    WHERE r.product_id=p.Pid AND r.valid=1 AND (r.user_id IS NULL OR u.sandbox_id=?)) AS rate_count,
+  (SELECT ROUND(AVG(r.product_stars), 1) FROM product_rate r LEFT JOIN user u ON u.id=r.user_id
+    WHERE r.product_id=p.Pid AND r.valid=1 AND (r.user_id IS NULL OR u.sandbox_id=?)) AS stars,
   (SELECT COUNT(*) FROM product_fav f WHERE f.product_id=p.Pid AND f.user_id=?) AS is_fav
   FROM product p JOIN product_cate_big pc ON pc.id=p.category_id`;
 
-const productParams = (sbx, memberId) => [sbx, sbx, sbx, sbx, memberId || 0];
+const productParams = (sbx, memberId) => [sbx, sbx, sbx, memberId || 0];
 
 function shapeProduct(r) {
   return {

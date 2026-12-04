@@ -46,7 +46,8 @@ async function productReviews(pid, sbx, page = 1) {
      ORDER BY r.comment_time DESC, r.id DESC`, [pid, sbx]);
   const per = 3, pages = Math.max(1, Math.ceil(rows.length / per));
   page = Math.max(1, Math.min(pages, page));
-  return { page, pages, total: rows.length, data: rows.slice((page - 1) * per, page * per).map((r) => ({ ...r, u: r.u.includes("*") ? r.u : maskName(r.u) })) };
+  const dist = [5, 4, 3, 2, 1].map((n) => rows.filter((r) => r.s === n).length);
+  return { dist, page, pages, total: rows.length, data: rows.slice((page - 1) * per, page * per).map((r) => ({ ...r, u: r.u.includes("*") ? r.u : maskName(r.u) })) };
 }
 
 router.get("/products/:pid", async (req, res) => {

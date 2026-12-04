@@ -154,8 +154,8 @@ export default function CampDetail() {
       <section className={"rv lsec" + (acts.length ? " under" : "")}><img className="band bot" src="/img/band-p4-bot.png" alt="" /><div className="wrap">
         <div className="rvhead"><Split className="sec-t">營地評價</Split></div>
         <div className="rvsum" data-rv="up">
-          <div><div className="big">{c.stars.toFixed(1)}</div><Stars n={c.stars} cnt={c.rv} noNum /></div>
-          <div className="bars">{[[5, 72], [4, 20], [3, 6], [2, 1], [1, 1]].map(([s, p]) => <div key={s}><span>{s} 星</span><s><i style={{ width: `${p}%` }}></i></s><span>{p}%</span></div>)}</div>
+          <div><div className="big">{(rv && rv.total ? rv.dist.reduce((a, n, i) => a + n * (5 - i), 0) / rv.total : c.stars).toFixed(1)}</div><Stars n={rv && rv.total ? rv.dist.reduce((a, n, i) => a + n * (5 - i), 0) / rv.total : c.stars} cnt={rv ? rv.total : c.rv} noNum /></div>
+          <div className="bars">{(rv?.dist || [0, 0, 0, 0, 0]).map((n, i) => { const p = rv && rv.total ? Math.round((n / rv.total) * 100) : 0; return <div key={i}><span>{5 - i} 星</span><s><i style={{ width: `${p}%` }}></i></s><span>{p}%</span></div>; })}</div>
           <button type="button" className="btn btn-l btn-sm" onClick={writeReview}>撰寫評價</button>
         </div>
         {rv && <Pager page={rv.page} pages={rv.pages} onChange={rvPage}><div className="rvlist">{rv.data.map((r) => (

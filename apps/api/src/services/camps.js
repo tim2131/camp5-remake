@@ -8,7 +8,7 @@ const connection = require("../utils/db");
  */
 const VISIBLE = `((c.sandbox_id IS NULL AND NOT EXISTS (SELECT 1 FROM camp s WHERE s.sandbox_id=? AND s.base_cid=c.Cid)) OR c.sandbox_id=?)`;
 
-/** 列表與詳細頁共用的欄位：評分＝示範基數＋這個沙盒會員新寫的評價 */
+/** 列表與詳細頁共用的欄位：評分與則數直接由評價資料計算（所有人看得到的評價＋這個沙盒會員新寫的評價），跟評價列表一定對得起來 */
 const CAMP_FIELDS = `
   c.Cid, c.sandbox_id, c.base_cid, c.camp_name, c.camp_tag, c.camp_price, c.camp_price_old, c.camp_add, c.map_x, c.map_y,
   c.camp_note, c.camp_intro, c.camp_intro2, c.altitude, c.pet, c.theme, c.valid, c.campowner_id,
@@ -17,9 +17,10 @@ const CAMP_FIELDS = `
   (SELECT tc.tent_item FROM tent t JOIN tent_cate1 tc ON tc.id=t.tentcate_id WHERE t.camp_id=c.Cid AND t.valid=1 ORDER BY t.id LIMIT 1) AS main_tent,
   (SELECT GROUP_CONCAT(DISTINCT t.tentcate_id) FROM tent t WHERE t.camp_id=c.Cid AND t.valid=1) AS tent_types,
   c.fav_base + (SELECT COUNT(*) FROM camp_fav f JOIN user u ON u.id=f.user_id WHERE f.camp_id=c.Cid AND u.sandbox_id=?) AS fav_count,
-  c.rate_base_count + (SELECT COUNT(*) FROM camp_rate r JOIN user u ON u.id=r.user_id WHERE r.camp_id IN (c.Cid, COALESCE(c.base_cid, 0)) AND u.sandbox_id=? AND r.valid=1) AS rate_count,
-  ROUND((c.rate_base_avg * c.rate_base_count + COALESCE((SELECT SUM(r.camp_stars) FROM camp_rate r JOIN user u ON u.id=r.user_id WHERE r.camp_id IN (c.Cid, COALESCE(c.base_cid, 0)) AND u.sandbox_id=? AND r.valid=1), 0))
-    / NULLIF(c.rate_base_count + (SELECT COUNT(*) FROM camp_rate r JOIN user u ON u.id=r.user_id WHERE r.camp_id IN (c.Cid, COALESCE(c.base_cid, 0)) AND u.sandbox_id=? AND r.valid=1), 0), 1) AS stars,
+  (SELECT COUNT(*) FROM camp_rate r LEFT JOIN user u ON u.id=r.user_id
+    WHERE r.camp_id IN (c.Cid, COALESCE(c.base_cid, 0)) AND r.valid=1 AND (r.user_id IS NULL OR u.sandbox_id=?)) AS rate_count,
+  (SELECT ROUND(AVG(r.camp_stars), 1) FROM camp_rate r LEFT JOIN user u ON u.id=r.user_id
+    WHERE r.camp_id IN (c.Cid, COALESCE(c.base_cid, 0)) AND r.valid=1 AND (r.user_id IS NULL OR u.sandbox_id=?)) AS stars,
   (SELECT COUNT(*) FROM camp_fav f WHERE f.camp_id=c.Cid AND f.user_id=?) AS is_fav`;
 
 const CAMP_JOINS = `
@@ -29,7 +30,7 @@ const CAMP_JOINS = `
   JOIN camp_cate1 ce ON ce.id=c.campcate1_id
   LEFT JOIN camp_pic p ON p.camp_id=c.Cid`;
 
-const fieldParams = (sbx, memberId) => [sbx, sbx, sbx, sbx, memberId || 0];
+const fieldParams = (sbx, memberId) => [sbx, sbx, sbx, memberId || 0];
 
 const TAGS = ["", "促銷", "主打"];
 /** 整理成前端用的格式 */

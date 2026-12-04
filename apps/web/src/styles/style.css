@@ -156,7 +156,7 @@ h1,h2,h3,h4,h5,h6,p{margin:0}
 .inp::placeholder{color:var(--gy)}
 .inp:focus{border-color:var(--or);box-shadow:0 1px 0 var(--or)}
 .box{border:1px solid var(--dg);padding:8px 12px;background:#fff}
-select.inp{appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236A6842' stroke-width='1.5'/%3E%3C/svg%3E") right 4px center no-repeat}
+select.inp{-webkit-appearance:none;-moz-appearance:none;appearance:none;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236A6842' stroke-width='1.5'/%3E%3C/svg%3E") right 4px center no-repeat}
 .err{color:var(--or);font-size:12.5px;margin-top:4px}
 .ck{display:inline-flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
 .ck i{width:17px;height:17px;border:1.3px solid var(--dg);display:grid;place-items:center;background:#fff;transition:background .2s}
@@ -268,7 +268,7 @@ select.inp{appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http
 .chip.on{color:var(--dg)}
 .chip.on i{background:var(--dg)}
 .toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:26px;font-size:14px;color:var(--ink2)}
-.toolbar .sel{border:1px solid var(--dg);padding:5px 30px 5px 12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236A6842' stroke-width='1.5'/%3E%3C/svg%3E") right 10px center no-repeat;font-size:13px;color:var(--dg)}
+.toolbar .sel,.sel{-webkit-appearance:none;-moz-appearance:none;appearance:none;border-radius:0;border:1px solid var(--dg);padding:5px 30px 5px 12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236A6842' stroke-width='1.5'/%3E%3C/svg%3E") right 10px center no-repeat;font-size:13px;color:var(--dg)}
 .pager{display:flex;justify-content:center;gap:8px;margin-top:56px}
 .pager button{width:34px;height:34px;border:1px solid var(--dg);color:var(--dg);font-size:14px;transition:background .3s,color .3s}
 .pager button.on,.pager button:hover{background:var(--dg);color:#fff}
@@ -1234,3 +1234,10 @@ a.pic,a.ai,a.ti{display:block}
 a.lk,a.nav-login,a.nav-owner,a.btn{line-height:normal}
 a.lk{display:inline-block}
 @media (min-width:768px){a.nav-login,a.nav-owner{display:inline-block}}
+
+/* 下拉選單：關掉各瀏覽器原生箭頭，只留設計稿的箭頭 */
+select::-ms-expand{display:none}
+.sel{background-color:#fff;background-repeat:no-repeat;background-position:right 10px center;padding:5px 30px 5px 12px;font-size:13px;color:var(--dg);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236A6842' stroke-width='1.5'/%3E%3C/svg%3E")}
+.pager{flex-wrap:wrap}
+.pager .gap{width:22px;height:34px;display:grid;place-items:center;color:var(--ink3)}
+.pager .pv:disabled{opacity:.3;cursor:default;background:none;color:var(--dg)}

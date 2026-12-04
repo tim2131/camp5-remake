@@ -61,11 +61,21 @@ export function Tabs({ tabs, value, onChange, init = 0, hcls = "tabs2", cls = ""
   );
 }
 
+/** 頁碼：頁數多時只顯示目前頁附近（1 … 5 6 7 … 43），加上上一頁／下一頁 */
 export function Pager({ page, pages, onChange, children }) {
+  const nums = [];
+  for (let k = 1; k <= pages; k++) if (k === 1 || k === pages || Math.abs(k - page) <= 1 || (page <= 3 && k <= 4) || (page >= pages - 2 && k >= pages - 3)) nums.push(k);
+  const items = [];
+  nums.forEach((k, i) => { if (i && k - nums[i - 1] > 1) items.push("gap" + k); items.push(k); });
   return (
     <div className="ix ix-pager">
       <div key={page}>{children}</div>
-      {pages > 1 && <div className="pager">{Array.from({ length: pages }, (_, i) => i + 1).map((k) => <button type="button" key={k} className={k === page ? "on" : ""} onClick={() => onChange(k)} aria-label={`第 ${k} 頁`} aria-current={k === page ? "page" : undefined}>{k}</button>)}</div>}
+      {pages > 1 && <nav className="pager" aria-label="頁碼">
+        {pages > 5 && <button type="button" className="pv" onClick={() => onChange(page - 1)} disabled={page <= 1} aria-label="上一頁">‹</button>}
+        {items.map((k) => (typeof k === "string" ? <span key={k} className="gap" aria-hidden="true">…</span>
+          : <button type="button" key={k} className={k === page ? "on" : ""} onClick={() => onChange(k)} aria-label={`第 ${k} 頁`} aria-current={k === page ? "page" : undefined}>{k}</button>))}
+        {pages > 5 && <button type="button" className="pv" onClick={() => onChange(page + 1)} disabled={page >= pages} aria-label="下一頁">›</button>}
+      </nav>}
     </div>
   );
 }

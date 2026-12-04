@@ -103,23 +103,66 @@ async function seed() {
     for (const [i, s] of p.sizes.entries()) await connection.execute("INSERT INTO product_size (product_id, size, sort) VALUES (?, ?, ?)", [p.id, s, i]);
   }
 
-  // 評價（示範用的其他旅客）
-  for (const c of C.CAMPS) {
-    for (const r of C.REVIEWS) {
-      await connection.execute("INSERT INTO camp_rate (camp_id, reviewer_name, camp_comment, camp_stars, created_time) VALUES (?, ?, ?, ?, ?)",
-        [c.id, r.u, r.t, r.s, r.d.replace(/\//g, "-")]);
-    }
-  }
-  const pReviews = [
-    ["林**", 5, "2026-11-20", "質感很好，收起來真的很小，露營帶著走很方便。"],
-    ["陳**", 4, "2026-11-02", "顏色跟照片一樣，清洗也容易。"],
-    ["黃**", 5, "2026-10-18", "用點數兌換的，很划算！"],
-    ["張**", 4, "2026-09-30", "出貨很快，包裝也是環保材質。"],
-  ];
-  for (const p of C.PRODUCTS) for (const [u, s, d, t] of pReviews) {
-    await connection.execute("INSERT INTO product_rate (product_id, reviewer_name, product_comment, product_stars, comment_time) VALUES (?, ?, ?, ?, ?)", [p.id, u, t, s, d]);
-  }
+  // 評價（示範用的其他旅客）：每個營地、商品產生跟顯示則數一樣多的評價，星等平均＝卡片上的分數
+  await seedReviews(C);
   return true;
+}
+
+// ---------------- 示範評價產生器（固定亂數種子，每次產生的內容都一樣）
+function rng(seed) { let x = seed >>> 0 || 1; return () => ((x = (x * 1103515245 + 12345) >>> 0) / 4294967296); }
+const SURNAMES = "林陳黃張李王吳劉蔡楊許鄭謝郭洪曾邱廖賴周徐蘇葉莊呂江何蕭羅高潘簡朱鍾游彭詹胡施沈余盧梁趙顏柯翁魏孫戴".split("");
+const CAMP_TEXT = {
+  5: ["營地非常乾淨，營主很親切，晚上星星超多！", "帳篷寬敞，床墊好睡，一覺到天亮。", "早餐用在地食材，很好吃。", "回收站分類清楚，退房時交回收物就拿到點數。", "營主會教大家怎麼分類回收，很有意義。", "小朋友超喜歡這裡的手作課。", "衛浴乾淨、熱水很穩定。", "環境安靜，很適合放空。", "第一次帶狗狗來，有寵物淋浴間很貼心。", "{env}景色太美了，下次還要再來。", "營位之間距離夠，不會互相打擾。", "設備都很新，連插座都很夠用。"],
+  4: ["整體很推薦，只是假日人比較多。", "環境很棒，上山的路有點窄，晚上開車要小心。", "{env}很漂亮，可惜這次遇到下雨。", "服務很好，停車位稍微少一點。", "晚上有點冷，記得多帶一件外套。", "帳篷舒服，衛浴尖峰時間要排隊。", "很乾淨，餐點選擇可以再多一點。"],
+  3: ["環境不錯，但隔壁營位有點吵。", "設備普通，價格偏高一點。", "{env}很美，但蚊子比較多。"],
+  2: ["當天熱水不太穩定，希望改善。", "跟照片有些落差。"],
+  1: ["遇到大雨淹水，體驗不太好。"],
+};
+const PROD_TEXT = {
+  5: ["質感很好，露營帶著走很方便。", "用點數兌換的，很划算！", "出貨很快，包裝也是環保材質。", "顏色跟照片一樣，很喜歡。", "用了一陣子還是很耐用。", "送朋友也很適合。", "清洗很容易，不會留味道。"],
+  4: ["整體不錯，價格稍微高一點。", "好用，但比想像中重一點。", "品質好，希望多一點顏色。", "到貨速度普通，東西沒問題。"],
+  3: ["還可以，尺寸比想像中小。", "功能正常，但做工普通。"],
+  2: ["收到時外盒有點壓到。"],
+  1: ["跟描述不太一樣。"],
+};
+/** 產生 n 則星等，平均四捨五入後剛好等於 avg */
+function starList(n, avg, rand) {
+  const list = Array(n).fill(5);
+  let sum = 5 * n;
+  const target = Math.round(avg * n);
+  while (sum > target) {
+    const i = Math.floor(rand() * n);
+    const r = rand();
+    const step = list[i] === 5 ? 1 : r < 0.5 ? 1 : 0; // 多數是 4 星，少數更低
+    if (step && list[i] > 1) { list[i]--; sum--; }
+  }
+  return list;
+}
+function reviewRows(n, avg, seed, pool, ctx) {
+  const rand = rng(seed);
+  const stars = starList(n, avg, rand);
+  const end = Date.UTC(2026, 10, 28), span = 720 * 86400e3;
+  return stars.map((s, i) => {
+    const lines = pool[s];
+    let t = lines[Math.floor(rand() * lines.length)];
+    if (s >= 4 && rand() < 0.5) { const t2 = pool[5][Math.floor(rand() * pool[5].length)]; if (t2 !== t) t += t2; }
+    const d = new Date(end - Math.floor(span * (i / n) + rand() * 86400e3 * 3)).toISOString().slice(0, 10);
+    return [SURNAMES[Math.floor(rand() * SURNAMES.length)] + "**", t.replace("{env}", ctx.env || ""), s, d];
+  });
+}
+async function bulk(sql, rows, per = 200) {
+  for (let i = 0; i < rows.length; i += per) {
+    const part = rows.slice(i, i + per);
+    await connection.query(sql + " VALUES " + part.map((r) => "(" + r.map(() => "?").join(", ") + ")").join(", "), part.flat());
+  }
+}
+async function seedReviews(C) {
+  const camp = [];
+  for (const c of C.CAMPS) for (const [u, t, st, d] of reviewRows(c.rv, c.stars, c.id * 97, CAMP_TEXT, { env: c.env })) camp.push([c.id, u, t, st, d]);
+  await bulk("INSERT INTO camp_rate (camp_id, reviewer_name, camp_comment, camp_stars, created_time)", camp);
+  const prod = [];
+  for (const p of C.PRODUCTS) for (const [u, t, st, d] of reviewRows(p.rv, p.stars, 5000 + p.id * 31, PROD_TEXT, {})) prod.push([p.id, u, t, st, d]);
+  await bulk("INSERT INTO product_rate (product_id, reviewer_name, product_comment, product_stars, comment_time)", prod);
 }
 
 async function setup() {

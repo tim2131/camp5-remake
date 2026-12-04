@@ -69,7 +69,7 @@ router.get("/dashboard", async (req, res) => {
   const recycled = bookings.filter((b) => b.recycle_status === "approved").length;
   res.json({
     name: m.name, points: m.point, level: levelOf(m.acc_total), since: m.created_time.slice(0, 10),
-    kpi: { bookings: bookings.filter((b) => b.orderstatus_id !== 3).length, orders: orders.n, coupons: cps.n, favs: favs.n, recycled },
+    kpi: { bookings: bookings.filter((b) => b.orderstatus_id !== 3).length, stays: shaped.filter((b) => b.st === "已完成").length, orders: orders.n, coupons: cps.n, favs: favs.n, recycled },
     upcoming, points_log: points,
     nextLevel: LEVELS.find(([n]) => n > m.acc_total) ? { name: LEVELS.find(([n]) => n > m.acc_total)[1], need: LEVELS.find(([n]) => n > m.acc_total)[0] - m.acc_total } : null,
   });

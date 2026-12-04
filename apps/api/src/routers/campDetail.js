@@ -34,7 +34,8 @@ async function reviews(camp, sbx, page = 1) {
   );
   const per = 3, pages = Math.max(1, Math.ceil(rows.length / per));
   page = Math.max(1, Math.min(pages, page));
-  return { page, pages, total: rows.length, data: rows.slice((page - 1) * per, page * per).map((r) => ({ ...r, u: r.u.includes("*") ? r.u : maskName(r.u) })) };
+  const dist = [5, 4, 3, 2, 1].map((n) => rows.filter((r) => r.s === n).length); // 各星等則數（評價摘要的長條圖）
+  return { page, pages, total: rows.length, dist, data: rows.slice((page - 1) * per, page * per).map((r) => ({ ...r, u: r.u.includes("*") ? r.u : maskName(r.u) })) };
 }
 
 router.get("/camp/:campId", async (req, res) => {
