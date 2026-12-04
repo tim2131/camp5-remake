@@ -195,3 +195,4 @@ select.ainp{-webkit-appearance:none;-moz-appearance:none;appearance:none;padding
   .afilters .grow{-ms-flex-preferred-size:100%;flex-basis:100%}
 }
 .agrid2.eq{-webkit-box-align:stretch;-ms-flex-align:stretch;align-items:stretch}.agrid2.eq>.acard2{margin-bottom:0}
+@media (max-width:720px){.atable.cards td:empty{display:none}}

@@ -26,7 +26,7 @@ export default function Footer() {
             <Link to="/contact/ad">廣告洽談</Link>
             <Link to="/contact">聯絡我們</Link>
           </div>
-          <p className="cp">© 2021 森活營家，版權所有。</p>
+          <p className="cp">© 2027 森活營家，版權所有。</p>
         </div>
       </footer>
       <button type="button" className="totop" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="回到頂端"><Icon n="up" /></button>

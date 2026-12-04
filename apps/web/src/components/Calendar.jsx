@@ -24,10 +24,12 @@ export default function Calendar({ campId, start, end, onPick, readOnly }) {
     return () => { alive = false; };
   }, [campId, base]);
 
+  // 點日期＝入住日，預設住 2 晚（第二晚訂滿就住 1 晚）；接著再點後面的日期（14 晚內）可改退房日
   const pick = (d) => {
     if (readOnly) return;
-    if (picking && d > start) { onPick(start, nightsBetween(start, d) > 14 ? addDays(start, 14) : d); setPicking(false); }
-    else { onPick(d, addDays(d, 1)); setPicking(true); }
+    if (picking && d > start && nightsBetween(start, d) <= 14) { onPick(start, d); setPicking(false); return; }
+    const n1 = addDays(d, 1);
+    onPick(d, days[n1] && days[n1].full ? n1 : addDays(d, 2)); setPicking(true);
   };
 
   const month = (m, off) => {
@@ -66,7 +68,7 @@ export default function Calendar({ campId, start, end, onPick, readOnly }) {
         <span style={{ color: "var(--or)" }}>共 {start && end ? nightsBetween(start, end) : 0} 晚</span>
       </div>
       <div className="ms">{month(base, 0)}{month(nextMonth(base), 1)}</div>
-      <div className="ft"><span><span style={{ color: "var(--or)" }}>紅字</span>為假日價・灰色為已滿{!readOnly && "・先點入住日，再點退房日"}</span></div>
+      <div className="ft"><span><span style={{ color: "var(--or)" }}>紅字</span>為假日價・灰色為已滿{!readOnly && "・點日期選入住日（預設 2 晚），再點後面的日期可改退房日"}</span></div>
     </div>
   );
 }

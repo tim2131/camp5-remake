@@ -85,7 +85,7 @@ router.get("/camps", async (req, res) => {
        (SELECT COUNT(*) FROM camp_order o WHERE o.camp_id IN (c.Cid, COALESCE(c.base_cid, 0)) AND (o.sandbox_id IS NULL OR o.sandbox_id=?) AND o.orderstatus_id<>3) AS orders,
        (SELECT ROUND(AVG(r.camp_stars), 1) FROM camp_rate r LEFT JOIN user u ON u.id=r.user_id WHERE r.camp_id IN (c.Cid, COALESCE(c.base_cid, 0)) AND r.valid=1 AND ${RVIS("camp")}) AS stars
      FROM camp c JOIN camp_county cc ON cc.Yid=c.campcounty_id LEFT JOIN camp_pic p ON p.camp_id=c.Cid LEFT JOIN camp_owner ow ON ow.id=c.campowner_id
-     WHERE ${VISIBLE} ORDER BY c.valid=2 DESC, c.camp_tag=2 DESC, c.Cid`, [sbx, sbx, sbx, sbx, sbx]);
+     WHERE ${VISIBLE} ORDER BY c.valid=2 DESC, c.camp_tag=2 DESC, COALESCE(c.base_cid, c.Cid)`, [sbx, sbx, sbx, sbx, sbx]);
   res.json(rows.map((c) => ({ ...c, tagText: TAGS[c.tag] || "", st: VALID_TEXT[c.valid], stars: Number(c.stars || 0), owner: c.owner || "平台合作營地" })));
 });
 
@@ -143,7 +143,7 @@ router.get("/products", async (req, res) => {
        pc.name AS cat, p.category_id AS catId, (SELECT img FROM product_color WHERE product_id=p.Pid ORDER BY sort LIMIT 1) AS img,
        (SELECT COALESCE(SUM(d.quantity), 0) FROM product_orderdet d JOIN product_order o ON o.id=d.product_orderid JOIN user u ON u.id=o.user_id
          WHERE d.product_id IN (p.Pid, COALESCE(p.base_pid, 0)) AND u.sandbox_id=? AND o.orderstatus_id<>3) AS sold
-     FROM product p JOIN product_cate_big pc ON pc.id=p.category_id WHERE ${PVIS} ORDER BY p.valid DESC, p.product_tag=2 DESC, p.Pid`, [sbx, sbx, sbx]);
+     FROM product p JOIN product_cate_big pc ON pc.id=p.category_id WHERE ${PVIS} ORDER BY p.valid DESC, p.product_tag=2 DESC, COALESCE(p.base_pid, p.Pid)`, [sbx, sbx, sbx]);
   res.json(rows.map((p) => ({ ...p, sold: Number(p.sold), tagText: TAGS[p.tag] || "" })));
 });
 
@@ -399,7 +399,7 @@ router.get("/acts", async (req, res) => {
   const [rows] = await connection.query(
     `SELECT a.id, a.name, a.price, a.unit, a.when_text AS \`when\`, a.pic AS img, a.eco, a.valid, c.camp_name AS camp, c.valid AS campValid,
        (SELECT COALESCE(SUM(d.quantity), 0) FROM add_act_orderdet d JOIN camp_order o ON o.id=d.activity_order_id WHERE d.activity_id IN (a.id, COALESCE(a.base_aid, 0)) AND o.sandbox_id=? AND o.orderstatus_id<>3) AS sold
-     FROM add_act_intro a ${ACT_CAMP} WHERE ${AVIS} ORDER BY a.eco DESC, a.id`, [sbx, sbx, sbx, sbx]);
+     FROM add_act_intro a ${ACT_CAMP} WHERE ${AVIS} ORDER BY a.eco DESC, COALESCE(a.base_aid, a.id)`, [sbx, sbx, sbx, sbx]);
   res.json(rows.map((a) => ({ ...a, eco: !!a.eco, camp: a.camp || "全台合作營地", sold: Number(a.sold) })));
 });
 

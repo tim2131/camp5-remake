@@ -148,7 +148,7 @@ async function addPoints(conn, uid, v, note) {
 }
 
 // ---------------- 商品訂單
-const ORDER_STATUS = { 5: "已出貨", 6: "已付款", 8: "已完成", 3: "已取消" };
+const ORDER_STATUS = { 5: "已出貨", 6: "待出貨", 8: "已完成", 3: "已取消" };
 async function orderItems(oid, uid) {
   const [items] = await connection.execute(
     `SELECT d.product_id AS pid, p.product_name AS name, d.color, d.size, d.quantity AS qty, d.price, d.redeem_points AS pts,

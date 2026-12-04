@@ -30,7 +30,7 @@ router.get("/camplist", async (req, res) => {
   const q = String(req.query.q || "").trim().slice(0, 30);
   if (q) { where.push("(c.camp_name LIKE ? OR c.camp_add LIKE ? OR cc.camp_county LIKE ?)"); params.push(`%${q}%`, `%${q}%`, `%${q}%`); }
   const SORTS = { price_asc: "c.camp_price ASC", price_desc: "c.camp_price DESC", stars: "stars DESC", hot: "fav_count DESC" };
-  const order = SORTS[req.query.sort] || "c.camp_tag=2 DESC, c.Cid ASC";
+  const order = SORTS[req.query.sort] || "c.camp_tag=2 DESC, COALESCE(c.base_cid, c.Cid) ASC";
   const [rows] = await connection.query(`SELECT ${CAMP_FIELDS} ${CAMP_JOINS} WHERE ${where.join(" AND ")} ORDER BY ${order}`, params);
   const per = 9, page = Math.max(1, Math.min(99, Number(req.query.page) || 1));
   res.json({ total: rows.length, page, pages: Math.max(1, Math.ceil(rows.length / per)), data: rows.slice((page - 1) * per, page * per).map(shapeCamp) });
@@ -50,11 +50,11 @@ router.get("/filters", async (req, res) => {
 router.get("/home", async (req, res) => {
   const sbx = req.sandbox.id, mid = memberId(req);
   const [camps] = await connection.query(
-    `SELECT ${CAMP_FIELDS} ${CAMP_JOINS} WHERE c.valid=1 AND ${VISIBLE} ORDER BY c.camp_tag=2 DESC, stars DESC LIMIT 3`,
+    `SELECT ${CAMP_FIELDS} ${CAMP_JOINS} WHERE c.valid=1 AND ${VISIBLE} ORDER BY c.camp_tag=2 DESC, stars DESC, COALESCE(c.base_cid, c.Cid) LIMIT 3`,
     [...fieldParams(sbx, mid), sbx, sbx],
   );
   const [products] = await connection.query(
-    `SELECT ${PRODUCT_FIELDS} WHERE p.valid=1 AND ${PVIS} ORDER BY p.product_tag=2 DESC, stars DESC, p.Pid LIMIT 4`, [...productParams(sbx, mid), sbx, sbx]);
+    `SELECT ${PRODUCT_FIELDS} WHERE p.valid=1 AND ${PVIS} ORDER BY p.product_tag=2 DESC, stars DESC, COALESCE(p.base_pid, p.Pid) LIMIT 4`, [...productParams(sbx, mid), sbx, sbx]);
   // 首頁統計：全部由資料庫計算（平台歷史訂位＋這個沙盒的訂位），營主審核回收、會員訂位後會即時增加
   const [[campCount]] = await connection.query(`SELECT COUNT(*) AS n FROM camp c WHERE c.valid=1 AND ${VISIBLE}`, [sbx, sbx]);
   const [approved] = await connection.query("SELECT recycle_items FROM camp_order WHERE (sandbox_id IS NULL OR sandbox_id=?) AND recycle_status='approved'", [sbx]);

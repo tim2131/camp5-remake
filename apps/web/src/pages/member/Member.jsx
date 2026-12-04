@@ -164,7 +164,7 @@ export function OrderDetail() {
   const [o, reload] = useData(`/member/orders/${encodeURIComponent(no)}`);
   if (o === false) return <div className="panel empty"><h3>找不到這筆訂單</h3><Link className="tlink" to="/member/orders">回購買紀錄</Link></div>;
   if (!o) return <Loading />;
-  const done = o.st === "已付款" ? 2 : o.st === "已出貨" ? 3 : 4;
+  const done = o.st === "待出貨" ? 2 : o.st === "已出貨" ? 3 : 4;
   const canReview = ["已出貨", "已完成"].includes(o.st);
   const pending = o.items.filter((i) => !i.reviewed && i.price + i.pts >= 0);
   const again = async () => { const it = o.items[0]; if (await add({ id: it.pid, name: it.name }, { color: it.color, size: it.size })) nav("/p_orders/cart"); };

@@ -29,7 +29,7 @@ router.get("/productslist", async (req, res) => {
   if (prices.includes("high")) pc.push("p.product_price>1000");
   if (pc.length) where.push(`(${pc.join(" OR ")})`);
   const SORTS = { price_asc: "p.product_price ASC", price_desc: "p.product_price DESC", hot: "fav_count DESC" };
-  const [rows] = await connection.query(`SELECT ${PRODUCT_FIELDS} WHERE ${where.join(" AND ")} ORDER BY ${SORTS[req.query.sort] || "p.product_tag=2 DESC, p.Pid"}`, params);
+  const [rows] = await connection.query(`SELECT ${PRODUCT_FIELDS} WHERE ${where.join(" AND ")} ORDER BY ${SORTS[req.query.sort] || "p.product_tag=2 DESC, COALESCE(p.base_pid, p.Pid)"}`, params);
   const per = 9, page = Math.max(1, Math.min(99, Number(req.query.page) || 1));
   res.json({ total: rows.length, page, pages: Math.max(1, Math.ceil(rows.length / per)), data: rows.slice((page - 1) * per, page * per).map(shapeProduct) });
 });
@@ -59,7 +59,7 @@ router.get("/products/:pid", async (req, res) => {
   const p = await productOr404(req);
   const [colors] = await connection.execute("SELECT color AS n, hex AS c, img FROM product_color WHERE product_id=? ORDER BY sort", [p.Pid]);
   const [sizes] = await connection.execute("SELECT size FROM product_size WHERE product_id=? ORDER BY sort", [p.Pid]);
-  const [similar] = await connection.query(`SELECT ${PRODUCT_FIELDS} WHERE p.valid=1 AND p.Pid<>? AND ${PVIS} ORDER BY p.category_id=? DESC, p.Pid LIMIT 6`,
+  const [similar] = await connection.query(`SELECT ${PRODUCT_FIELDS} WHERE p.valid=1 AND p.Pid<>? AND ${PVIS} ORDER BY p.category_id=? DESC, COALESCE(p.base_pid, p.Pid) LIMIT 6`,
     [...productParams(req.sandbox.id, memberId(req)), p.Pid, req.sandbox.id, req.sandbox.id, p.cate_id]);
   res.json({
     ...shapeProduct(p),

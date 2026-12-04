@@ -74,6 +74,8 @@ export default function CampDetail() {
     loaded.current = c.id;
     startCamp(c.id);
     if (!book.start || book.start < today()) update(defaultDates());
+    // 換到新營地：預設先選第一種帳型 1 帳，下方馬上看得到預估金額（可以改數量或改選其他帳型）
+    if (book.campId !== c.id && c.tents.length) update((b) => (Object.values(b.tents).some(Boolean) ? {} : { tents: { [c.tents[0].id]: 1 } }));
   }, [c]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (c) document.title = c.name + "｜森活營家"; }, [c]);
 

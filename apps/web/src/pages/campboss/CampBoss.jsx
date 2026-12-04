@@ -369,8 +369,9 @@ export function OwnerOrders() {
   const [list] = useData("/campboss/orders");
   const { state } = useLocation();
   const [q, setQ] = useState("");
-  const tabs = ["全部", "待審核回收", "即將入住", "已完成"];
-  const fil = [() => true, (o) => o.recycleStatus === "pending", (o) => /已付款|今日入住/.test(o.st), (o) => o.st === "已完成" || o.st === "已取消"];
+  // 待處理：今天要辦理入住、入住中（退房時審核回收或辦理退房）
+  const tabs = ["全部", "待處理", "即將入住", "已完成"];
+  const fil = [() => true, (o) => o.recycleStatus === "pending" || /今日入住|入住中|今日退房/.test(o.st), (o) => o.st === "已付款", (o) => o.st === "已完成" || o.st === "已取消"];
   return (
     <div data-rv="up">
       <div className="mh2"><h2>訂單管理</h2><div className="promo" style={{ margin: 0 }}><input className="inp" placeholder="搜尋訂單編號、旅客" style={{ width: 200 }} value={q} maxLength={20} onChange={(e) => setQ(e.target.value)} aria-label="搜尋訂單" /></div></div>

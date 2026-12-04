@@ -1269,3 +1269,8 @@ select::-ms-expand{display:none}
 .apick button[aria-pressed=true]{border-color:var(--dg)}
 .apick img{width:100%;aspect-ratio:4/3;-o-object-fit:cover;object-fit:cover;display:block}
 @media (max-width:560px){.oprev{grid-template-columns:110px minmax(0,1fr)}}
+/* 進場動畫的位移不能讓頁面左右滑動：clip 不會破壞 sticky；舊瀏覽器退回 html 的 hidden */
+html{overflow-x:hidden}
+@supports (overflow:clip){.inner{overflow-x:clip}}
+select.inp{padding-right:24px;text-overflow:ellipsis}
+@media (max-width:400px){.tabs2{gap:14px}.tabs2 button{letter-spacing:.04em;font-size:14px}}

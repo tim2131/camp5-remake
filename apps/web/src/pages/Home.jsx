@@ -63,7 +63,7 @@ export default function Home() {
         </div>
           <div className="stats" data-rv="up" style={{ marginTop: 80 }}>
             <div><b data-count={s.recycled}>{s.recycled.toLocaleString()}</b><span>件回收物</span></div><div><b data-count={s.members}>{s.members.toLocaleString()}</b><span>位森友參與</span></div>
-            <div><b data-count={s.camps}>{s.camps}</b><span>個合作營地</span></div><div><b data-count={s.points}>{s.points.toLocaleString()}</b><span>點已兌換</span></div>
+            <div><b data-count={s.camps}>{s.camps}</b><span>個合作營地</span></div><div><b data-count={s.points}>{s.points.toLocaleString()}</b><span>點已核發</span></div>
           </div>
         </div>
       </section>

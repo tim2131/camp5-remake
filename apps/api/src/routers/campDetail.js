@@ -50,12 +50,12 @@ router.get("/camp/:campId", async (req, res) => {
   // 這個營地的加購活動＋全台的環保回收活動（只列這個營地能加購的，避免結帳時才說不能買）
   const [acts] = await connection.query(
     `SELECT a.id, a.name, a.price, a.unit, a.pic AS img, a.intro AS \`desc\`, a.when_text AS \`when\`, a.pts_text AS pts, a.eco FROM add_act_intro a
-     WHERE a.valid=1 AND (a.camp_id IN (?) OR a.eco=1) AND ${AVIS} ORDER BY a.eco DESC, a.id`,
+     WHERE a.valid=1 AND (a.camp_id IN (?) OR a.eco=1) AND ${AVIS} ORDER BY a.eco DESC, COALESCE(a.base_aid, a.id)`,
     [[camp.Cid, camp.base_cid || 0], req.sandbox.id, req.sandbox.id],
   );
   const extra = [];
   const [near] = await connection.query(
-    `SELECT ${CAMP_FIELDS} ${CAMP_JOINS} WHERE c.valid=1 AND ${VISIBLE} AND c.Cid<>? AND c.campregion_id=? ORDER BY stars DESC LIMIT 3`,
+    `SELECT ${CAMP_FIELDS} ${CAMP_JOINS} WHERE c.valid=1 AND ${VISIBLE} AND c.Cid<>? AND c.campregion_id=? ORDER BY stars DESC, COALESCE(c.base_cid, c.Cid) LIMIT 3`,
     [...fieldParams(sbx, memberId(req)), sbx, sbx, camp.Cid, camp.region_id],
   );
   res.json({
@@ -113,7 +113,7 @@ const shapeAct = (a) => ({ ...a, eco: !!a.eco, place: a.place || "全台合作�
 // 活動列表：只列舉辦營地有上架的活動
 router.get("/acts", async (req, res) => {
   const sbx = req.sandbox.id;
-  const [rows] = await connection.query(ACT_SQL + " ORDER BY a.eco DESC, a.id", [sbx, sbx, sbx]);
+  const [rows] = await connection.query(ACT_SQL + " ORDER BY a.eco DESC, COALESCE(a.base_aid, a.id)", [sbx, sbx, sbx]);
   res.json(rows.map(shapeAct));
 });
 

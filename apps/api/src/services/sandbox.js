@@ -173,7 +173,7 @@ async function createSandbox(ip) {
       `INSERT INTO camp (sandbox_id, campowner_id, campcate1_id, campregion_id, campcounty_id, camp_name, camp_price, camp_add, camp_intro, camp_intro2, camp_note, altitude, pet, theme, map_x, map_y, valid, created_time)
        VALUES (?, ?, 2, 1, 1, '關西・楓香營地', 1800, '新竹縣關西鎮金山里 12 鄰 68 號', ?, ?, '入住 15:00 後、退房 11:00 前。營區 22:00 後請降低音量。退房時請將回收物分類後交給營主。', 420, 1, '手作體驗', 0.42, 0.3, 2, ?)`,
       [id, ownerId, "被楓香林包圍的森林營地，秋冬整片轉紅。營區提供分類回收站與洗滌區，鼓勵自備餐具。", "退房時交回分類好的寶特瓶、鋁罐，可獲得森活點數。", pendingAt]);
-    await conn.execute("INSERT INTO camp_pic (camp_id, img1, img2, img3, img4, img5, img6, img7, img8) VALUES (?, 'camp22', 'camp23', 'camp24', '', '', '', '', '')", [pc.insertId]);
+    await conn.execute("INSERT INTO camp_pic (camp_id, img1, img2, img3, img4, img5, img6, img7, img8) VALUES (?, 'camp18', 'camp24', 'camp22b', '', '', '', '', '')", [pc.insertId]);
     for (const [type, name, holiday, weekday, qty, cap] of [[5, "鐘型帳 A", 2200, 1800, 6, "4 人"], [4, "蒙古包", 3200, 2600, 3, "6 人"]]) {
       await conn.execute("INSERT INTO tent (camp_id, tentcate_id, name, price, price_weekday, quantity, number, img, intro) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [pc.insertId, type, name, holiday, weekday, qty, cap, ["tent1", "tent2", "tent3", "tent4"][type % 4], `${name}，最多可住 ${cap}。`]);
@@ -230,10 +230,15 @@ async function createSandbox(ip) {
       ["李佳穎", "0918-200-552", "lee@example.com", 7, d(-2), d(0), tent(2), 1, 1900, "pending", "寶特瓶 × 6、玻璃瓶 × 2", -55],
       ["周子豪", "0933-888-020", "chou@example.com", 6, d(17), d(18), tent(0), 1, 1600, "", "", -9],
       ["郭怡君", "0955-123-731", "kuo@example.com", 8, d(-5), d(-3), tent(2), 1, 2800, "approved", "鋁罐 × 10", -60],
+      // 今天入住：營主可以示範「辦理入住 → 退房／審核回收」
+      ["陳品妤", "0928-660-415", "chenpy@example.com", 6, d(0), d(2), tent(2), 2, null, "", "", -30],
     ];
+    // 金額跟訂房頁算法一樣：週五、週六晚上是假日價
+    const stay = (t, start, nights) => { let s = 0; for (let i = 0; i < nights; i++) { const w = new Date(Date.parse(start + "T00:00:00Z") + i * 864e5).getUTCDay(); s += w === 5 || w === 6 ? t.price : t.price_weekday; } return s; };
     const lockedHash = await bcrypt.hash(crypto.randomBytes(18).toString("hex"), 8);
     const extra = [];
-    for (const [name, phone, email, status, start, end, t, people, total, recycle, items, joined] of guests) {
+    for (const [name, phone, email, status, start, end, t, people, total0, recycle, items, joined] of guests) {
+      const total = total0 ?? stay(t, start, 2);
       const pts = recycle === "approved" ? 15 : 0;
       const [gu] = await conn.execute("INSERT INTO user (sandbox_id, user_name, password, name, phone, created_time, acc_total, point, level) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '新森友')",
         [id, email, lockedHash, name, phone, d(joined) + " 09:00:00", total, 15 + pts]);
@@ -266,6 +271,12 @@ async function createSandbox(ip) {
       }
     }
 
+    // 前台「聯絡我們」送來的訊息：一則待處理、一則已處理（管理者後台「客服訊息」）
+    for (const [type, name, email, message, at, handled] of [
+      ["訂位問題", "周子豪", "chou@example.com", "【可以帶狗狗嗎】12 月訂了五峰・樂森營地，想帶家裡的柴犬一起去，請問營位可以帶寵物嗎？需要另外付清潔費嗎？", d(-1) + " 21:40:00", 0],
+      ["營地合作", "陳先生", "chen.camp@example.com", "【營地合作】我們在苗栗有一塊草地營區，有分類回收站，想了解成為合作營地需要準備哪些資料？", d(-6) + " 10:15:00", 1],
+    ]) await conn.execute("INSERT INTO contact_message (sandbox_id, type, name, email, message, handled, created_time) VALUES (?, ?, ?, ?, ?, ?, ?)", [id, type, name, email, message, handled, at]);
+
     // 操作紀錄：跟上面的示範資料一一對應（時間也一致）
     const [[own]] = await conn.execute("SELECT name FROM camp_owner WHERE id=?", [ownerId]);
     const [[adm]] = await conn.execute("SELECT name FROM admin WHERE id=?", [adminId]);
@@ -295,6 +306,7 @@ async function createSandbox(ip) {
       [M, "booking.create", mb[0].no, "五峰・樂森營地・NT$4,300", mb[0].created],
       [M, "order.create", pnos[0], "再生帆布托特包・NT$890", d(-1) + " 14:00:00"],
       [O, "camp.create", "關西・楓香營地", "送出營地資料，等待審核（2 種帳型）", pendingAt],
+      [A, "message.handle", "營地合作・陳先生", "已回信說明合作流程，標記已處理", d(-5) + " 11:00:00"],
     ];
     for (const g of extra) {
       const G = { role: "member", id: g.uid, name: g.name };

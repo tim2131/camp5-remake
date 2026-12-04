@@ -100,7 +100,7 @@ router.get("/camps/:id", async (req, res) => {
   const [tents] = await connection.execute("SELECT t.id, t.name, t.tentcate_id AS type, t.price AS holiday, t.price_weekday AS weekday, t.quantity AS qty, t.number AS cap, t.img FROM tent t WHERE t.camp_id=? AND t.valid=1 ORDER BY t.id", [c.Cid]);
   const [[f]] = await connection.execute("SELECT food, car, ac, wifi, tel, people FROM camp_facility WHERE camp_id=?", [c.Cid]);
   const [acts] = await connection.query(
-    `SELECT a.id, a.name, a.price, a.unit, a.intro, a.pic AS img, a.when_text AS \`when\`, a.pts_text AS pts, a.valid FROM add_act_intro a WHERE a.camp_id IN (?) AND ${AVIS} ORDER BY a.id`,
+    `SELECT a.id, a.name, a.price, a.unit, a.intro, a.pic AS img, a.when_text AS \`when\`, a.pts_text AS pts, a.valid FROM add_act_intro a WHERE a.camp_id IN (?) AND ${AVIS} ORDER BY COALESCE(a.base_aid, a.id)`,
     [[c.Cid, c.base_cid || 0], req.sandbox.id, req.sandbox.id]);
   res.json({
     acts, reviewNote: c.review_note,
