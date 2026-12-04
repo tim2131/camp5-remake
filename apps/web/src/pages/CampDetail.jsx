@@ -107,7 +107,7 @@ export default function CampDetail() {
         <Gallery imgs={c.imgs} />
         <div className="chead" style={{ position: "relative" }} data-rv="up">
           <h1>{c.name}</h1>
-          <div className="meta"><div className="tags"><span className="tg o">{c.county}</span><span className="tg g">{c.env}</span>{c.tent && <span className="tg">{c.tent}</span>}{c.pet && <span className="tg l">寵物友善</span>}</div><Stars n={c.stars} cnt={c.rv} />{c.alt > 0 && <span>海拔 {c.alt} m</span>}</div>
+          <div className="meta"><div className="tags"><span className="tg o">{c.county}</span><span className="tg g">{c.env}</span>{(c.tentNames?.length ? c.tentNames : c.tent ? [c.tent] : []).map((t) => <span className="tg" key={t}>{t}</span>)}{c.pet && <span className="tg l">寵物友善</span>}</div><Stars n={c.stars} cnt={c.rv} />{c.alt > 0 && <span>海拔 {c.alt} m</span>}</div>
           <p className="sub" style={{ marginTop: 6 }}>{c.addr}</p>
           <Heart on={fav.on} n={fav.n} onClick={fav.toggle} style={{ position: "absolute", right: 0, top: 4 }} />
         </div>

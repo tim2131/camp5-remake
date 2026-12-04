@@ -7,14 +7,14 @@ import { useUi } from "../context/UiContext";
 import { Ck, Field, Img, Split } from "../components/ui";
 import { Icon } from "../components/Icons";
 
-/** 一般會員／營主切換：保持在同一個位置，只換表單 */
-function RoleToggle({ owner, a, b }) {
+/** 一般會員／營主／管理者切換：保持在同一個位置，只換表單 */
+function RoleToggle({ role, paths }) {
   const nav = useNavigate();
   const { state } = useLocation();
+  const tabs = [["member", "一般會員"], ["owner", "營主"], ["admin", "管理者"]].filter(([k]) => paths[k]);
   return (
     <div className="toggle" role="tablist">
-      <button type="button" role="tab" aria-selected={!owner} className={owner ? "" : "on"} onClick={() => nav(a, { replace: true, state, preventScrollReset: true })}>一般會員</button>
-      <button type="button" role="tab" aria-selected={owner} className={owner ? "on" : ""} onClick={() => nav(b, { replace: true, state, preventScrollReset: true })}>營主</button>
+      {tabs.map(([k, t]) => <button type="button" role="tab" key={k} aria-selected={role === k} className={role === k ? "on" : ""} onClick={() => nav(paths[k], { replace: true, state, preventScrollReset: true })}>{t}</button>)}
     </div>
   );
 }
@@ -63,11 +63,13 @@ function OAuthBox({ provider, onDone }) {
   );
 }
 
-export function Login({ owner = false }) {
+export function Login({ owner: ownerProp = false, role: roleProp }) {
+  const role = roleProp || (ownerProp ? "owner" : "member");
+  const owner = role === "owner", isAdmin = role === "admin";
   const nav = useNavigate();
   const { state } = useLocation();
   const ui = useUi();
-  const { info, login, refresh, member, campmember } = useAuth();
+  const { info, login, refresh, member, campmember, admin } = useAuth();
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [remember, setRemember] = useState(true);
@@ -78,40 +80,43 @@ export function Login({ owner = false }) {
   // 切換身分時自動帶入對應的示範帳號（剛註冊的帳號優先）
   useEffect(() => {
     setErr("");
-    if (state?.email && !!state.owner === owner) { setEmail(state.email); setPw(""); return; }
-    if (info.demo) { setEmail(owner ? info.demo.owner : info.demo.member); setPw(info.demo.password); }
-  }, [owner, info.demo]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (state?.email && !!state.owner === owner && !isAdmin) { setEmail(state.email); setPw(""); return; }
+    if (info.demo) { setEmail(isAdmin ? info.demo.admin : owner ? info.demo.owner : info.demo.member); setPw(info.demo.password); }
+  }, [role, info.demo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = async (e) => {
     e.preventDefault();
     if (!email.trim() || !pw) return setErr("請輸入帳號與密碼");
     setBusy(true); setErr("");
     try {
-      await login(owner ? "campmember" : "member", email.trim(), pw, remember);
-      if (owner) { nav(from && from.startsWith("/campboss") ? from : "/campboss", { replace: true }); ui.toast("歡迎回來，營主！"); }
+      await login(isAdmin ? "admin" : owner ? "campmember" : "member", email.trim(), pw, remember);
+      if (isAdmin) { nav(from && from.startsWith("/admin") ? from : "/admin", { replace: true }); ui.toast("歡迎回來，管理者！"); }
+      else if (owner) { nav(from && from.startsWith("/campboss") ? from : "/campboss", { replace: true }); ui.toast("歡迎回來，營主！"); }
       else { nav(from && !from.startsWith("/login") ? from : "/", { replace: true }); ui.toast("登入成功，歡迎回來！"); }
     } catch (er) { setErr(errCode(er) === "LOCKED" ? errMsg(er) : errMsg(er, "登入失敗，請稍後再試")); } finally { setBusy(false); }
   };
   const oauth = (p) => ui.modal(<OAuthBox provider={p} onDone={async (nm) => { await refresh(); ui.close(); nav(from || "/", { replace: true }); ui.toast(`已使用 ${nm} 帳戶登入`); }} />, "oauth");
 
   return (
-    <div className={"auth" + (owner ? " owner" : "")}>
-      <div className="aimg"><Img n="login" eager /><p className="cap" data-rv="up">{owner ? "和我們一起經營對土地友善的營地" : "登入森活營家，開始你的環保露營"}</p></div>
+    <div className={"auth" + (owner || isAdmin ? " owner" : "")}>
+      <div className="aimg"><Img n="login" eager /><p className="cap" data-rv="up">{isAdmin ? "平台管理：審核營地、管理商品與訂單" : owner ? "和我們一起經營對土地友善的營地" : "登入森活營家，開始你的環保露營"}</p></div>
       <div className="af">
-        <div className="ah"><Split as="h1">登入</Split><RoleToggle owner={owner} a="/login" b="/camplogin" /></div>
+        <div className="ah"><Split as="h1">登入</Split><RoleToggle role={role} paths={{ member: "/login", owner: "/camplogin", admin: "/adminlogin" }} /></div>
         <form data-rv="up" onSubmit={submit} noValidate>
           {from && <p className="hint">請先登入，登入後會回到剛剛的頁面</p>}
-          <p className="hint">{state?.email && !!state.owner === owner ? "已帶入你剛註冊的帳號，輸入密碼即可登入" : owner ? "示範營主帳號已自動帶入，按「登入」即可進入營主後台" : "示範會員帳號已自動帶入，按「登入」即可"}<br /><small>切換上方「一般會員／營主」會自動換成對應的示範帳號</small></p>
-          {(member && !owner) || (campmember && owner) ? <p className="hint">你目前已登入為 {owner ? campmember.name : member.name}，可以直接<Link className="tlink" to={owner ? "/campboss" : "/member"}>前往{owner ? "營主中心" : "會員中心"}</Link></p> : null}
+          <p className="hint">{state?.email && !!state.owner === owner && !isAdmin ? "已帶入你剛註冊的帳號，輸入密碼即可登入" : isAdmin ? "示範管理者帳號已自動帶入，按「登入」即可進入管理後台" : owner ? "示範營主帳號已自動帶入，按「登入」即可進入營主中心" : "示範會員帳號已自動帶入，按「登入」即可"}<br /><small>切換上方「一般會員／營主／管理者」會自動換成對應的示範帳號</small></p>
+          {(member && role === "member") || (campmember && owner) || (admin && isAdmin) ? <p className="hint">你目前已登入為 {isAdmin ? admin.name : owner ? campmember.name : member.name}，可以直接<Link className="tlink" to={isAdmin ? "/admin" : owner ? "/campboss" : "/member"}>前往{isAdmin ? "管理後台" : owner ? "營主中心" : "會員中心"}</Link></p> : null}
           {err && <p className="formerr" role="alert">{err}</p>}
           <Field label="帳號" type="email" ph="請輸入 email" value={email} onChange={setEmail} autoComplete="username" maxLength={100} />
           <Field label="密碼" type="password" ph="請輸入密碼" value={pw} onChange={setPw} autoComplete="current-password" maxLength={100} />
-          <div className="row"><Ck on={remember} onChange={setRemember}>記住我</Ck><Link className="tlink" to="/Forgotpw" state={{ owner }}>忘記密碼</Link></div>
+          <div className="row"><Ck on={remember} onChange={setRemember}>記住我</Ck>{!isAdmin && <Link className="tlink" to="/Forgotpw" state={{ owner }}>忘記密碼</Link>}</div>
           <button className="btn btn-p btn-w" type="submit" disabled={busy}><span>{busy ? "登入中…" : "登入"}</span></button>
-          {owner
+          {isAdmin
+            ? <><div className="or">管理者帳號</div><p className="ownote">管理者帳號由平台建立，不開放註冊。忘記密碼請聯絡系統管理員。</p></>
+            : owner
             ? <><div className="or">成為合作營主</div><p className="ownote">有對土地友善的營地嗎？註冊營主帳號、送出營地資料，審核通過就能上架。</p></>
             : <><div className="or">以其他帳號登入</div><div className="soc"><button type="button" onClick={() => oauth("google")} aria-label="Google 登入"><Icon n="google" /></button><button type="button" onClick={() => oauth("facebook")} aria-label="Facebook 登入"><Icon n="fb" /></button></div></>}
-          <p className="bot">還沒有帳號嗎？<Link className="tlink" to={owner ? "/signupcamp" : "/signupuser"}>註冊</Link></p>
+          {!isAdmin && <p className="bot">還沒有帳號嗎？<Link className="tlink" to={owner ? "/signupcamp" : "/signupuser"}>註冊</Link></p>}
         </form>
       </div>
     </div>
@@ -156,7 +161,7 @@ export function Signup({ owner = false }) {
     <div className={"auth reg" + (owner ? " owner" : "")}>
       <div className="aimg"><Img n="register" eager /><p className="cap" data-rv="up">Live green to save more green.</p></div>
       <div className="af">
-        <div className="ah"><Split as="h1">註冊</Split><RoleToggle owner={owner} a="/signupuser" b="/signupcamp" /></div>
+        <div className="ah"><Split as="h1">註冊</Split><RoleToggle role={owner ? "owner" : "member"} paths={{ member: "/signupuser", owner: "/signupcamp" }} /></div>
         <form data-rv="up" onSubmit={submit} noValidate>
           {err && <p className="formerr" role="alert">{err}</p>}
           {owner ? <>

@@ -87,10 +87,12 @@ router.get("/camps", async (req, res) => {
   const [rows] = await connection.execute(
     `SELECT c.Cid, c.base_cid, c.camp_name, c.camp_price, c.camp_add, c.valid, c.review_note, p.img1, cc.camp_county,
        (SELECT COUNT(*) FROM tent t WHERE t.camp_id=c.Cid AND t.valid=1) AS tents,
-       (SELECT COUNT(*) FROM camp_order o WHERE o.camp_id=c.Cid AND o.orderstatus_id<>3 AND o.orderdate_end>=?) AS upcoming
-     FROM camp c LEFT JOIN camp_pic p ON p.camp_id=c.Cid JOIN camp_county cc ON cc.Yid=c.campcounty_id WHERE ${OWN} ORDER BY c.valid=1 DESC, c.Cid`,
+       (SELECT GROUP_CONCAT(DISTINCT tc.tent_item ORDER BY t.id SEPARATOR '、') FROM tent t JOIN tent_cate1 tc ON tc.id=t.tentcate_id WHERE t.camp_id=c.Cid AND t.valid=1) AS tent_names,
+       (SELECT COUNT(*) FROM add_act_intro a WHERE a.camp_id=c.Cid AND a.sandbox_id=c.sandbox_id AND a.valid=1) AS acts,
+       (SELECT COUNT(*) FROM camp_order o WHERE o.camp_id=c.Cid AND o.orderstatus_id<>3 AND o.orderdate_end>=?) AS upcoming, ce.camp_item AS env
+     FROM camp c LEFT JOIN camp_pic p ON p.camp_id=c.Cid JOIN camp_county cc ON cc.Yid=c.campcounty_id JOIN camp_cate1 ce ON ce.id=c.campcate1_id WHERE ${OWN} ORDER BY c.valid=1 DESC, c.Cid`,
     [today(), ...ownParams(req)]);
-  res.json(rows.map((c) => ({ id: c.Cid, name: c.camp_name, price: c.camp_price, addr: c.camp_add, county: c.camp_county, img: c.img1, st: VALID_TEXT[c.valid], valid: c.valid, reviewNote: c.review_note, tents: c.tents, upcoming: c.upcoming })));
+  res.json(rows.map((c) => ({ id: c.Cid, name: c.camp_name, price: c.camp_price, addr: c.camp_add, county: c.camp_county, img: c.img1, st: VALID_TEXT[c.valid], valid: c.valid, reviewNote: c.review_note, tents: c.tents, upcoming: Number(c.upcoming), env: c.env, tentNames: String(c.tent_names || "").split("、").filter(Boolean), acts: Number(c.acts) })));
 });
 
 router.get("/camps/:id", async (req, res) => {
@@ -115,21 +117,21 @@ const campRules = [
   body("addr").trim().isLength({ min: 5, max: 200 }).withMessage("請輸入完整地址"),
   body("price").isInt({ min: 100, max: 100000 }).withMessage("請輸入每晚最低價"),
   body("intro").trim().isLength({ min: 10, max: 1000 }).withMessage("營地介紹至少 10 個字"),
-  body("intro2").optional().trim().isLength({ max: 1000 }),
-  body("note").optional().trim().isLength({ max: 1000 }),
-  body("alt").optional({ values: "falsy" }).isInt({ min: 0, max: 4000 }),
+  body("intro2").optional().trim().isLength({ max: 1000 }).withMessage("回收與環保說明最多 1000 字"),
+  body("note").optional().trim().isLength({ max: 1000 }).withMessage("入住須知最多 1000 字"),
+  body("alt").optional({ values: "falsy" }).isInt({ min: 0, max: 4000 }).withMessage("海拔請輸入 0～4000 公尺"),
   body("pet").optional().isBoolean(),
-  body("theme").optional().isIn(["", "寵物友善", "手作體驗", "主題活動"]),
-  body("imgs").optional().isArray({ max: 8 }),
+  body("theme").optional().isIn(["", "寵物友善", "手作體驗", "主題活動"]).withMessage("請選擇主題"),
+  body("imgs").optional().isArray({ max: 8 }).withMessage("最多 8 張照片"),
   body("imgs.*").isString().matches(/^(\/api\/uploads\/\d+|[A-Za-z0-9_-]{1,40})$/).withMessage("照片格式不正確"),
-  body("tents").optional().isArray({ max: 10 }),
+  body("tents").optional().isArray({ max: 10 }).withMessage("最多 10 種帳型"),
   body("tents.*.name").trim().isLength({ min: 1, max: 30 }).withMessage("請輸入帳型名稱"),
-  body("tents.*.type").isInt({ min: 1 }),
-  body("tents.*.holiday").isInt({ min: 0, max: 100000 }),
-  body("tents.*.weekday").isInt({ min: 0, max: 100000 }),
-  body("tents.*.qty").isInt({ min: 1, max: 50 }),
-  body("tents.*.cap").trim().isLength({ min: 1, max: 20 }),
-  body("facility").optional().isObject(),
+  body("tents.*.type").isInt({ min: 1 }).withMessage("請選擇帳型類型"),
+  body("tents.*.holiday").isInt({ min: 0, max: 100000 }).withMessage("假日價格請輸入 0～100000"),
+  body("tents.*.weekday").isInt({ min: 0, max: 100000 }).withMessage("平日價格請輸入 0～100000"),
+  body("tents.*.qty").isInt({ min: 1, max: 50 }).withMessage("可預訂數量 1～50 帳"),
+  body("tents.*.cap").trim().isLength({ min: 1, max: 20 }).withMessage("請選擇可入住人數"),
+  body("facility").optional().isObject().withMessage("設施資料格式不正確"),
   validate,
 ];
 
@@ -237,7 +239,7 @@ router.get("/calendar", async (req, res) => {
   const m = /^\d{4}-\d{2}$/.test(String(req.query.month)) ? String(req.query.month) : today().slice(0, 7);
   const first = m + "-01", next = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 1)).toISOString().slice(0, 10);
   const cid = asInt(req.query.camp);
-  const [camps] = await connection.execute(`SELECT c.Cid, c.camp_name FROM camp c WHERE ${OWN} AND c.valid<>2 ORDER BY c.valid=1 DESC, c.Cid`, ownParams(req));
+  const [camps] = await connection.execute(`SELECT c.Cid, c.camp_name FROM camp c WHERE ${OWN} AND c.valid NOT IN (2, 3) ORDER BY c.valid=1 DESC, c.Cid`, ownParams(req));
   const camp = camps.find((c) => c.Cid === cid) || camps[0];
   if (!camp) return res.json({ month: m, camps: [], days: {} });
   const [tents] = await connection.execute("SELECT id, name, quantity FROM tent WHERE camp_id=? AND valid=1", [camp.Cid]);

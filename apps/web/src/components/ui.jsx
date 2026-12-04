@@ -147,7 +147,7 @@ export function Area({ label, value, onChange, ph = "", err, maxLength = 1000 })
 }
 
 /** 狀態徽章 */
-export const StB = ({ s }) => <span className={`st-b ${/已完成|已核發|通過|已取貨/.test(s) ? "done" : /待|今日|審核中/.test(s) ? "wait" : /入住中/.test(s) ? "live" : /取消|退回|下架/.test(s) ? "off" : "ok"}`}>{s}</span>;
+export const StB = ({ s }) => <span className={`st-b ${/已完成|已核發|通過|已取貨/.test(s) ? "done" : /待|今日|審核中/.test(s) ? "wait" : /入住中/.test(s) ? "live" : /取消|退回|下架|停權/.test(s) ? "off" : "ok"}`}>{s}</span>;
 
 /** 載入中 */
 export const Loading = ({ h = 360 }) => <div className="loading" style={{ minHeight: h }} aria-busy="true"><span className="spin" aria-hidden="true"></span><span>載入中…</span></div>;

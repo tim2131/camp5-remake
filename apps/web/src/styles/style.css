@@ -134,9 +134,9 @@ h1,h2,h3,h4,h5,h6,p{margin:0}
 .card .pr{margin-top:2px;font-size:15px;letter-spacing:.08em}
 .card .stars{justify-content:center;margin:4px 0 10px}
 .picw{position:relative}
-.favw{position:absolute;right:12px;bottom:12px;z-index:3}
+.favw{position:absolute;right:12px;top:20px;z-index:3}
 .card .stars{display:flex}
-.card .fav{width:38px;height:38px;border-radius:50%;background:rgba(252,249,245,.92);display:grid;place-items:center}
+.card .fav{width:38px;height:38px;border-radius:50%;background:rgba(252,249,245,.92);display:grid;place-items:center;-webkit-box-shadow:0 2px 8px rgba(40,36,20,.22);box-shadow:0 2px 8px rgba(40,36,20,.22)}
 .card .fav svg{width:20px;height:20px}
 .pcard .pic{aspect-ratio:1/1;background:#fff}
 .pcard .pic img{object-fit:cover}
@@ -807,7 +807,7 @@ textarea.inp{border:1px solid var(--line);background:#fff;padding:10px 12px;min-
   .card .tags .tg{font-size:10px;padding:3px 5px}
   .ribbon{font-size:11px;left:-40px;top:10px}
   .card .fav{width:32px;height:32px}
-  .favw{right:8px;bottom:8px}
+  .favw{right:8px;top:16px}
   .sec{padding:60px 0}
   .btn{min-height:44px;padding:0 20px;font-size:15px}
   .btn-sm{min-height:34px;padding:0 14px;font-size:13px}
@@ -1242,3 +1242,30 @@ select::-ms-expand{display:none}
 .pager{flex-wrap:wrap}
 .pager .gap{width:22px;height:34px;display:grid;place-items:center;color:var(--ink3)}
 .pager .pv:disabled{opacity:.3;cursor:default;background:none;color:var(--dg)}
+/* 卡片帳型標籤：多種帳型顯示 +N */
+.tg .more{font-style:normal;margin-left:4px;opacity:.85}
+.auth .ah{-ms-flex-wrap:wrap;flex-wrap:wrap;gap:12px}
+/* 營主：營地狀態說明與操作欄 */
+.ohint{margin-top:10px;font-size:12.5px;line-height:1.6;padding:8px 12px;background:#F3F0E6;color:var(--ink2);border-left:3px solid var(--g2)}
+.ohint.bad{background:#FBEDE7;border-left-color:var(--or);color:#8A3A20}
+.oops{display:-webkit-box;display:-ms-flexbox;display:flex;-webkit-box-orient:vertical;-ms-flex-direction:column;flex-direction:column;gap:10px;-webkit-box-align:end;-ms-flex-align:end;align-items:flex-end}
+.osw{display:-webkit-inline-box;display:-ms-inline-flexbox;display:inline-flex;gap:8px;-webkit-box-align:center;-ms-flex-align:center;align-items:center;font-size:13px;white-space:nowrap}
+@media (max-width:720px){.oops{-webkit-box-orient:horizontal;-ms-flex-direction:row;flex-direction:row;-ms-flex-wrap:wrap;flex-wrap:wrap;-webkit-box-align:center;-ms-flex-align:center;align-items:center;-webkit-box-pack:end;-ms-flex-pack:end;justify-content:flex-end}}
+/* 營主：加購活動列表 */
+.oacts{display:grid;gap:10px}
+.oact{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;-webkit-box-align:center;-ms-flex-align:center;align-items:center;padding:10px;border:1px solid #EAE5DA;background:#fff}
+.oact img{width:64px;height:48px;-o-object-fit:cover;object-fit:cover}
+.oact h4{font-size:14.5px;font-weight:500;color:var(--dg);margin:0}
+.oact p{font-size:12.5px;color:var(--ink3);margin:2px 0 0}
+.oact .r{display:-webkit-box;display:-ms-flexbox;display:flex;gap:8px;-webkit-box-align:center;-ms-flex-align:center;align-items:center;white-space:nowrap}
+.oact.off{opacity:.62}
+@media (max-width:560px){.oact{grid-template-columns:52px minmax(0,1fr)}.oact img{width:52px;height:40px}.oact .r{grid-column:1/-1;-webkit-box-pack:end;-ms-flex-pack:end;justify-content:flex-end}}
+.oprev{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;-webkit-box-align:center;-ms-flex-align:center;align-items:center}
+.oprev .pv{position:relative}
+.oprev .pv img{width:100%;aspect-ratio:4/3;-o-object-fit:cover;object-fit:cover}
+.oprev .tags{margin-bottom:6px}
+.apick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.apick button{padding:0;border:2px solid transparent;background:none;cursor:pointer}
+.apick button[aria-pressed=true]{border-color:var(--dg)}
+.apick img{width:100%;aspect-ratio:4/3;-o-object-fit:cover;object-fit:cover;display:block}
+@media (max-width:560px){.oprev{grid-template-columns:110px minmax(0,1fr)}}

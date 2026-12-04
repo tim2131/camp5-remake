@@ -45,7 +45,7 @@ function OrderTable({ list, compact }) {
   return (
     <div style={{ overflowX: "auto" }}><table className="tbl rsp"><thead><tr><th>訂單編號</th><th>旅客</th>{!compact && <th>帳型</th>}<th>入住期間</th>{!compact && <th>金額</th>}<th>狀態</th><th>回收</th><th></th></tr></thead><tbody>
       {list.map((o) => <tr key={o.no}><td>{o.no}</td><td>{o.guest}</td>{!compact && <td className="hm">{o.tents}</td>}<td className="hm">{slash(o.inD).slice(5)} – {slash(o.outD).slice(5)}</td>{!compact && <td className="hm">{fmt(o.total)}</td>}<td><StB s={o.st} /></td><td><StB s={o.recycle} /></td>
-        <td><Link className={"btn btn-xs " + (o.recycleStatus === "pending" || o.st === "今日入住" ? "btn-p" : "btn-l")} to={`/campboss/orders/${o.no}`}><span>{o.recycleStatus === "pending" ? "審核回收" : o.st === "今日入住" ? "辦理入住" : "明細"}</span></Link></td></tr>)}
+        <td>{(() => { const act = o.recycleStatus === "pending" ? "審核回收" : o.st === "今日入住" ? "辦理入住" : /入住中|今日退房/.test(o.st) ? "辦理退房" : ""; return <Link className={"btn btn-xs " + (act ? "btn-p" : "btn-l")} to={`/campboss/orders/${o.no}`}><span>{act || "明細"}</span></Link>; })()}</td></tr>)}
     </tbody></table></div>
   );
 }
@@ -76,6 +76,24 @@ export function OwnerHome() {
   );
 }
 
+/** 營地狀態說明（營主看的） */
+const CAMP_HINT = {
+  0: "已下架：前台不會顯示，可以隨時重新上架",
+  2: "平台審核中：審核通過後自動上架，審核期間仍可修改資料",
+  3: "平台已退回：請依退回原因修改後重新送審",
+  4: "平台停權：前台不會顯示，如有疑問請聯絡平台客服",
+};
+/** 卡片上的標籤由營地資料自動產生：縣市、環境、帳型（多種帳型顯示 +N） */
+export function CardTags({ county, env, tents = [], pet, left }) {
+  return (
+    <div className="tags" style={left ? { justifyContent: "flex-start" } : undefined}>
+      {county && <span className="tg o">{county}</span>}{env && <span className="tg g">{env}</span>}
+      {tents.length > 0 && <span className="tg" title={tents.length > 1 ? `帳型：${tents.join("、")}` : undefined}>{tents[0]}{tents.length > 1 && <em className="more">+{tents.length - 1}</em>}</span>}
+      {pet && <span className="tg l">寵物友善</span>}
+    </div>
+  );
+}
+
 export function OwnerCamps() {
   const ui = useUi();
   const nav = useNavigate();
@@ -83,19 +101,22 @@ export function OwnerCamps() {
   const toggle = async (c, on) => {
     try { const r = await api.patch(`/campboss/camps/${c.id}/status`, { valid: on ? 1 : 0 }); ui.toast(`「${c.name}」${r.data.st}`); reload(); } catch (e) { ui.toast(errMsg(e)); }
   };
+  const ask = (c, on) => (on ? toggle(c, true) : ui.confirm({ title: `下架「${c.name}」？`, text: c.upcoming ? `下架後前台不再顯示，已成立的 ${c.upcoming} 筆訂位不受影響。` : "下架後前台不再顯示，可以隨時重新上架。", ok: "下架", onOk: () => { ui.close(); toggle(c, false); } }));
   return (
     <div data-rv="up">
       <div className="mh2"><h2>營地列表</h2><button type="button" className="btn btn-p btn-sm" onClick={() => nav("/campboss/camps/new")}><span>＋ 新增營地</span></button></div>
       {!list ? <Loading /> : !list.length ? <div className="panel empty"><h3>還沒有營地</h3><p>新增第一個營地，送出審核後就能上架</p></div> : list.map((c) => (
         <div className="panel pgrid3" key={c.id}>
           <div className="cut" style={{ aspectRatio: "4/3" }}><img src={pic(c.img)} alt="" loading="lazy" /></div>
-          <div><h3 style={{ marginBottom: 6 }}>{c.name}</h3><p className="sub" style={{ fontSize: 13 }}>{c.addr}</p>
-            <div className="tags" style={{ justifyContent: "flex-start", marginTop: 8 }}><span className="tg o">{c.county}</span><span className="tg">{c.tents} 種帳型</span><span className="tg g">{fmt(c.price)} 起</span></div>
-            <p style={{ fontSize: 13, marginTop: 8, color: "var(--ink2)" }}>{c.valid === 2 ? "平台審核中・審核通過後自動上架（示範網站不會真的審核）" : `即將入住 ${c.upcoming} 筆訂單`}</p></div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-end" }}>
-            {c.valid === 2 ? <span className="st-b wait">審核中</span> : <span style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13 }}>{c.st}<Switch label="上架" on={c.valid === 1} onChange={(v) => toggle(c, v)} /></span>}
-            <button type="button" className="btn btn-l btn-sm" onClick={() => nav(`/campboss/camps/${c.id}/edit`)}>編輯</button>
-            <button type="button" className="btn btn-o btn-sm" onClick={() => nav(`/camp/${c.id}`)}>預覽</button>
+          <div style={{ minWidth: 0 }}><h3 style={{ marginBottom: 6 }}>{c.name}</h3><p className="sub" style={{ fontSize: 13 }}>{c.addr}</p>
+            <div style={{ marginTop: 8 }}><CardTags county={c.county} env={c.env} tents={c.tentNames} left /></div>
+            <p style={{ fontSize: 13, marginTop: 8, color: "var(--ink2)" }}>{fmt(c.price)} 起・{c.tents} 種帳型・加購活動 {c.acts} 個{c.valid === 1 ? `・即將入住 ${c.upcoming} 筆` : ""}</p>
+            {CAMP_HINT[c.valid] && <p className={"ohint" + (c.valid >= 3 ? " bad" : "")}>{CAMP_HINT[c.valid]}{c.valid === 3 && c.reviewNote ? <><br />退回原因：{c.reviewNote}</> : null}</p>}
+          </div>
+          <div className="oops">
+            {c.valid === 0 || c.valid === 1 ? <span className="osw">{c.st}<Switch label="上架" on={c.valid === 1} onChange={(v) => ask(c, v)} /></span> : <StB s={c.st} />}
+            <button type="button" className={"btn btn-sm " + (c.valid === 3 ? "btn-p" : "btn-l")} onClick={() => nav(`/campboss/camps/${c.id}/edit`)}>{c.valid === 3 ? <span>修改並送審</span> : c.valid === 4 ? "查看" : "編輯"}</button>
+            {c.valid === 1 && <button type="button" className="btn btn-o btn-sm" onClick={() => nav(`/camp/${c.id}`)}>前台預覽</button>}
           </div>
         </div>))}
     </div>
@@ -133,6 +154,46 @@ function TentBox({ init, types, onSave }) {
   );
 }
 
+const ACT_PICS = ["xamsHandMade", "diy", "sakura", "tungflower", "hotSpring", "bike", "pet", "feat2"];
+const emptyAct = { name: "", price: 300, unit: "人", when: "", intro: "", pts: "", img: "diy" };
+
+/** 加購活動（企劃書：營主可以把營地直接連結環保活動，旅客訂位時一起加購） */
+function ActBox({ campId, init, onDone }) {
+  const ui = useUi();
+  const [a, setA] = useState(init ? { ...emptyAct, ...init, pts: init.pts || "", img: init.img || "diy" } : emptyAct);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (v) => { setA((x) => ({ ...x, [k]: v })); setErr(""); };
+  const save = async () => {
+    if (a.name.trim().length < 2) return setErr("請輸入活動名稱（2～30 字）");
+    if (!a.when.trim()) return setErr("請輸入活動時間，例如：12 月每週六、每天 16:00");
+    if (a.intro.trim().length < 10) return setErr("活動介紹至少 10 個字");
+    setBusy(true);
+    const body = { name: a.name.trim(), price: Number(a.price) || 0, unit: a.unit, when: a.when.trim(), intro: a.intro.trim(), pts: a.pts.trim(), img: a.img };
+    try {
+      const r = init ? await api.put(`/campboss/acts/${init.id}`, body) : await api.post(`/campboss/camps/${campId}/acts`, body);
+      ui.close(); ui.toast(r.data.message); onDone();
+    } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
+  };
+  return (
+    <>
+      <h3 style={{ textAlign: "center" }}>{init ? "編輯加購活動" : "新增加購活動"}</h3><p style={{ textAlign: "center" }}>旅客訂這個營地時，可以在訂位頁一起加購</p>
+      {err && <p className="formerr">{err}</p>}
+      <div className="f2" style={{ marginTop: 18 }}>
+        <Field label="活動名稱" ph="例如：手做聖誕吊飾" value={a.name} onChange={set("name")} maxLength={30} />
+        <Field label="活動時間" ph="例如：12 月每週六" value={a.when} onChange={set("when")} maxLength={30} />
+        <Field label="費用（NT$，免費填 0）" type="number" min={0} max={20000} value={a.price} onChange={set("price")} />
+        <Sel label="計價單位" value={a.unit} onChange={set("unit")} options={["人", "組", "隻", "帳"].map((u) => ({ v: u, t: "每" + u }))} />
+      </div>
+      <Area label="活動介紹（10～300 字）" value={a.intro} onChange={set("intro")} />
+      <Field label="環保集點說明（選填）" ph="例如：使用自備餐具可多得 5 點" value={a.pts} onChange={set("pts")} maxLength={30} />
+      <div className="fld"><span style={{ display: "block", fontSize: 13, color: "var(--ink2)", letterSpacing: ".1em", marginBottom: 8 }}>活動照片</span>
+        <div className="apick">{ACT_PICS.map((m) => <button type="button" key={m} aria-pressed={a.img === m} aria-label={`選擇照片 ${m}`} onClick={() => set("img")(m)}><img src={pic(m)} alt="" /></button>)}</div></div>
+      <div className="mb"><button type="button" className="btn btn-o" onClick={ui.close}>取消</button><button type="button" className="btn btn-p" disabled={busy} onClick={save}><span>{init ? "儲存活動" : "新增並上架"}</span></button></div>
+    </>
+  );
+}
+
 export function CampEdit() {
   const { id } = useParams();
   const isNew = !id;
@@ -142,13 +203,14 @@ export function CampEdit() {
   const [filters] = useData("/filters");
   const [camp] = useData(isNew ? null : `/campboss/camps/${id}`);
   const [f, setF] = useState(null);
+  const [acts, setActs] = useState([]);
   const [errs, setErrs] = useState({});
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     if (isNew) setF({ name: "", county: 1, env: 1, addr: "", price: 2500, alt: "", pet: false, theme: "", intro: "", intro2: "", note: "入住 15:00 後、退房 11:00 前。營區 22:00 後請降低音量。退房時請將回收物分類後交給營主。", imgs: [], tents: [{ ...emptyTent, name: "鐘型帳 A" }], facility: { food: "", car: "營位旁停車", ac: "", wifi: "", tel: "4G 可", people: "" } });
-    else if (camp) setF({ ...camp, alt: camp.alt || "", facility: { food: "", car: "", ac: "", wifi: "", tel: "", people: "", ...camp.facility } });
+    else if (camp) { setF({ ...camp, alt: camp.alt || "", facility: { food: "", car: "", ac: "", wifi: "", tel: "", people: "", ...camp.facility } }); setActs(camp.acts || []); }
   }, [camp, isNew]);
   if (camp === false) return <div className="panel empty"><h3>找不到這個營地</h3><Link className="tlink" to="/campboss/camps">回營地列表</Link></div>;
   if (!f || !filters) return <Loading />;
@@ -187,10 +249,22 @@ export function CampEdit() {
     } catch (x) { ui.toast(errMsg(x)); } finally { setBusy(false); }
   };
   const typeName = (t) => filters.tent.find((x) => x.id === Number(t))?.name || "";
+  const reloadActs = () => api.get(`/campboss/camps/${id}`).then((r) => setActs(r.data.acts || [])).catch(() => {});
+  const editAct = (a) => ui.modal(<ActBox campId={id} init={a} onDone={reloadActs} />, "wide");
+  const toggleAct = async (a) => { try { await api.patch(`/campboss/acts/${a.id}/status`, { valid: a.valid ? 0 : 1 }); ui.toast(a.valid ? `「${a.name}」已下架` : `「${a.name}」已上架`); reloadActs(); } catch (e) { ui.toast(errMsg(e)); } };
+  const locked = !isNew && camp.valid === 4;
+  const tentTypes = [...new Set(f.tents.map((t) => typeName(t.type)).filter(Boolean))];
 
   return (
     <div data-rv="up">
       <div className="mh2"><h2>{!isNew && <Back to="/campboss/camps" />}{isNew ? "營地上架" : "編輯營地"}</h2>{!isNew && <StB s={camp.st} />}</div>
+      {!isNew && CAMP_HINT[camp.valid] && <p className={"ohint" + (camp.valid >= 3 ? " bad" : "")} style={{ margin: "0 0 16px" }}>{CAMP_HINT[camp.valid]}{camp.valid === 3 && camp.reviewNote ? <><br />退回原因：{camp.reviewNote}</> : null}</p>}
+      <div className="panel"><h3>前台卡片預覽<span className="sub" style={{ fontSize: 12, fontWeight: 400 }}>修改下方資料會即時更新</span></h3>
+        <div className="oprev"><div className="pv cut"><img src={pic(f.imgs[0])} alt="" /></div>
+          <div style={{ minWidth: 0 }}><CardTags county={filters.county.find((c) => c.id === Number(f.county))?.name} env={filters.cate.find((e) => e.id === Number(f.env))?.name} tents={tentTypes} pet={f.pet} left />
+            <b style={{ display: "block", fontWeight: 500, color: "var(--dg)", letterSpacing: ".1em" }}>{f.name || "營地名稱"}</b><span style={{ fontSize: 13 }}>{fmt(Number(f.price) || 0)} 起</span>
+            <p className="sub" style={{ fontSize: 12, marginTop: 6, lineHeight: 1.6 }}>卡片標籤依「縣市、環境特色、帳型類型」自動產生，有多種帳型時顯示「第一種 +N」；「主打／優惠」標籤由平台依活動設定。</p></div></div>
+      </div>
       <div className="panel"><h3>營地照片<span className="sub" style={{ fontSize: 12, fontWeight: 400 }}>第一張為封面，最多 8 張</span></h3>
         <div className={"thumbs3" + (f.imgs.length ? "" : " only-up")}>
           {f.imgs.map((m, i) => <div className="t cut" key={m + i}><img src={pic(m)} alt={`照片 ${i + 1}`} /><button type="button" className="x" onClick={() => setF((x) => ({ ...x, imgs: x.imgs.filter((_, k) => k !== i) }))} aria-label="刪除照片">×</button></div>)}
@@ -221,8 +295,17 @@ export function CampEdit() {
           {f.tents.map((t, i) => <tr key={i}><td>{t.name}<small style={{ color: "var(--ink3)", marginLeft: 6 }}>{typeName(t.type)}</small></td><td>{fmt(t.weekday)}</td><td>{fmt(t.holiday)}</td><td className="hm">{t.cap}</td><td className="hm">{t.qty} 帳</td>
             <td style={{ whiteSpace: "nowrap" }}><button type="button" className="btn btn-l btn-xs" onClick={() => editTent(i)}>編輯</button> <button type="button" className="btn btn-o btn-xs" onClick={() => setF((x) => ({ ...x, tents: x.tents.filter((_, k) => k !== i) }))}>刪除</button></td></tr>)}
         </tbody></table></div></div>
+      <div className="panel"><h3>加購活動{!isNew && !locked && <button type="button" className="btn btn-l btn-xs" onClick={() => editAct(null)} disabled={acts.length >= 6}>＋ 新增活動</button>}</h3>
+        {isNew ? <p className="sub" style={{ fontSize: 13 }}>營地送出後，就能在這裡新增手做、導覽等加購活動，旅客訂位時可以一起加購。</p>
+          : !acts.length ? <p className="sub" style={{ fontSize: 13 }}>還沒有加購活動。新增後旅客訂這個營地時可以一起加購（例如手做課程、生態導覽）。</p>
+          : <div className="oacts">{acts.map((a) => (
+            <div className={"oact" + (a.valid ? "" : " off")} key={a.id}><img src={pic(a.img)} alt="" />
+              <div style={{ minWidth: 0 }}><h4>{a.name}</h4><p>{a.when}・{a.price ? `${fmt(a.price)}／${a.unit}` : "免費"}{a.valid ? "" : "・已下架"}</p></div>
+              <div className="r">{!locked && <><Switch label={`${a.name} 上架`} on={!!a.valid} onChange={() => toggleAct(a)} /><button type="button" className="btn btn-l btn-xs" onClick={() => editAct(a)}>編輯</button></>}</div>
+            </div>))}</div>}
+      </div>
       <div className="panel"><h3>入住須知</h3><Area label="入住、退房時間與注意事項" value={f.note} onChange={set("note")} /></div>
-      <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", marginTop: 20 }}><button type="button" className="btn btn-o" onClick={() => nav("/campboss/camps")}>取消</button><button type="button" className="btn btn-p" disabled={busy} onClick={save}><span>{isNew ? "送出上架" : "儲存變更"}</span></button></div>
+      <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", marginTop: 20 }}><button type="button" className="btn btn-o" onClick={() => nav("/campboss/camps")}>取消</button><button type="button" className="btn btn-p" disabled={busy || locked} title={locked ? "營地已被平台停權" : undefined} onClick={save}><span>{isNew ? "送出審核" : camp.valid === 3 ? "修改並重新送審" : "儲存變更"}</span></button></div>
     </div>
   );
 }
@@ -235,8 +318,8 @@ export function CampOk() {
     <div className="panel" style={{ textAlign: "center", padding: "44px 30px" }} data-rv="up">
       <Icon n="okc" />
       <h2 style={{ fontSize: 24, fontWeight: 500, letterSpacing: ".24em", color: "var(--dg)", marginTop: 10 }}>營地已送出審核</h2>
-      <p className="sub" style={{ marginTop: 8 }}>「{state?.name || "新營地"}」會在 1–3 個工作天內完成審核，結果會寄到 {campmember?.email}</p>
-      <div className="otl">{[["送出資料", slash(today()), 1], ["資料審核", "1–3 個工作天", 0], ["正式上架", "審核通過後自動上架", 0]].map(([t, d, on], i) => <div key={t} className={on ? "on" : ""}><i>{on ? <Icon n="check" w={14} /> : i + 1}</i><b>{t}</b><small>{d}</small></div>)}</div>
+      <p className="sub" style={{ marginTop: 8 }}>「{state?.name || "新營地"}」已送到平台審核，結果會寄到 {campmember?.email}。<br />示範網站可以登入「管理者」帳號，到後台「營地管理 → 待審核」審核看看。</p>
+      <div className="otl">{[["送出資料", slash(today()), 1], ["平台審核", "管理者審核內容與照片", 0], ["正式上架", "審核通過後自動上架", 0]].map(([t, d, on], i) => <div key={t} className={on ? "on" : ""}><i>{on ? <Icon n="check" w={14} /> : i + 1}</i><b>{t}</b><small>{d}</small></div>)}</div>
       <div style={{ display: "flex", gap: 12, justifyContent: "center", marginTop: 28, flexWrap: "wrap" }}>
         <button type="button" className="btn btn-p" onClick={() => nav("/campboss/camps")}><span>回營地列表</span></button>
         {state?.id && <button type="button" className="btn btn-o" onClick={() => nav(`/camp/${state.id}`)}>預覽營地頁</button>}
@@ -312,6 +395,12 @@ export function OwnerOrder() {
   if (!o) return <Loading />;
   const wait = o.recycleStatus === "pending";
   const canCheckin = o.st === "今日入住";
+  const canCheckout = (o.st === "入住中" || o.st === "今日退房") && !wait;
+  const nItems = RITEMS.reduce((n, k) => n + items[k], 0);
+  const checkout = () => ui.confirm({
+    icon: "ok", title: "辦理退房？", text: `旅客 ${o.guest} 沒有待審核的回收物，退房後這筆訂位就會完成。`, ok: "確認退房",
+    onOk: async () => { try { const r = await api.post(`/campboss/orders/${o.no}/checkout`); ui.close(); ui.toast(r.data.message); reload(); } catch (e) { ui.close(); ui.toast(errMsg(e)); } },
+  });
   const checkin = async () => {
     const list = RITEMS.filter((k) => items[k] > 0).map((k) => (k === "紙類" ? `紙類 ${items[k]} 袋` : `${k} × ${items[k]}`));
     try { const r = await api.post(`/campboss/orders/${o.no}/checkin`, { items: list }); ui.toast(r.data.message); reload(); } catch (e) { ui.toast(errMsg(e)); }
@@ -329,7 +418,7 @@ export function OwnerOrder() {
         <p className="sub" style={{ fontSize: 12, marginTop: 10 }}>為保護旅客隱私，姓名與電話會部分遮蔽。</p></div>
       <div className="panel"><h3>回收審核<StB s={o.recycle} /></h3>
         {canCheckin ? <>
-          <p className="sub" style={{ fontSize: 13, marginBottom: 12 }}>辦理入住時，先登記旅客預計交回的回收物（退房時再審核）：</p>
+          <p className="sub" style={{ fontSize: 13, marginBottom: 12 }}>辦理入住時，先登記旅客預計交回的回收物（退房時再審核、核發點數）。沒有回收物也可以全部填 0 直接入住：</p>
           <div className="f2">{RITEMS.map((k) => <label className="fld" key={k}><span>{k}{k === "紙類" ? "（袋）" : "（個）"}</span><Qty min={0} max={50} value={items[k]} onChange={(v) => setItems((x) => ({ ...x, [k]: v }))} /></label>)}</div>
         </> : o.items.length ? <>
           <p className="sub" style={{ fontSize: 13, marginBottom: 12 }}>旅客登記的回收物：</p>
@@ -339,11 +428,12 @@ export function OwnerOrder() {
             <label className="fld" style={{ margin: 0 }}><span>核發點數（5～30 點）</span><Qty min={5} max={30} value={pts} onChange={setPts} unit=" 點" /></label>
             <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}><button type="button" className="btn btn-o btn-sm" onClick={reject}>退回</button><button type="button" className="btn btn-p btn-sm" onClick={approve}><span>審核通過</span></button></div>
           </div>}
-        </> : <p className="sub">{o.st === "已取消" ? "訂單已取消。" : "旅客尚未入住，入住日當天可以辦理入住並登記回收物。"}</p>}
+        </> : <p className="sub">{o.st === "已取消" ? "訂單已取消。" : canCheckout ? "旅客入住時沒有登記回收物，退房後這筆訂位就會完成。" : o.st === "已完成" ? "這筆訂位沒有回收紀錄。" : "旅客尚未入住，入住日當天可以辦理入住並登記回收物。"}</p>}
       </div>
-      {(canCheckin || o.st === "已付款") && <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", marginTop: 20 }}>
+      {(canCheckin || canCheckout || o.st === "已付款") && <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", marginTop: 20, flexWrap: "wrap" }}>
         <button type="button" className="btn btn-l btn-sm" onClick={() => ui.toast(`旅客電話：${o.phone}（示範，已遮蔽）`)}>聯絡旅客</button>
-        <button type="button" className="btn btn-p btn-sm" disabled={!canCheckin} title={canCheckin ? undefined : "入住日當天才能辦理"} onClick={checkin}><span>辦理入住</span></button>
+        {canCheckout ? <button type="button" className="btn btn-p btn-sm" onClick={checkout}><span>辦理退房</span></button>
+          : <button type="button" className="btn btn-p btn-sm" disabled={!canCheckin} title={canCheckin ? undefined : "入住日當天才能辦理"} onClick={checkin}><span>{canCheckin && !nItems ? "辦理入住（無回收物）" : "辦理入住"}</span></button>}
       </div>}
     </div>
   );

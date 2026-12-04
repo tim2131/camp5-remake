@@ -141,7 +141,7 @@ const B = process.env.BASE || "http://localhost:3002";
     await o.locator(".fld:has-text('營地名稱') input").fill("測試森林營地");
     await o.locator(".fld:has-text('詳細地址') input").fill("新竹縣五峰鄉測試路 1 號");
     await o.locator(".fld:has-text('營地介紹') textarea").fill("這是端對端測試建立的營地，用來確認上架流程。");
-    await o.click("button:has-text('送出上架')");
+    await o.click("button:has-text('送出審核')");
     await o.waitForURL(/camps\/ok/);
     await o.goto(B + "/search?q=" + encodeURIComponent("測試森林"));
     await o.waitForSelector(".ptitle .sub:has-text('共找到 0 筆')");

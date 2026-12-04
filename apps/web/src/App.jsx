@@ -18,17 +18,18 @@ import { Login, Signup, SignupOk, Forgotpw, InputCode } from "./pages/Auth";
 import { About, Terms, Contact, Search } from "./pages/Misc";
 import NotFound from "./pages/NotFound";
 import { MemberLayout, MemberHome, Bookings, BookingDetail, Orders, OrderDetail, Fav, Points, Coupons, Reviews, Profile } from "./pages/member/Member";
+import AdminApp from "./pages/admin/AdminApp";
 import { OwnerLayout, OwnerHome, OwnerCamps, CampEdit, CampOk, OwnerCalendar, OwnerOrders, OwnerOrder, OwnerProfile } from "./pages/campboss/CampBoss";
 
 const TITLES = [
   [/^\/$/, "首頁"], [/^\/camplist/, "營地一覽"], [/^\/booking|^\/orders\/(booking_info|prepay)/, "訂房"], [/^\/orders\/success/, "訂房完成"],
   [/^\/products$/, "商品一覽"], [/^\/p_orders\/cart/, "購物車"], [/^\/p_orders\/(payment|shipment)/, "結帳"], [/^\/p_orders\/success/, "訂購完成"],
-  [/^\/acts$/, "活動總覽"], [/^\/login/, "會員登入"], [/^\/camplogin/, "營主登入"], [/^\/signup/, "註冊"], [/^\/forgotpw|^\/code/i, "忘記密碼"],
+  [/^\/acts$/, "活動總覽"], [/^\/login/, "會員登入"], [/^\/camplogin/, "營主登入"], [/^\/adminlogin/, "管理者登入"], [/^\/signup/, "註冊"], [/^\/forgotpw|^\/code/i, "忘記密碼"],
   [/^\/member/, "會員中心"], [/^\/campboss/, "營主中心"], [/^\/about/, "關於森活營家"], [/^\/terms/, "服務條款"], [/^\/contact/, "聯絡我們"], [/^\/search/, "搜尋結果"],
 ];
 
 /** 頁面類型（取代 CSS :has()，讓所有瀏覽器都套得到頁尾銜接樣式） */
-const pageMod = (p) => /^\/products\/\d+/.test(p) ? " pg-sim" : /^\/(login|camplogin|signupuser|signupcamp|forgotpw|code)$/i.test(p) ? " pg-auth" : /^\/(camplist|products)$/.test(p) ? " pg-mtn" : "";
+const pageMod = (p) => /^\/products\/\d+/.test(p) ? " pg-sim" : /^\/(login|camplogin|adminlogin|signupuser|signupcamp|forgotpw|code)$/i.test(p) ? " pg-auth" : /^\/(camplist|products)$/.test(p) ? " pg-mtn" : "";
 
 function Layout() {
   useMotion();
@@ -67,6 +68,7 @@ function Layout() {
             <Route path="/acts/:id" element={<ActDetail />} />
             <Route path="/login" element={<Login />} />
             <Route path="/camplogin" element={<Login owner />} />
+            <Route path="/adminlogin" element={<Login role="admin" />} />
             <Route path="/signupuser" element={<Signup />} />
             <Route path="/signupcamp" element={<Signup owner />} />
             <Route path="/signup/ok" element={<SignupOk />} />
@@ -114,7 +116,10 @@ export default function App() {
     <AuthProvider>
       <UiProvider>
         <BookingProvider>
-          <Layout />
+          <Routes>
+            <Route path="/admin/*" element={<AdminApp />} />
+            <Route path="*" element={<Layout />} />
+          </Routes>
         </BookingProvider>
       </UiProvider>
     </AuthProvider>

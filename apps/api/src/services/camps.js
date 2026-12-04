@@ -19,6 +19,7 @@ const CAMP_FIELDS = `
   p.img1, p.img2, p.img3, p.img4, p.img5, p.img6, p.img7, p.img8,
   (SELECT tc.tent_item FROM tent t JOIN tent_cate1 tc ON tc.id=t.tentcate_id WHERE t.camp_id=c.Cid AND t.valid=1 ORDER BY t.id LIMIT 1) AS main_tent,
   (SELECT GROUP_CONCAT(DISTINCT t.tentcate_id) FROM tent t WHERE t.camp_id=c.Cid AND t.valid=1) AS tent_types,
+  (SELECT GROUP_CONCAT(DISTINCT tc.tent_item ORDER BY t.id SEPARATOR '、') FROM tent t JOIN tent_cate1 tc ON tc.id=t.tentcate_id WHERE t.camp_id=c.Cid AND t.valid=1) AS tent_names,
   c.fav_base + (SELECT COUNT(*) FROM camp_fav f JOIN user u ON u.id=f.user_id WHERE f.camp_id=c.Cid AND u.sandbox_id=?) AS fav_count,
   (SELECT COUNT(*) FROM camp_rate r LEFT JOIN user u ON u.id=r.user_id
     WHERE r.camp_id IN (c.Cid, COALESCE(c.base_cid, 0)) AND r.valid=1 AND ${RVIS("camp")}) AS rate_count,
@@ -50,6 +51,7 @@ function shapeCamp(r) {
     env: r.env,
     tent: r.main_tent || "",
     tentTypes: String(r.tent_types || "").split(",").filter(Boolean).map(Number),
+    tentNames: String(r.tent_names || "").split("、").filter(Boolean),
     stars: Number(r.stars || 0),
     rv: Number(r.rate_count || 0),
     fav: Number(r.fav_count || 0),

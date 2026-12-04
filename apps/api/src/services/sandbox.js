@@ -167,14 +167,27 @@ async function createSandbox(ip) {
       }
     }
 
+    // 營主剛送出、等待平台審核的新營地（管理者後台「待審核」可以實際審核）
+    const pendingAt = d(-1) + " 16:20:00";
+    const [pc] = await conn.execute(
+      `INSERT INTO camp (sandbox_id, campowner_id, campcate1_id, campregion_id, campcounty_id, camp_name, camp_price, camp_add, camp_intro, camp_intro2, camp_note, altitude, pet, theme, map_x, map_y, valid, created_time)
+       VALUES (?, ?, 2, 1, 1, '關西・楓香營地', 1800, '新竹縣關西鎮金山里 12 鄰 68 號', ?, ?, '入住 15:00 後、退房 11:00 前。營區 22:00 後請降低音量。退房時請將回收物分類後交給營主。', 420, 1, '手作體驗', 0.42, 0.3, 2, ?)`,
+      [id, ownerId, "被楓香林包圍的森林營地，秋冬整片轉紅。營區提供分類回收站與洗滌區，鼓勵自備餐具。", "退房時交回分類好的寶特瓶、鋁罐，可獲得森活點數。", pendingAt]);
+    await conn.execute("INSERT INTO camp_pic (camp_id, img1, img2, img3, img4, img5, img6, img7, img8) VALUES (?, 'camp22', 'camp23', 'camp24', '', '', '', '', '')", [pc.insertId]);
+    for (const [type, name, holiday, weekday, qty, cap] of [[5, "鐘型帳 A", 2200, 1800, 6, "4 人"], [4, "蒙古包", 3200, 2600, 3, "6 人"]]) {
+      await conn.execute("INSERT INTO tent (camp_id, tentcate_id, name, price, price_weekday, quantity, number, img, intro) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        [pc.insertId, type, name, holiday, weekday, qty, cap, ["tent1", "tent2", "tent3", "tent4"][type % 4], `${name}，最多可住 ${cap}。`]);
+    }
+    await conn.execute("INSERT INTO camp_facility (camp_id, food, car, ac, wifi, tel, people) VALUES (?, '', '營位旁停車', '', '服務中心 Wi-Fi', '4G 可', '')", [pc.insertId]);
+
     // 示範管理者
     const [ad] = await conn.execute("INSERT INTO admin (sandbox_id, base_id, name, email, password) SELECT ?, id, name, email, ? FROM admin WHERE id=1", [id, hash]);
     const adminId = ad.insertId;
 
-    // 示範會員：所有數字都對得起來（點數＝點數紀錄加總、累積消費＝訂位＋購物金額）
+    // 示範會員：所有數字都對得起來（點數＝點數紀錄加總、累積消費＝訂位 21,700＋購物 4,510）
     const [u] = await conn.execute(
       `INSERT INTO user (sandbox_id, user_name, gender, password, name, bday, phone, created_time, address, acc_total, point, level)
-       VALUES (?, 'member@example.com', '女', ?, '林小葉', '1995-04-12', '0912-345-678', ?, '台中市西屯區台灣大道三段 99 號', 25320, 96, '森友')`,
+       VALUES (?, 'member@example.com', '女', ?, '林小葉', '1995-04-12', '0912-345-678', ?, '台中市西屯區台灣大道三段 99 號', 26210, 96, '森友')`,
       [id, hash, d(-124) + " 10:00:00"],
     );
     const uid = u.insertId;
@@ -233,6 +246,7 @@ async function createSandbox(ip) {
 
     // 會員的商品訂單
     const porders = [
+      [6, -1, 890, 0, "宅配", [[4, "原色", "標準", 1, 890, 0]]],
       [5, -8, 1460, 0, "7-11 取貨", [[1, "森林綠", "350ml", 1, 680, 0], [3, "米白", "M", 2, 390, 0]]],
       [8, -31, 0, 4, "宅配", [[5, "彩色", "四入", 1, 0, 4]]],
       [8, -76, 2160, 0, "宅配", [[11, "鈦灰", "標準", 1, 1680, 0], [8, "原木", "單人", 1, 480, 0]]],
@@ -265,20 +279,22 @@ async function createSandbox(ip) {
       [O, "camp.unlist", "尖石・霧林營地", "冬季整修暫停營業", d(-30) + " 18:00:00"],
       [M, "member.signup", "member@example.com", "註冊禮 15 點", d(-124) + " 10:00:00"],
       [M, "booking.create", mb[3].no, "都蘭・海角營地・NT$7,800", mb[3].created],
-      [M, "order.create", pnos[2], "輕量露營爐 等 2 件・NT$2,160", d(-76) + " 14:00:00"],
-      [A, "order.ship", pnos[2], "宅配出貨", d(-75) + " 10:00:00"],
+      [M, "order.create", pnos[3], "輕量露營爐 等 2 件・NT$2,160", d(-76) + " 14:00:00"],
+      [A, "order.ship", pnos[3], "宅配出貨", d(-75) + " 10:00:00"],
       [M, "review.create", "都蘭・海角營地", "5 星評價，獲得 2 點", d(-74) + " 21:00:00"],
-      [A, "order.complete", pnos[2], "會員已收貨", d(-72) + " 18:00:00"],
+      [A, "order.complete", pnos[3], "會員已收貨", d(-72) + " 18:00:00"],
       [M, "booking.create", mb[2].no, "和平・雲海營地・NT$6,400（SPRING200 折 200）", mb[2].created],
-      [M, "order.create", pnos[1], "竹柄牙刷四入組・使用 4 點兌換", d(-31) + " 14:00:00"],
-      [A, "order.ship", pnos[1], "宅配出貨", d(-30) + " 11:00:00"],
+      [M, "order.create", pnos[2], "竹柄牙刷四入組・使用 4 點兌換", d(-31) + " 14:00:00"],
+      [A, "order.ship", pnos[2], "宅配出貨", d(-30) + " 11:00:00"],
       [M, "booking.create", mb[1].no, "五峰・樂森營地・NT$3,200（含手做聖誕吊飾 × 2）", mb[1].created],
-      [A, "order.complete", pnos[1], "會員已收貨", d(-28) + " 18:00:00"],
+      [A, "order.complete", pnos[2], "會員已收貨", d(-28) + " 18:00:00"],
       [O, "recycle.checkin", mb[1].no, "林** 入住，登記回收物：寶特瓶 × 10、紙類 1 袋", d(-12) + " 15:10:00"],
       [O, "recycle.approve", mb[1].no, "核發 20 點給林**", d(-10) + " 11:20:00"],
-      [M, "order.create", pnos[0], "摺疊矽膠隨行杯 等 2 件・NT$1,460", d(-8) + " 14:00:00"],
-      [A, "order.ship", pnos[0], "7-11 取貨出貨", d(-6) + " 10:30:00"],
+      [M, "order.create", pnos[1], "摺疊矽膠隨行杯 等 2 件・NT$1,460", d(-8) + " 14:00:00"],
+      [A, "order.ship", pnos[1], "7-11 取貨出貨", d(-6) + " 10:30:00"],
       [M, "booking.create", mb[0].no, "五峰・樂森營地・NT$4,300", mb[0].created],
+      [M, "order.create", pnos[0], "再生帆布托特包・NT$890", d(-1) + " 14:00:00"],
+      [O, "camp.create", "關西・楓香營地", "送出營地資料，等待審核（2 種帳型）", pendingAt],
     ];
     for (const g of extra) {
       const G = { role: "member", id: g.uid, name: g.name };

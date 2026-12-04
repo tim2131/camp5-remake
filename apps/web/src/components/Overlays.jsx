@@ -54,7 +54,7 @@ export function useLogout(role) {
   const ui = useUi();
   const nav = useNavigate();
   return () => ui.confirm({
-    title: "確定要登出嗎？", text: role === "campmember" ? "登出營主帳號後會回到首頁。" : "登出後購物車內容會保留在你的帳號裡。", ok: "登出",
+    title: "確定要登出嗎？", text: role === "campmember" ? "登出營主帳號後會回到首頁。" : role === "admin" ? "登出管理後台後會回到首頁。" : "登出後購物車內容會保留在你的帳號裡。", ok: "登出",
     onOk: async () => { await logout(role); ui.close(); nav("/"); ui.toast("已登出"); },
   });
 }
@@ -81,12 +81,13 @@ export function OwnerMenu() {
 export function MenuSheet() {
   const ui = useUi();
   const nav = useNavigate();
-  const { member, campmember } = useAuth();
-  const outM = useLogout(member ? "member" : "campmember");
+  const { member, campmember, admin } = useAuth();
+  const outM = useLogout(member ? "member" : campmember ? "campmember" : "admin");
   const go = (to) => { ui.close(); nav(to); };
   const links = [["/", "首頁"], ["/camplist", "營區瀏覽"], ["/products", "商品瀏覽"], ["/acts", "活動總覽"]]
     .concat(member ? [["/p_orders/cart", "購物車"], ["/member", "會員中心"]] : [])
-    .concat(campmember ? [["/campboss", "營主中心"]] : []);
+    .concat(campmember ? [["/campboss", "營主中心"]] : [])
+    .concat(admin ? [["/admin", "管理後台"]] : []);
   return (
     <div className="sheet-in msheet">
       <div className="mh">
@@ -94,7 +95,7 @@ export function MenuSheet() {
         <button type="button" onClick={ui.close} className="mx" aria-label="關閉"><Icon n="close" /></button>
       </div>
       <div className="sb"><div className="mlinks">{links.map(([to, t]) => <button type="button" key={to} className="ml" onClick={() => go(to)}>{t}</button>)}</div></div>
-      <div className="sf">{member || campmember
+      <div className="sf">{member || campmember || admin
         ? <button type="button" className="btn btn-o" onClick={outM}>登出</button>
         : <><button type="button" className="btn btn-p" onClick={() => go("/login")}><span>登入</span></button><button type="button" className="btn btn-o" onClick={() => go("/signupuser")}>註冊</button></>}</div>
       <div className="mfoot"></div>

@@ -7,7 +7,7 @@ import { Icon } from "./Icons";
 import { SearchBox, UserMenu, OwnerMenu, MenuSheet, NeedLogin } from "./Overlays";
 
 export default function Navbar() {
-  const { member, campmember, cartCount } = useAuth();
+  const { member, campmember, admin, cartCount } = useAuth();
   const ui = useUi();
   const { pathname } = useLocation();
   const [sh, setSh] = useState({ shadow: false, hide: false });
@@ -55,12 +55,13 @@ export default function Navbar() {
           {!owner && (member
             ? <Link className="nav-cart" to="/p_orders/cart" aria-label={`購物車，${cartCount} 件`}><Icon n="cart" />{cartCount > 0 && <span className="badge-n" ref={badge}>{cartCount}</span>}</Link>
             : <button type="button" className="nav-cart" aria-label="購物車" onClick={() => ui.modal(<NeedLogin to="/p_orders/cart" />)}><Icon n="cart" /></button>)}
+          {admin && <Link className="nav-owner" to="/admin">管理後台</Link>}
           {campmember && <Link className="nav-owner" to="/campboss">營主中心</Link>}
           {member
             ? <button type="button" className="nav-ava" onClick={() => ui.raw(<UserMenu />)} aria-label="帳號選單">{member.name.slice(-1)}</button>
             : campmember
               ? <button type="button" className="nav-ava" onClick={() => ui.raw(<OwnerMenu />)} aria-label="營主帳號選單">{campmember.name.slice(0, 1)}</button>
-              : <Link className="nav-login" to="/login" state={{ from: pathname }}>登入</Link>}
+              : !admin && <Link className="nav-login" to="/login" state={{ from: pathname }}>登入</Link>}
           <button type="button" className="nav-burger" onClick={() => ui.sheet(<MenuSheet />)} aria-label="選單"><Icon n="menu" /></button>
         </nav>
       </div>

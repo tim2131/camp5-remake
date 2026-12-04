@@ -28,6 +28,13 @@ export function useFav(kind, id, init, n0) {
   return { on, n, toggle };
 }
 
+/** 卡片標籤：縣市（地址）、環境、帳型都由營地資料自動產生；帳型有多種時顯示「第一種 +N」 */
+export const TentTag = ({ c }) => {
+  const names = c.tentNames?.length ? c.tentNames : c.tent ? [c.tent] : [];
+  if (!names.length) return null;
+  return <span className="tg" title={names.length > 1 ? `帳型：${names.join("、")}` : undefined}>{names[0]}{names.length > 1 && <em className="more">+{names.length - 1}</em>}</span>;
+};
+
 const Ribbon = ({ tag }) => (tag ? <span className={"ribbon" + (tag === "主打" ? " y" : "")}>{tag === "促銷" ? "優惠" : "主打"}</span> : null);
 
 export function CampCard({ c, i = 0 }) {
@@ -36,7 +43,7 @@ export function CampCard({ c, i = 0 }) {
   const [a, b] = c.name.split("・");
   return (
     <article className="card" data-rv="up" style={{ "--d": `${(i % 3) * 0.12}s` }}>
-      <div className="tags"><span className="tg o">{c.county}</span><span className="tg g">{c.env}</span>{c.tent && <span className="tg">{c.tent}</span>}</div>
+      <div className="tags"><span className="tg o">{c.county}</span><span className="tg g">{c.env}</span><TentTag c={c} /></div>
       <div className="picw">
         <Link className="pic cut zoom" to={`/camp/${c.id}`} aria-label={c.name}><Ribbon tag={c.tag} /><Img n={c.imgs[0]} alt={c.name} /></Link>
         <Heart className="favw" round on={fav.on} onClick={fav.toggle} />
