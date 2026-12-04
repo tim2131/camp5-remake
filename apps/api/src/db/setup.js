@@ -6,15 +6,27 @@ const bcrypt = require("bcryptjs");
 const connection = require("../utils/db");
 
 const C = require("./content.json");
+const { dateAdd, nights } = require("../utils/format");
 
+/** 依序執行 migrations/*.sql；做過的記在 schema_migrations，不會重複執行 */
 async function migrate() {
+  await connection.query("CREATE TABLE IF NOT EXISTS schema_migrations (name VARCHAR(100) NOT NULL PRIMARY KEY, run_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP)");
+  const [done] = await connection.query("SELECT name FROM schema_migrations");
+  const ran = new Set(done.map((r) => r.name));
+  // 舊版資料庫（還沒有 schema_migrations 就已經建好 001）
+  if (!ran.size) {
+    const [[t]] = await connection.query("SELECT COUNT(*) AS n FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='camp'");
+    if (t.n) { await connection.query("INSERT INTO schema_migrations (name) VALUES ('001_schema.sql')"); ran.add("001_schema.sql"); }
+  }
   const dir = path.join(__dirname, "migrations");
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".sql")).sort()) {
+    if (ran.has(f)) continue;
     const sql = fs.readFileSync(path.join(dir, f), "utf8")
       .split("\n").filter((l) => !l.trim().startsWith("--")).join("\n");
     for (const stmt of sql.split(/;\s*\n/).map((s) => s.trim()).filter(Boolean)) {
       await connection.query(stmt);
     }
+    await connection.query("INSERT INTO schema_migrations (name) VALUES (?)", [f]);
   }
 }
 
@@ -61,7 +73,7 @@ async function seed() {
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [c.id, c.id === 1 || c.id === 10 ? 1 : null, envId[c.env], REGION_IDS[c.region], countyId[c.county], c.name, TAG[c.tag] || 0, c.price, c.old || 0,
         c.addr, c.lng, c.lat, "入住 15:00 後、退房 11:00 前。營區 22:00 後請降低音量。退房時請將回收物分類後交給營主。", c.intro, c.intro2,
-        c.alt, c.pet ? 1 : 0, c.theme, c.fav, c.rv, c.stars, c.id === 10 ? 0 : 1],
+        c.alt, c.pet ? 1 : 0, c.theme, 0, 0, 0, c.id === 10 ? 0 : 1],
     );
     const imgs = c.imgs.concat(Array(8).fill("")).slice(0, 8);
     await connection.execute("INSERT INTO camp_pic (camp_id, img1, img2, img3, img4, img5, img6, img7, img8) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", [c.id, ...imgs]);
@@ -97,7 +109,7 @@ async function seed() {
     await connection.execute(
       `INSERT INTO product (Pid, category_id, product_name, product_tag, product_price, product_price_old, product_point, product_intro,
         product_feats, product_spec, product_stock, fav_base, rate_base_count, rate_base_avg) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [p.id, pcatId[p.cat], p.name, TAG[p.tag] || 0, p.price, p.old || 0, p.pts, p.desc, JSON.stringify(p.feats), JSON.stringify(p.spec), 50, p.fav, p.rv, p.stars],
+      [p.id, pcatId[p.cat], p.name, TAG[p.tag] || 0, p.price, p.old || 0, p.pts, p.desc, JSON.stringify(p.feats), JSON.stringify(p.spec), 50, 0, 0, 0],
     );
     for (const [i, col] of p.colors.entries()) await connection.execute("INSERT INTO product_color (product_id, color, hex, img, sort) VALUES (?, ?, ?, ?, ?)", [p.id, col.n, col.c, col.img, i]);
     for (const [i, s] of p.sizes.entries()) await connection.execute("INSERT INTO product_size (product_id, size, sort) VALUES (?, ?, ?)", [p.id, s, i]);
@@ -105,6 +117,8 @@ async function seed() {
 
   // 評價（示範用的其他旅客）：每個營地、商品產生跟顯示則數一樣多的評價，星等平均＝卡片上的分數
   await seedReviews(C);
+  // 平台過去兩年的訂位紀錄（其他旅客；首頁統計、管理者報表都從這裡算）
+  await seedHistory(C);
   return true;
 }
 
@@ -165,9 +179,78 @@ async function seedReviews(C) {
   await bulk("INSERT INTO product_rate (product_id, reviewer_name, product_comment, product_stars, comment_time)", prod);
 }
 
+// ---------------- 平台歷史訂位（其他旅客，已完成）：首頁「件回收物、位森友、點已核發」與後台報表都由這些資料計算
+const GIVEN = "怡君 雅婷 家豪 志明 淑芬 冠宇 佳穎 承恩 詩涵 宗翰 婉婷 俊傑 品妤 柏翰 子晴 建宏 欣怡 彥廷 思妤 偉倫 宜蓁 家瑋 心怡 育誠".split(" ");
+const RECYCLE = [["寶特瓶", 6, 16], ["鋁罐", 4, 12], ["玻璃瓶", 2, 6], ["紙類", 1, 2, "袋"], ["海廢", 1, 2, "袋"]];
+async function seedHistory(C) {
+  const rand = rng(20220308);
+  const [tents] = await connection.query("SELECT id, camp_id, price, price_weekday FROM tent ORDER BY id");
+  const guests = [];
+  const orders = [];
+  let seq = 0;
+  for (const c of C.CAMPS) {
+    const ts = tents.filter((t) => t.camp_id === c.id);
+    const n = Math.round(c.rv * 1.6);
+    for (let i = 0; i < n; i++) {
+      const back = 8 + Math.floor(rand() * 715); // 8～722 天前入住
+      const start = dateAdd(-back), len = rand() < 0.7 ? 1 : 2, end = dateAdd(-back + len);
+      const t = ts[Math.floor(rand() * ts.length)], qty = rand() < 0.8 ? 1 : 2;
+      const total = nights(start, end).reduce((s2, x) => s2 + (x.holiday ? t.price : t.price_weekday), 0) * qty;
+      // 約三成是回頭客；每位旅客都是平台會員（訂位一定要登入）
+      let g;
+      if (guests.length > 20 && rand() < 0.3) g = guests[Math.floor(rand() * guests.length)];
+      else {
+        g = { k: guests.length, name: SURNAMES[Math.floor(rand() * SURNAMES.length)] + GIVEN[Math.floor(rand() * GIVEN.length)], email: `member${guests.length + 1}@example.com`,
+          phone: "09" + String(10000000 + Math.floor(rand() * 89999999)).slice(0, 8), first: back, pts: 0, total: 0, logs: [] };
+        guests.push(g);
+      }
+      g.first = Math.max(g.first, back + 30);
+      const ok = rand() < 0.86;
+      const picks = RECYCLE.filter(() => rand() < 0.5).slice(0, 3);
+      if (!picks.length) picks.push(RECYCLE[0]);
+      const items = picks.map(([k, a, b, u]) => { const q = a + Math.floor(rand() * (b - a + 1)); return u ? `${k} ${q} ${u}` : `${k} × ${q}`; });
+      const units = items.reduce((s2, x) => s2 + Number(x.match(/\d+/)[0]), 0);
+      const pts = ok ? Math.min(30, Math.max(5, Math.round(units / 2 / 5) * 5)) : 0;
+      g.total += total;
+      if (pts) { g.pts += pts; g.logs.push([pts, "回收審核通過・" + c.name, dateAdd(-back + len) + " 12:00:00"]); }
+      seq++;
+      orders.push({ g, row: ["HB" + start.replace(/-/g, "").slice(2) + String(seq).padStart(5, "0"), c.id, 8,
+        `${dateAdd(-back - 3 - Math.floor(rand() * 20))} ${String(8 + Math.floor(rand() * 13)).padStart(2, "0")}:${String(Math.floor(rand() * 60)).padStart(2, "0")}:00`,
+        start, end, qty * 2, total, rand() < 0.75 ? "信用卡" : rand() < 0.5 ? "ATM 轉帳" : "行動支付", g.name, g.phone, g.email, ok ? "approved" : "rejected", items.join("、"), pts, ok ? "" : "回收物未清洗或分類"], det: [t.id, c.id, qty, total] });
+    }
+  }
+  // 平台會員（sandbox_id 為 NULL：所有訪客共用、唯讀；密碼是亂數，不能登入）
+  const pw = await bcrypt.hash(require("crypto").randomBytes(18).toString("hex"), 10);
+  const lvl = (t) => (t >= 30000 ? "森林守護者" : t >= 5000 ? "森友" : "新森友");
+  await bulk("INSERT INTO user (user_name, password, name, phone, created_time, acc_total, point, level)",
+    guests.map((g) => [g.email, pw, g.name, g.phone.replace(/^(\d{4})(\d{3})(\d{3})$/, "$1-$2-$3"), dateAdd(-g.first) + " 10:00:00", g.total, g.pts + 15, lvl(g.total)]));
+  const [users] = await connection.query("SELECT id, user_name FROM user WHERE sandbox_id IS NULL");
+  const uidOf = Object.fromEntries(users.map((u) => [u.user_name, u.id]));
+  await bulk("INSERT INTO point_log (user_id, points, note, created_time)", guests.flatMap((g) => [[uidOf[g.email], 15, "新會員註冊禮", dateAdd(-g.first) + " 10:00:00"], ...g.logs.map((l) => [uidOf[g.email], ...l])]));
+  await bulk(`INSERT INTO camp_order (order_no, camp_id, orderstatus_id, created_time, orderdate_start, orderdate_end, number_people, total, pay_method,
+    contact_name, contact_phone, contact_email, recycle_status, recycle_items, recycle_points, recycle_note, user_id)`, orders.map((o) => [...o.row, uidOf[o.g.email]]));
+  const [ids] = await connection.query("SELECT id, order_no FROM camp_order WHERE sandbox_id IS NULL");
+  const idOf = Object.fromEntries(ids.map((r) => [r.order_no, r.id]));
+  await bulk("INSERT INTO camp_orderdet (camporder_id, tent_id, camp_id, tent_qty, price)", orders.map((o) => [idOf[o.row[0]], ...o.det]));
+}
+
+/** 管理者帳號與可領取的優惠代碼（舊資料庫升級時也會補上） */
+async function seedAdmin() {
+  const [[a]] = await connection.query("SELECT COUNT(*) AS n FROM admin WHERE sandbox_id IS NULL");
+  if (!a.n) await connection.execute("INSERT INTO admin (id, name, email, password) VALUES (1, '森活小編', 'admin@example.com', ?)", [await bcrypt.hash("Demo1234!", 10)]);
+  const [[p]] = await connection.query("SELECT COUNT(*) AS n FROM promo_code WHERE sandbox_id IS NULL");
+  if (!p.n) {
+    for (const r of [["ECO50", "回收達人獎勵", 50, 0, "全站", 60], ["GREENCAMP", "森活露營禮", 300, 2000, "訂營", 60], ["SHOP80", "商城小禮", 80, 600, "商城", 60]]) {
+      await connection.execute("INSERT INTO promo_code (code, name, discount, min_spend, scope, days_valid) VALUES (?, ?, ?, ?, ?, ?)", r);
+    }
+  }
+}
+
 async function setup() {
   await migrate();
-  return seed();
+  const seeded = await seed();
+  await seedAdmin();
+  return seeded;
 }
 
 module.exports = { setup, migrate, seed };

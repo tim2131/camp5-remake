@@ -17,3 +17,12 @@ function checkCampLogin(req, res, next) {
 }
 
 module.exports = { checkLogin, checkCampLogin };
+
+function checkAdmin(req, res, next) {
+  const m = req.session?.admin;
+  if (!m || m.sandbox !== req.sandbox?.id) throw new HttpError(401, "請先登入管理者帳號", "NOT_LOGIN");
+  req.admin = m;
+  next();
+}
+
+module.exports.checkAdmin = checkAdmin;

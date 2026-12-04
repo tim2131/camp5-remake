@@ -83,8 +83,9 @@ function createApp() {
     res.json({
       member: req.session?.member?.sandbox === sbx ? req.session.member : null,
       campmember: req.session?.campmember?.sandbox === sbx ? req.session.campmember : null,
+      admin: req.session?.admin?.sandbox === sbx ? req.session.admin : null,
       csrf: issueCsrf(req, res),
-      demo: { member: "member@example.com", owner: "owner@example.com", password: DEMO_PASSWORD },
+      demo: { member: "member@example.com", owner: "owner@example.com", admin: "admin@example.com", password: DEMO_PASSWORD },
       google: config.googleClientId || null,
       expiresInHours: config.sandboxTtlHours,
     });
@@ -99,6 +100,7 @@ function createApp() {
   api.use(require("./routers/product"));
   api.use("/member", require("./routers/member"));
   api.use("/campboss", require("./routers/campboss"));
+  api.use("/admin", require("./routers/admin"));
 
   // 營主上傳的照片（只有同一個沙盒看得到）
   api.get("/uploads/:id", async (req, res) => {

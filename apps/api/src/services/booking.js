@@ -1,6 +1,7 @@
 // 訂位金額試算（前端顯示用的金額只是參考，最後一律以這裡算的為準）
 const { HttpError } = require("../utils/errors");
 const { nights, today } = require("../utils/format");
+const { AVIS } = require("./camps");
 
 const ACTIVE = "o.orderstatus_id NOT IN (3)"; // 已取消的不佔名額
 
@@ -55,8 +56,8 @@ async function quote(conn, camp, input, memberId) {
   const actEntries = Object.entries(input.acts || {}).filter(([, q]) => Number(q) > 0);
   if (actEntries.length) {
     const [acts] = await conn.query(
-      "SELECT id, name, price, unit FROM add_act_intro WHERE valid=1 AND id IN (?) AND (camp_id IS NULL OR camp_id IN (?, ?))",
-      [actEntries.map(([id]) => Number(id) || 0), camp.Cid, camp.base_cid || camp.Cid],
+      `SELECT a.id, a.name, a.price, a.unit FROM add_act_intro a WHERE a.valid=1 AND a.id IN (?) AND (a.camp_id IS NULL OR a.camp_id IN (?, ?)) AND ${AVIS}`,
+      [actEntries.map(([id]) => Number(id) || 0), camp.Cid, camp.base_cid || camp.Cid, input.sbx || "", input.sbx || ""],
     );
     for (const [id, qty0] of actEntries) {
       const qty = Number(qty0), a = acts.find((x) => x.id === Number(id));

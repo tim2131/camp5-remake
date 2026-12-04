@@ -1,6 +1,9 @@
 // 營地查詢共用：哪些營地這位訪客看得到、評分、收藏數、圖片
 const connection = require("../utils/db");
 
+/** 這個沙盒看得到的評價：所有人共用的示範評價＋這個沙盒會員寫的，扣掉管理者隱藏的（參數：sbx, sbx） */
+const RVIS = (kind) => `(r.user_id IS NULL OR u.sandbox_id=?) AND NOT EXISTS (SELECT 1 FROM review_hidden h WHERE h.sandbox_id=? AND h.kind='${kind}' AND h.review_id=r.id)`;
+
 /**
  * 訪客看得到的營地：
  * - 所有人共用的營地（sandbox_id 為 NULL），但如果這個沙盒的營主改過它（有複製版本），就改看複製版本
@@ -18,9 +21,9 @@ const CAMP_FIELDS = `
   (SELECT GROUP_CONCAT(DISTINCT t.tentcate_id) FROM tent t WHERE t.camp_id=c.Cid AND t.valid=1) AS tent_types,
   c.fav_base + (SELECT COUNT(*) FROM camp_fav f JOIN user u ON u.id=f.user_id WHERE f.camp_id=c.Cid AND u.sandbox_id=?) AS fav_count,
   (SELECT COUNT(*) FROM camp_rate r LEFT JOIN user u ON u.id=r.user_id
-    WHERE r.camp_id IN (c.Cid, COALESCE(c.base_cid, 0)) AND r.valid=1 AND (r.user_id IS NULL OR u.sandbox_id=?)) AS rate_count,
+    WHERE r.camp_id IN (c.Cid, COALESCE(c.base_cid, 0)) AND r.valid=1 AND ${RVIS("camp")}) AS rate_count,
   (SELECT ROUND(AVG(r.camp_stars), 1) FROM camp_rate r LEFT JOIN user u ON u.id=r.user_id
-    WHERE r.camp_id IN (c.Cid, COALESCE(c.base_cid, 0)) AND r.valid=1 AND (r.user_id IS NULL OR u.sandbox_id=?)) AS stars,
+    WHERE r.camp_id IN (c.Cid, COALESCE(c.base_cid, 0)) AND r.valid=1 AND ${RVIS("camp")}) AS stars,
   (SELECT COUNT(*) FROM camp_fav f WHERE f.camp_id=c.Cid AND f.user_id=?) AS is_fav`;
 
 const CAMP_JOINS = `
@@ -30,7 +33,7 @@ const CAMP_JOINS = `
   JOIN camp_cate1 ce ON ce.id=c.campcate1_id
   LEFT JOIN camp_pic p ON p.camp_id=c.Cid`;
 
-const fieldParams = (sbx, memberId) => [sbx, sbx, sbx, memberId || 0];
+const fieldParams = (sbx, memberId) => [sbx, sbx, sbx, sbx, sbx, memberId || 0];
 
 const TAGS = ["", "促銷", "主打"];
 /** 整理成前端用的格式 */
@@ -71,4 +74,9 @@ async function findVisibleCamp(campId, sbx, memberId, { includeHidden = false } 
   return rows[0] || null;
 }
 
-module.exports = { VISIBLE, CAMP_FIELDS, CAMP_JOINS, fieldParams, shapeCamp, findVisibleCamp, TAGS };
+/** 這個沙盒看得到的活動：共用活動（沙盒裡改過的換成複製版本）＋沙盒自己的（參數：sbx, sbx） */
+const AVIS = `((a.sandbox_id IS NULL AND NOT EXISTS (SELECT 1 FROM add_act_intro s WHERE s.sandbox_id=? AND s.base_aid=a.id)) OR a.sandbox_id=?)`;
+/** 活動舉辦的營地（營地在這個沙盒有複製版本時用複製版本）（參數：sbx） */
+const ACT_CAMP = `LEFT JOIN camp c ON c.Cid = COALESCE((SELECT s.Cid FROM camp s WHERE s.sandbox_id=? AND s.base_cid=a.camp_id LIMIT 1), a.camp_id)`;
+
+module.exports = { AVIS, ACT_CAMP, RVIS, VISIBLE, CAMP_FIELDS, CAMP_JOINS, fieldParams, shapeCamp, findVisibleCamp, TAGS };

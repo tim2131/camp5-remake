@@ -8,14 +8,16 @@ const { body } = require("express-validator");
 const validate = require("../middlewares/validate");
 const { checkLogin } = require("../middlewares/auth");
 const { HttpError, asInt } = require("../utils/errors");
-const { PRODUCT_FIELDS, productParams, shapeProduct } = require("../services/products");
+const { PRODUCT_FIELDS, productParams, shapeProduct, PVIS } = require("../services/products");
+const { RVIS } = require("../services/camps");
+const { logAct, asMember } = require("../services/log");
 const { orderNo, today, dateAdd, maskName } = require("../utils/format");
 
 const memberId = (req) => (req.session?.member?.sandbox === req.sandbox?.id ? req.session.member.id : 0);
 
 // 商品列表：?cate=1&pts=1&sale=1&price=low|mid|high&sort=price_asc&page=1
 router.get("/productslist", async (req, res) => {
-  const where = ["p.valid=1"], params = productParams(req.sandbox.id, memberId(req));
+  const where = ["p.valid=1", PVIS], params = [...productParams(req.sandbox.id, memberId(req)), req.sandbox.id, req.sandbox.id];
   const cate = asInt(req.query.cate);
   if (cate) { where.push("p.category_id=?"); params.push(cate); }
   if (req.query.pts === "1") where.push("p.product_point>0");
@@ -34,16 +36,19 @@ router.get("/productslist", async (req, res) => {
 
 async function productOr404(req, id = req.params.pid) {
   const pid = asInt(id);
-  const [rows] = await connection.query(`SELECT ${PRODUCT_FIELDS} WHERE p.valid=1 AND p.Pid=?`, [...productParams(req.sandbox.id, memberId(req)), pid || 0]);
+  // 網址可能是共用商品的編號，這個沙盒改過的話換成複製版本
+  const sbx = req.sandbox.id;
+  const [rows] = await connection.query(`SELECT ${PRODUCT_FIELDS} WHERE p.valid=1 AND (p.Pid=? OR (p.sandbox_id=? AND p.base_pid=?)) AND ${PVIS} ORDER BY p.sandbox_id IS NULL LIMIT 1`,
+    [...productParams(sbx, memberId(req)), pid || 0, sbx, pid || 0, sbx, sbx]);
   if (!rows.length) throw new HttpError(404, "找不到這個商品", "NOT_FOUND");
   return rows[0];
 }
 
-async function productReviews(pid, sbx, page = 1) {
+async function productReviews(p, sbx, page = 1) {
   const [rows] = await connection.query(
     `SELECT r.id, r.product_stars AS s, r.product_comment AS t, DATE_FORMAT(r.comment_time, '%Y/%m/%d') AS d, COALESCE(u.name, r.reviewer_name) AS u
-     FROM product_rate r LEFT JOIN user u ON u.id=r.user_id WHERE r.product_id=? AND r.valid=1 AND (r.user_id IS NULL OR u.sandbox_id=?)
-     ORDER BY r.comment_time DESC, r.id DESC`, [pid, sbx]);
+     FROM product_rate r LEFT JOIN user u ON u.id=r.user_id WHERE r.product_id IN (?) AND r.valid=1 AND ${RVIS("product")}
+     ORDER BY r.comment_time DESC, r.id DESC`, [[p.Pid, p.base_pid || 0], sbx, sbx]);
   const per = 3, pages = Math.max(1, Math.ceil(rows.length / per));
   page = Math.max(1, Math.min(pages, page));
   const dist = [5, 4, 3, 2, 1].map((n) => rows.filter((r) => r.s === n).length);
@@ -54,8 +59,8 @@ router.get("/products/:pid", async (req, res) => {
   const p = await productOr404(req);
   const [colors] = await connection.execute("SELECT color AS n, hex AS c, img FROM product_color WHERE product_id=? ORDER BY sort", [p.Pid]);
   const [sizes] = await connection.execute("SELECT size FROM product_size WHERE product_id=? ORDER BY sort", [p.Pid]);
-  const [similar] = await connection.query(`SELECT ${PRODUCT_FIELDS} WHERE p.valid=1 AND p.Pid<>? ORDER BY p.category_id=? DESC, p.Pid LIMIT 6`,
-    [...productParams(req.sandbox.id, memberId(req)), p.Pid, p.cate_id]);
+  const [similar] = await connection.query(`SELECT ${PRODUCT_FIELDS} WHERE p.valid=1 AND p.Pid<>? AND ${PVIS} ORDER BY p.category_id=? DESC, p.Pid LIMIT 6`,
+    [...productParams(req.sandbox.id, memberId(req)), p.Pid, req.sandbox.id, req.sandbox.id, p.cate_id]);
   res.json({
     ...shapeProduct(p),
     desc: p.product_intro,
@@ -63,14 +68,14 @@ router.get("/products/:pid", async (req, res) => {
     spec: JSON.parse(p.product_spec || "{}"),
     colors,
     sizes: sizes.map((s) => s.size),
-    reviews: await productReviews(p.Pid, req.sandbox.id),
+    reviews: await productReviews(p, req.sandbox.id),
     similar: similar.map(shapeProduct),
   });
 });
 
 router.get("/products/:pid/reviews", async (req, res) => {
   const p = await productOr404(req);
-  res.json(await productReviews(p.Pid, req.sandbox.id, Number(req.query.page) || 1));
+  res.json(await productReviews(p, req.sandbox.id, Number(req.query.page) || 1));
 });
 
 router.post("/products/:pid/fav", checkLogin, async (req, res) => {
@@ -196,6 +201,8 @@ router.post("/orders", checkLogin,
       await conn.execute("DELETE FROM cart WHERE user_id=?", [req.member.id]);
       return { no, total: k.total, pts: k.pts, ship: k.ship, off: k.off, sum: k.sum, red: k.red, items: k.items };
     });
+    const first = result.items[0]?.name || "";
+    await logAct(req, asMember(req), "order.create", result.no, `${first}${result.items.length > 1 ? ` 等 ${result.items.length} 項` : ""}・NT$${result.total.toLocaleString("en-US")}` + (result.pts ? `・使用 ${result.pts} 點` : ""));
     res.json(result);
   });
 

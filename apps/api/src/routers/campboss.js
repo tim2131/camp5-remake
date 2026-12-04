@@ -12,13 +12,15 @@ const { uploadLimiter } = require("../middlewares/rateLimit");
 const { HttpError, asInt } = require("../utils/errors");
 const { today, dateAdd, maskName, maskPhone } = require("../utils/format");
 const { addPoints } = require("./member");
+const { logAct, asOwner } = require("../services/log");
+const { AVIS } = require("../services/camps");
 
 router.use(checkCampLogin);
 
 /** 營主擁有的營地條件：自己建立的、或示範營主對應的原始營地在這個沙盒的複製版本 */
 const OWN = "c.campowner_id=? AND c.sandbox_id=?";
 const ownParams = (req) => [req.campmember.id, req.sandbox.id];
-const VALID_TEXT = { 0: "已下架", 1: "上架中", 2: "審核中" };
+const VALID_TEXT = { 0: "已下架", 1: "上架中", 2: "審核中", 3: "已退回", 4: "平台停權" };
 
 async function myCamp(req, id) {
   const cid = asInt(id);
@@ -83,19 +85,23 @@ router.get("/dashboard", async (req, res) => {
 // ---------------- 營地
 router.get("/camps", async (req, res) => {
   const [rows] = await connection.execute(
-    `SELECT c.Cid, c.base_cid, c.camp_name, c.camp_price, c.camp_add, c.valid, p.img1, cc.camp_county,
+    `SELECT c.Cid, c.base_cid, c.camp_name, c.camp_price, c.camp_add, c.valid, c.review_note, p.img1, cc.camp_county,
        (SELECT COUNT(*) FROM tent t WHERE t.camp_id=c.Cid AND t.valid=1) AS tents,
        (SELECT COUNT(*) FROM camp_order o WHERE o.camp_id=c.Cid AND o.orderstatus_id<>3 AND o.orderdate_end>=?) AS upcoming
      FROM camp c LEFT JOIN camp_pic p ON p.camp_id=c.Cid JOIN camp_county cc ON cc.Yid=c.campcounty_id WHERE ${OWN} ORDER BY c.valid=1 DESC, c.Cid`,
     [today(), ...ownParams(req)]);
-  res.json(rows.map((c) => ({ id: c.Cid, name: c.camp_name, price: c.camp_price, addr: c.camp_add, county: c.camp_county, img: c.img1, st: VALID_TEXT[c.valid], valid: c.valid, tents: c.tents, upcoming: c.upcoming })));
+  res.json(rows.map((c) => ({ id: c.Cid, name: c.camp_name, price: c.camp_price, addr: c.camp_add, county: c.camp_county, img: c.img1, st: VALID_TEXT[c.valid], valid: c.valid, reviewNote: c.review_note, tents: c.tents, upcoming: c.upcoming })));
 });
 
 router.get("/camps/:id", async (req, res) => {
   const c = await myCamp(req, req.params.id);
   const [tents] = await connection.execute("SELECT t.id, t.name, t.tentcate_id AS type, t.price AS holiday, t.price_weekday AS weekday, t.quantity AS qty, t.number AS cap, t.img FROM tent t WHERE t.camp_id=? AND t.valid=1 ORDER BY t.id", [c.Cid]);
   const [[f]] = await connection.execute("SELECT food, car, ac, wifi, tel, people FROM camp_facility WHERE camp_id=?", [c.Cid]);
+  const [acts] = await connection.query(
+    `SELECT a.id, a.name, a.price, a.unit, a.intro, a.pic AS img, a.when_text AS \`when\`, a.pts_text AS pts, a.valid FROM add_act_intro a WHERE a.camp_id IN (?) AND ${AVIS} ORDER BY a.id`,
+    [[c.Cid, c.base_cid || 0], req.sandbox.id, req.sandbox.id]);
   res.json({
+    acts, reviewNote: c.review_note,
     id: c.Cid, name: c.camp_name, county: c.campcounty_id, env: c.campcate1_id, price: c.camp_price, old: c.camp_price_old, addr: c.camp_add,
     intro: c.camp_intro, intro2: c.camp_intro2, note: c.camp_note, alt: c.altitude, pet: !!c.pet, theme: c.theme, valid: c.valid, st: VALID_TEXT[c.valid],
     imgs: [c.img1, c.img2, c.img3, c.img4, c.img5, c.img6, c.img7, c.img8].filter(Boolean), tents, facility: f || {},
@@ -175,6 +181,7 @@ router.post("/camps", ...campRules, async (req, res) => {
     await saveFacility(conn, r.insertId, b.facility);
     return r.insertId;
   });
+  await logAct(req, asOwner(req), "camp.create", b.name, `送出營地資料，等待審核（${(b.tents || []).length} 種帳型）`);
   res.json({ id, st: "審核中", message: "已送出審核，通過後就會上架" });
 });
 
@@ -183,22 +190,28 @@ router.put("/camps/:id", ...campRules, async (req, res) => {
   const b = req.body;
   const [[county]] = await connection.execute("SELECT campregion_id FROM camp_county WHERE Yid=?", [b.county]);
   if (!county) throw new HttpError(422, "縣市不正確", "BAD_COUNTY");
+  if (c.valid === 4) throw new HttpError(422, "營地已被平台停權，請聯絡平台客服", "SUSPENDED");
+  const resubmit = c.valid === 3; // 被退回的營地，修改後重新送審
   await transaction(async (conn) => {
     await conn.execute(
-      "UPDATE camp SET camp_name=?, campcate1_id=?, campregion_id=?, campcounty_id=?, camp_price=?, camp_add=?, camp_intro=?, camp_intro2=?, camp_note=?, altitude=?, pet=?, theme=? WHERE Cid=?",
+      "UPDATE camp SET camp_name=?, campcate1_id=?, campregion_id=?, campcounty_id=?, camp_price=?, camp_add=?, camp_intro=?, camp_intro2=?, camp_note=?, altitude=?, pet=?, theme=?" + (resubmit ? ", valid=2, review_note=''" : "") + " WHERE Cid=?",
       [b.name, b.env, county.campregion_id, b.county, b.price, b.addr, b.intro, b.intro2 || "", b.note || "", b.alt || 0, b.pet ? 1 : 0, b.theme || "", c.Cid]);
     await savePics(conn, c.Cid, b.imgs);
     await saveTents(conn, c.Cid, b.tents);
     await saveFacility(conn, c.Cid, b.facility);
   });
-  res.json({ ok: true, message: "營地資料已更新" });
+  await logAct(req, asOwner(req), "camp.update", b.name, resubmit ? "修改後重新送審" : "更新營地資料");
+  res.json({ ok: true, message: resubmit ? "已修改並重新送出審核" : "營地資料已更新", st: resubmit ? "審核中" : VALID_TEXT[c.valid] });
 });
 
 // 上架／下架（審核中的不能自己上架）
 router.patch("/camps/:id/status", body("valid").isIn([0, 1]), validate, async (req, res) => {
   const c = await myCamp(req, req.params.id);
   if (c.valid === 2) throw new HttpError(422, "審核中的營地，通過後才能上架", "IN_REVIEW");
+  if (c.valid === 3) throw new HttpError(422, "營地被退回，請依退回原因修改後重新送審", "REJECTED");
+  if (c.valid === 4) throw new HttpError(422, "營地已被平台停權，請聯絡平台客服", "SUSPENDED");
   await connection.execute("UPDATE camp SET valid=? WHERE Cid=?", [req.body.valid, c.Cid]);
+  await logAct(req, asOwner(req), req.body.valid ? "camp.list" : "camp.unlist", c.camp_name);
   res.json({ ok: true, valid: req.body.valid, st: VALID_TEXT[req.body.valid] });
 });
 
@@ -266,9 +279,21 @@ router.post("/orders/:no/checkin", body("items").optional().isArray({ max: 10 })
   const o = await myOrder(req);
   if (o.orderstatus_id !== 6) throw new HttpError(422, "這筆訂單目前無法辦理入住", "BAD_STATE");
   if (o.orderdate_start > dateAdd(0)) throw new HttpError(422, "還沒到入住日，無法辦理入住", "TOO_EARLY");
-  const items = (req.body.items && req.body.items.length ? req.body.items : ["寶特瓶 × 10", "鋁罐 × 6", "紙類 1 袋"]).join("、").slice(0, 500);
-  await connection.execute("UPDATE camp_order SET orderstatus_id=7, recycle_status='pending', recycle_items=? WHERE id=?", [items, o.id]);
-  res.json({ ok: true, message: "已辦理入住，退房時可審核回收" });
+  // 旅客登記的回收物（沒有回收物也可以入住，退房時直接完成）
+  const items = (req.body.items || []).map((x) => String(x).trim()).filter(Boolean).join("、").slice(0, 500);
+  await connection.execute("UPDATE camp_order SET orderstatus_id=7, recycle_status=?, recycle_items=? WHERE id=?", [items ? "pending" : "", items, o.id]);
+  await logAct(req, asOwner(req), "recycle.checkin", o.order_no, `${maskName(o.guest_name)} 入住` + (items ? `，登記回收物：${items}` : "，未登記回收物"));
+  res.json({ ok: true, message: items ? "已辦理入住，退房時可審核回收" : "已辦理入住（沒有登記回收物）" });
+});
+
+// 退房：沒有登記回收物的訂位，退房後直接完成
+router.post("/orders/:no/checkout", async (req, res) => {
+  const o = await myOrder(req);
+  if (o.orderstatus_id !== 7) throw new HttpError(422, "這筆訂單不是入住中", "BAD_STATE");
+  if (o.recycle_status === "pending") throw new HttpError(422, "請先審核旅客的回收物", "NEED_REVIEW");
+  await connection.execute("UPDATE camp_order SET orderstatus_id=8 WHERE id=?", [o.id]);
+  await logAct(req, asOwner(req), "recycle.checkin", o.order_no, `${maskName(o.guest_name)} 退房，訂位完成`);
+  res.json({ ok: true, message: "已辦理退房，訂位完成" });
 });
 
 // 審核回收：核發點數給會員（同一個沙盒的會員點數會即時增加）
@@ -280,6 +305,7 @@ router.post("/orders/:no/approve", body("points").isInt({ min: 5, max: 30 }).wit
     if (o.user_id) await addPoints(conn, o.user_id, req.body.points, "回收審核通過・" + o.camp_name);
     return { guest: maskName(o.guest_name) };
   });
+  await logAct(req, asOwner(req), "recycle.approve", req.params.no, `核發 ${req.body.points} 點給${result.guest}`);
   res.json({ ok: true, message: `已核發 ${req.body.points} 點給旅客 ${result.guest}` });
 });
 
@@ -287,7 +313,49 @@ router.post("/orders/:no/reject", body("reason").trim().isLength({ min: 1, max: 
   const o = await myOrder(req);
   if (o.recycle_status !== "pending") throw new HttpError(422, "這筆訂單沒有待審核的回收", "BAD_STATE");
   await connection.execute("UPDATE camp_order SET orderstatus_id=8, recycle_status='rejected', recycle_note=? WHERE id=?", [req.body.reason, o.id]);
+  await logAct(req, asOwner(req), "recycle.reject", o.order_no, `退回原因：${req.body.reason}`);
   res.json({ ok: true, message: "已退回，旅客會收到通知" });
+});
+
+// ---------------- 加購活動（企劃書：營主可以把自己的營地連結環保活動）
+const actRules = [
+  body("name").trim().isLength({ min: 2, max: 30 }).withMessage("請輸入活動名稱（2～30 字）"),
+  body("price").isInt({ min: 0, max: 20000 }).withMessage("請輸入費用（免費填 0）"),
+  body("unit").isIn(["人", "組", "隻", "帳"]).withMessage("請選擇計價單位"),
+  body("when").trim().isLength({ min: 1, max: 30 }).withMessage("請輸入活動時間，例如 12 月、每週六"),
+  body("intro").trim().isLength({ min: 10, max: 300 }).withMessage("活動介紹 10～300 字"),
+  body("pts").optional().trim().isLength({ max: 30 }),
+  body("img").optional().isString().matches(/^(\/api\/uploads\/\d+|[A-Za-z0-9_-]{1,40})$/),
+  validate,
+];
+async function myAct(req, conn, aid) {
+  const [[a]] = await conn.query(
+    `SELECT a.*, c.camp_name FROM add_act_intro a JOIN camp c ON c.Cid=a.camp_id WHERE a.id=? AND ${OWN}`, [asInt(aid) || 0, ...ownParams(req)]);
+  if (!a) throw new HttpError(404, "找不到這個活動", "NOT_FOUND");
+  return a;
+}
+router.post("/camps/:id/acts", ...actRules, async (req, res) => {
+  const c = await myCamp(req, req.params.id);
+  const b = req.body;
+  const [r] = await connection.execute(
+    "INSERT INTO add_act_intro (sandbox_id, price, intro, name, pic, unit, when_text, camp_id, pts_text) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    [req.sandbox.id, b.price, b.intro, b.name, b.img || "xamsHandMade", b.unit, b.when, c.Cid, b.pts || ""]);
+  await logAct(req, asOwner(req), "act.create", b.name, `${c.camp_name}・NT$${b.price}／${b.unit}`);
+  res.json({ id: r.insertId, message: "活動已上架" });
+});
+router.put("/acts/:aid", ...actRules, async (req, res) => {
+  const a = await myAct(req, connection, req.params.aid);
+  const b = req.body;
+  await connection.execute("UPDATE add_act_intro SET price=?, intro=?, name=?, pic=COALESCE(?, pic), unit=?, when_text=?, pts_text=? WHERE id=?",
+    [b.price, b.intro, b.name, b.img || null, b.unit, b.when, b.pts || "", a.id]);
+  await logAct(req, asOwner(req), "act.update", b.name, `${a.camp_name}・NT$${b.price}／${b.unit}`);
+  res.json({ ok: true, message: "活動已更新" });
+});
+router.patch("/acts/:aid/status", body("valid").isIn([0, 1]), validate, async (req, res) => {
+  const a = await myAct(req, connection, req.params.aid);
+  await connection.execute("UPDATE add_act_intro SET valid=? WHERE id=?", [req.body.valid, a.id]);
+  await logAct(req, asOwner(req), req.body.valid ? "act.list" : "act.unlist", a.name, a.camp_name);
+  res.json({ ok: true, valid: req.body.valid });
 });
 
 // ---------------- 營主資料（原本 UPDATE camp_owner 用字串組 SQL，改成參數化）
@@ -304,6 +372,7 @@ router.put("/profile",
     await connection.execute("UPDATE camp_owner SET company_name=?, name=?, phone=?, address=?, tax_id=?, bank=? WHERE id=?",
       [b.company_name, b.name, b.phone || "", b.address || "", b.tax_id || "", b.bank || "", req.campmember.id]);
     req.session.campmember = { ...req.session.campmember, company_name: b.company_name, name: b.name };
+    await logAct(req, asOwner(req), "profile.update", b.company_name, "更新營主資料");
     res.json({ ok: true, message: "資料已更新" });
   });
 

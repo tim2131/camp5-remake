@@ -6,6 +6,8 @@ const connection = require("../utils/db");
 const { transaction } = require("../utils/db");
 const config = require("../utils/config");
 const { dateAdd, orderNo } = require("../utils/format");
+const { HttpError } = require("../utils/errors");
+const { logAct } = require("./log");
 
 const DEMO_PASSWORD = "Demo1234!";
 let demoHash = null;
@@ -61,16 +63,73 @@ async function cloneCamp(conn, sbx, baseCid, ownerId) {
   return { cid, tents: map, tentList: tents.map((t) => ({ ...t, id: map[t.id] })) };
 }
 
+// ---------------- 沙盒裡修改共用資料：先複製一份，再把這個沙盒裡指向原資料的紀錄改指向複製版本
+
+/** 營地：回傳這個沙盒可以修改的營地編號 */
+async function ensureCampCopy(conn, sbx, cid) {
+  const [[c]] = await conn.execute("SELECT Cid, sandbox_id, campowner_id FROM camp WHERE Cid=?", [cid]);
+  if (!c) throw new HttpError(404, "找不到這個營地", "NOT_FOUND");
+  if (c.sandbox_id === sbx) return c.Cid;
+  if (c.sandbox_id) throw new HttpError(404, "找不到這個營地", "NOT_FOUND");
+  const [[had]] = await conn.execute("SELECT Cid FROM camp WHERE sandbox_id=? AND base_cid=?", [sbx, cid]);
+  if (had) return had.Cid;
+  const copy = await cloneCamp(conn, sbx, cid, c.campowner_id);
+  await conn.execute("UPDATE camp_order SET camp_id=? WHERE sandbox_id=? AND camp_id=?", [copy.cid, sbx, cid]);
+  for (const [oldT, newT] of Object.entries(copy.tents)) {
+    await conn.execute("UPDATE camp_orderdet d JOIN camp_order o ON o.id=d.camporder_id SET d.tent_id=?, d.camp_id=? WHERE o.sandbox_id=? AND d.tent_id=?", [newT, copy.cid, sbx, oldT]);
+  }
+  await conn.execute("UPDATE camp_fav f JOIN user u ON u.id=f.user_id SET f.camp_id=? WHERE u.sandbox_id=? AND f.camp_id=?", [copy.cid, sbx, cid]);
+  return copy.cid;
+}
+
+/** 商品：回傳這個沙盒可以修改的商品編號（購物車、收藏一起改指向複製版本；歷史訂單保留原商品） */
+async function ensureProductCopy(conn, sbx, pid) {
+  const [[p]] = await conn.execute("SELECT Pid, sandbox_id FROM product WHERE Pid=?", [pid]);
+  if (!p) throw new HttpError(404, "找不到這個商品", "NOT_FOUND");
+  if (p.sandbox_id === sbx) return p.Pid;
+  if (p.sandbox_id) throw new HttpError(404, "找不到這個商品", "NOT_FOUND");
+  const [[had]] = await conn.execute("SELECT Pid FROM product WHERE sandbox_id=? AND base_pid=?", [sbx, pid]);
+  if (had) return had.Pid;
+  const [r] = await conn.execute(
+    `INSERT INTO product (sandbox_id, base_pid, category_id, product_name, product_tag, product_price, product_price_old, product_point, product_intro, product_feats, product_spec, product_stock, fav_base, rate_base_count, rate_base_avg, valid, created_time)
+     SELECT ?, Pid, category_id, product_name, product_tag, product_price, product_price_old, product_point, product_intro, product_feats, product_spec, product_stock, 0, 0, 0, valid, created_time FROM product WHERE Pid=?`, [sbx, pid]);
+  const np = r.insertId;
+  await conn.execute("INSERT INTO product_color (product_id, color, hex, img, sort) SELECT ?, color, hex, img, sort FROM product_color WHERE product_id=?", [np, pid]);
+  await conn.execute("INSERT INTO product_size (product_id, size, sort) SELECT ?, size, sort FROM product_size WHERE product_id=?", [np, pid]);
+  await conn.execute("UPDATE cart c JOIN user u ON u.id=c.user_id SET c.product_id=? WHERE u.sandbox_id=? AND c.product_id=?", [np, sbx, pid]);
+  await conn.execute("UPDATE product_fav f JOIN user u ON u.id=f.user_id SET f.product_id=? WHERE u.sandbox_id=? AND f.product_id=?", [np, sbx, pid]);
+  return np;
+}
+
+/** 活動：回傳這個沙盒可以修改的活動編號 */
+async function ensureActCopy(conn, sbx, aid) {
+  const [[a]] = await conn.execute("SELECT id, sandbox_id FROM add_act_intro WHERE id=?", [aid]);
+  if (!a) throw new HttpError(404, "找不到這個活動", "NOT_FOUND");
+  if (a.sandbox_id === sbx) return a.id;
+  if (a.sandbox_id) throw new HttpError(404, "找不到這個活動", "NOT_FOUND");
+  const [[had]] = await conn.execute("SELECT id FROM add_act_intro WHERE sandbox_id=? AND base_aid=?", [sbx, aid]);
+  if (had) return had.id;
+  const [r] = await conn.execute(
+    `INSERT INTO add_act_intro (sandbox_id, base_aid, price, intro, name, pic, unit, when_text, camp_id, pts_text, eco, valid)
+     SELECT ?, id, price, intro, name, pic, unit, when_text, camp_id, pts_text, eco, valid FROM add_act_intro WHERE id=?`, [sbx, aid]);
+  await conn.execute("UPDATE add_act_orderdet d JOIN camp_order o ON o.id=d.activity_order_id SET d.activity_id=? WHERE o.sandbox_id=? AND d.activity_id=?", [r.insertId, sbx, aid]);
+  return r.insertId;
+}
+
 async function insertCampOrder(conn, o) {
   const [r] = await conn.execute(
     `INSERT INTO camp_order (sandbox_id, order_no, user_id, camp_id, orderstatus_id, created_time, orderdate_start, orderdate_end, number_people, total,
-      pay_method, contact_name, contact_phone, contact_email, recycle_status, recycle_items, recycle_points)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      pay_method, contact_name, contact_phone, contact_email, recycle_status, recycle_items, recycle_points, coupon, discount)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [o.sbx, o.no, o.user ?? null, o.camp, o.status, o.created, o.start, o.end, o.people, o.total, o.pay || "信用卡",
-      o.name, o.phone, o.email || "", o.recycle || "", o.items || "", o.points || 0],
+      o.name, o.phone, o.email || "", o.recycle || "", o.items || "", o.points || 0, o.coupon || "", o.discount || 0],
   );
+  const actTotal = (o.acts || []).reduce((n, a) => n + a.price * a.qty, 0);
   await conn.execute("INSERT INTO camp_orderdet (tent_id, camp_id, camporder_id, tent_qty, price) VALUES (?, ?, ?, ?, ?)",
-    [o.tent.id, o.camp, r.insertId, o.qty, o.total]);
+    [o.tent.id, o.camp, r.insertId, o.qty, o.total + (o.discount || 0) - actTotal]);
+  for (const a of o.acts || []) {
+    await conn.execute("INSERT INTO add_act_orderdet (activity_order_id, activity_id, quantity, number_people, price) VALUES (?, ?, ?, ?, ?)", [r.insertId, a.id, a.qty, a.qty, a.price * a.qty]);
+  }
   return r.insertId;
 }
 
@@ -96,17 +155,33 @@ async function createSandbox(ip) {
     const c1 = camps[1];
     const tent = (i) => c1.tentList[i];
 
-    // 示範會員
+    // 營主管理的營地的加購活動也複製一份（營主可以在沙盒裡修改）
+    const actMap = {};
+    for (const [base, copy] of Object.entries(camps)) {
+      const [acts] = await conn.execute("SELECT * FROM add_act_intro WHERE camp_id=? AND sandbox_id IS NULL", [base]);
+      for (const a of acts) {
+        const [ar] = await conn.execute(
+          "INSERT INTO add_act_intro (sandbox_id, base_aid, price, intro, name, pic, unit, when_text, camp_id, pts_text, eco, valid) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          [id, a.id, a.price, a.intro, a.name, a.pic, a.unit, a.when_text, copy.cid, a.pts_text, a.eco, a.valid]);
+        actMap[a.name] = { id: ar.insertId, price: a.price };
+      }
+    }
+
+    // 示範管理者
+    const [ad] = await conn.execute("INSERT INTO admin (sandbox_id, base_id, name, email, password) SELECT ?, id, name, email, ? FROM admin WHERE id=1", [id, hash]);
+    const adminId = ad.insertId;
+
+    // 示範會員：所有數字都對得起來（點數＝點數紀錄加總、累積消費＝訂位＋購物金額）
     const [u] = await conn.execute(
       `INSERT INTO user (sandbox_id, user_name, gender, password, name, bday, phone, created_time, address, acc_total, point, level)
-       VALUES (?, 'member@example.com', '女', ?, '林小葉', '1995-04-12', '0912-345-678', ?, '台中市西屯區台灣大道三段 99 號', 25120, 90, '森友')`,
-      [id, hash, d(-270) + " 10:00:00"],
+       VALUES (?, 'member@example.com', '女', ?, '林小葉', '1995-04-12', '0912-345-678', ?, '台中市西屯區台灣大道三段 99 號', 25320, 96, '森友')`,
+      [id, hash, d(-124) + " 10:00:00"],
     );
     const uid = u.insertId;
 
-    const pts = [[-10, "回收審核通過・五峰・樂森營地", 20], [-10, "參加活動・手做聖誕吊飾", 8], [-31, "兌換商品・竹柄牙刷四入組", -10],
+    const pts = [[-10, "回收審核通過・五峰・樂森營地", 20], [-10, "參加活動・手做聖誕吊飾", 8], [-31, "兌換商品・竹柄牙刷四入組", -4],
       [-49, "回收審核通過・和平・雲海營地", 30], [-74, "撰寫評價獎勵", 2], [-95, "回收審核通過・都蘭・海角營地", 25], [-124, "新會員註冊禮", 15]];
-    for (const [n, note, v] of pts) await conn.execute("INSERT INTO point_log (user_id, points, note, created_time) VALUES (?, ?, ?, ?)", [uid, v, note, d(n) + " 12:00:00"]);
+    for (const [n, note, v] of pts) await conn.execute("INSERT INTO point_log (user_id, points, note, created_time) VALUES (?, ?, ?, ?)", [uid, v, note, d(n) + (n === -124 ? " 10:00:00" : " 12:00:00")]);
 
     const coupons = [["GREEN100", "新會員見面禮", 100, 1000, "商城", 28, 1], ["CAMP500", "冬季露營折價券", 500, 2000, "訂營", 59, 1],
       ["ECO50", "回收達人獎勵", 50, 0, "全站", 87, 1], ["SPRING200", "春季早鳥", 200, 2000, "訂營", -33, 0]];
@@ -124,41 +199,98 @@ async function createSandbox(ip) {
     // 會員的訂位紀錄
     const me = { user: uid, name: "林小葉", phone: "0912-345-678", email: "member@example.com" };
     const baseTent = async (cid, i) => (await conn.execute("SELECT * FROM tent WHERE camp_id=? ORDER BY id LIMIT 1 OFFSET " + Number(i), [cid]))[0][0];
-    await insertCampOrder(conn, { ...me, sbx: id, no: orderNo("CB"), camp: c1.cid, status: 6, created: d(-2) + " 21:10:00", start: d(15), end: d(17), people: 2, tent: tent(0), qty: 2, total: 4300 });
-    await insertCampOrder(conn, { ...me, sbx: id, no: orderNo("CB"), camp: c1.cid, status: 8, created: d(-30) + " 09:20:00", start: d(-12), end: d(-10), people: 2, tent: tent(1), qty: 1, total: 2400, recycle: "approved", items: "寶特瓶 × 10、紙類 1 袋", points: 20 });
-    await insertCampOrder(conn, { ...me, sbx: id, no: orderNo("CB"), camp: 5, status: 8, created: d(-70) + " 20:00:00", start: d(-51), end: d(-49), people: 2, tent: await baseTent(5, 1), qty: 1, total: 6600, recycle: "approved", items: "鋁罐 × 12、玻璃瓶 × 3", points: 30 });
-    await insertCampOrder(conn, { ...me, sbx: id, no: orderNo("CB"), camp: 7, status: 8, created: d(-110) + " 18:30:00", start: d(-97), end: d(-95), people: 4, tent: await baseTent(7, 0), qty: 1, total: 7800, recycle: "approved", items: "寶特瓶 × 8、海廢 1 袋", points: 25 });
-
-    // 營主端：其他旅客的訂位（示範審核回收、辦理入住）
-    const guests = [
-      ["王小明", "0921-555-321", 7, d(-1), d(1), tent(1), 2, 4800, "pending", "寶特瓶 × 12、鋁罐 × 8、紙類 1 袋"],
-      ["李佳穎", "0918-200-552", 7, d(-2), d(0), tent(2), 1, 1900, "pending", "寶特瓶 × 6、玻璃瓶 × 2"],
-      ["周子豪", "0933-888-020", 6, d(17), d(18), tent(0), 1, 1600, "", ""],
-      ["郭怡君", "0955-123-731", 8, d(-5), d(-3), tent(2), 1, 2800, "approved", "鋁罐 × 10"],
+    const xmas = actMap["手做聖誕吊飾"];
+    const mb = [
+      { no: orderNo("CB"), camp: c1.cid, name0: "五峰・樂森營地", status: 6, created: d(-2) + " 21:10:00", start: d(15), end: d(17), people: 2, tent: tent(0), qty: 2, total: 4300 },
+      { no: orderNo("CB"), camp: c1.cid, name0: "五峰・樂森營地", status: 8, created: d(-30) + " 09:20:00", start: d(-12), end: d(-10), people: 2, tent: tent(1), qty: 1, total: 3200, recycle: "approved", items: "寶特瓶 × 10、紙類 1 袋", points: 20, acts: xmas ? [{ id: xmas.id, price: xmas.price, qty: 2 }] : [] },
+      { no: orderNo("CB"), camp: 5, name0: "和平・雲海營地", status: 8, created: d(-70) + " 20:00:00", start: d(-51), end: d(-49), people: 2, tent: await baseTent(5, 1), qty: 1, total: 6400, coupon: "SPRING200", discount: 200, recycle: "approved", items: "鋁罐 × 12、玻璃瓶 × 3", points: 30 },
+      { no: orderNo("CB"), camp: 7, name0: "都蘭・海角營地", status: 8, created: d(-110) + " 18:30:00", start: d(-97), end: d(-95), people: 4, tent: await baseTent(7, 0), qty: 1, total: 7800, recycle: "approved", items: "寶特瓶 × 8、海廢 1 袋", points: 25 },
     ];
-    for (const [name, phone, status, start, end, t, people, total, recycle, items] of guests) {
-      await insertCampOrder(conn, { sbx: id, no: orderNo("CB"), camp: c1.cid, status, created: dateAdd(-20) + " 12:00:00", start, end, people, tent: t, qty: 1, total, name, phone, recycle, items, points: recycle === "approved" ? 15 : 0 });
+    for (const b of mb) b.id = await insertCampOrder(conn, { ...me, ...b, sbx: id });
+    // 都蘭那次住完寫了評價（點數紀錄的「撰寫評價獎勵」）
+    await conn.execute("INSERT INTO camp_rate (camp_id, user_id, order_id, camp_comment, camp_stars, created_time) VALUES (7, ?, ?, ?, 5, ?)",
+      [uid, mb[3].id, "海景營位很棒，營主會教大家分類回收，退房拿到 25 點！", d(-74) + " 21:00:00"]);
+
+    // 營主端：其他會員的訂位（示範審核回收、辦理入住）；訂位一定要登入，所以他們也是這個示範環境的會員
+    const guests = [
+      ["王小明", "0921-555-321", "wang@example.com", 7, d(-1), d(1), tent(1), 2, 4800, "pending", "寶特瓶 × 12、鋁罐 × 8、紙類 1 袋", -40],
+      ["李佳穎", "0918-200-552", "lee@example.com", 7, d(-2), d(0), tent(2), 1, 1900, "pending", "寶特瓶 × 6、玻璃瓶 × 2", -55],
+      ["周子豪", "0933-888-020", "chou@example.com", 6, d(17), d(18), tent(0), 1, 1600, "", "", -9],
+      ["郭怡君", "0955-123-731", "kuo@example.com", 8, d(-5), d(-3), tent(2), 1, 2800, "approved", "鋁罐 × 10", -60],
+    ];
+    const lockedHash = await bcrypt.hash(crypto.randomBytes(18).toString("hex"), 8);
+    const extra = [];
+    for (const [name, phone, email, status, start, end, t, people, total, recycle, items, joined] of guests) {
+      const pts = recycle === "approved" ? 15 : 0;
+      const [gu] = await conn.execute("INSERT INTO user (sandbox_id, user_name, password, name, phone, created_time, acc_total, point, level) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '新森友')",
+        [id, email, lockedHash, name, phone, d(joined) + " 09:00:00", total, 15 + pts]);
+      await conn.execute("INSERT INTO point_log (user_id, points, note, created_time) VALUES (?, 15, '新會員註冊禮', ?)", [gu.insertId, d(joined) + " 09:00:00"]);
+      if (pts) await conn.execute("INSERT INTO point_log (user_id, points, note, created_time) VALUES (?, ?, ?, ?)", [gu.insertId, pts, "回收審核通過・五峰・樂森營地", end + " 11:30:00"]);
+      const created = d(-20) + " 12:00:00", no = orderNo("CB");
+      await insertCampOrder(conn, { sbx: id, no, user: gu.insertId, camp: c1.cid, status, created, start, end, people, tent: t, qty: 1, total, name, phone, email, recycle, items, points: pts });
+      extra.push({ uid: gu.insertId, name, no, created, total, joined, recycle, end, pts });
     }
 
     // 會員的商品訂單
     const porders = [
       [5, -8, 1460, 0, "7-11 取貨", [[1, "森林綠", "350ml", 1, 680, 0], [3, "米白", "M", 2, 390, 0]]],
-      [8, -31, 0, 10, "宅配", [[5, "彩色", "四入", 1, 0, 4]]],
+      [8, -31, 0, 4, "宅配", [[5, "彩色", "四入", 1, 0, 4]]],
       [8, -76, 2160, 0, "宅配", [[11, "鈦灰", "標準", 1, 1680, 0], [8, "原木", "單人", 1, 480, 0]]],
     ];
+    const pnos = [];
     for (const [status, n, total, ptsUsed, ship, items] of porders) {
+      const pno = orderNo("PO");
+      pnos.push(pno);
       const [po] = await conn.execute(
         `INSERT INTO product_order (order_no, orderstatus_id, user_id, created_time, fare, total, points_used, ship_method, pay_method, receiver, receiver_phone, receiver_address, delivery_time)
-         VALUES (?, ?, ?, ?, 0, ?, ?, ?, '信用卡', '林小葉', '0912-345-678', '台中市西屯區台灣大道三段 99 號', ?)`,
-        [orderNo("PO"), status, uid, d(n) + " 14:00:00", total, ptsUsed, ship, d(n + 3)],
+         VALUES (?, ?, ?, ?, 0, ?, ?, ?, '信用卡', '林小葉', '0912-345-678', ?, ?)`,
+        [pno, status, uid, d(n) + " 14:00:00", total, ptsUsed, ship, ship === "宅配" ? "台中市西屯區台灣大道三段 99 號" : "7-ELEVEN 台中港門市", d(n + 3)],
       );
       for (const [pid, color, size, qty, price, rp] of items) {
         await conn.execute("INSERT INTO product_orderdet (product_id, product_orderid, color, size, quantity, price, redeem_points) VALUES (?, ?, ?, ?, ?, ?, ?)",
           [pid, po.insertId, color, size, qty, price, rp]);
       }
     }
+
+    // 操作紀錄：跟上面的示範資料一一對應（時間也一致）
+    const [[own]] = await conn.execute("SELECT name FROM camp_owner WHERE id=?", [ownerId]);
+    const [[adm]] = await conn.execute("SELECT name FROM admin WHERE id=?", [adminId]);
+    const O = { role: "owner", id: ownerId, name: own.name }, A = { role: "admin", id: adminId, name: adm.name }, M = { role: "member", id: uid, name: "林小葉" };
+    const logs = [
+      [O, "camp.create", "五峰・樂森營地", "送出營地資料，等待審核", d(-420) + " 10:12:00"],
+      [A, "camp.approve", "五峰・樂森營地", "資料齊全，審核通過上架", d(-418) + " 15:40:00"],
+      [O, "camp.create", "尖石・霧林營地", "送出營地資料，等待審核", d(-300) + " 11:05:00"],
+      [A, "camp.approve", "尖石・霧林營地", "審核通過上架", d(-299) + " 09:30:00"],
+      [O, "act.create", "手做聖誕吊飾", "五峰・樂森營地・NT$400／人", d(-60) + " 14:20:00"],
+      [O, "camp.unlist", "尖石・霧林營地", "冬季整修暫停營業", d(-30) + " 18:00:00"],
+      [M, "member.signup", "member@example.com", "註冊禮 15 點", d(-124) + " 10:00:00"],
+      [M, "booking.create", mb[3].no, "都蘭・海角營地・NT$7,800", mb[3].created],
+      [M, "order.create", pnos[2], "輕量露營爐 等 2 件・NT$2,160", d(-76) + " 14:00:00"],
+      [A, "order.ship", pnos[2], "宅配出貨", d(-75) + " 10:00:00"],
+      [M, "review.create", "都蘭・海角營地", "5 星評價，獲得 2 點", d(-74) + " 21:00:00"],
+      [A, "order.complete", pnos[2], "會員已收貨", d(-72) + " 18:00:00"],
+      [M, "booking.create", mb[2].no, "和平・雲海營地・NT$6,400（SPRING200 折 200）", mb[2].created],
+      [M, "order.create", pnos[1], "竹柄牙刷四入組・使用 4 點兌換", d(-31) + " 14:00:00"],
+      [A, "order.ship", pnos[1], "宅配出貨", d(-30) + " 11:00:00"],
+      [M, "booking.create", mb[1].no, "五峰・樂森營地・NT$3,200（含手做聖誕吊飾 × 2）", mb[1].created],
+      [A, "order.complete", pnos[1], "會員已收貨", d(-28) + " 18:00:00"],
+      [O, "recycle.checkin", mb[1].no, "林** 入住，登記回收物：寶特瓶 × 10、紙類 1 袋", d(-12) + " 15:10:00"],
+      [O, "recycle.approve", mb[1].no, "核發 20 點給林**", d(-10) + " 11:20:00"],
+      [M, "order.create", pnos[0], "摺疊矽膠隨行杯 等 2 件・NT$1,460", d(-8) + " 14:00:00"],
+      [A, "order.ship", pnos[0], "7-11 取貨出貨", d(-6) + " 10:30:00"],
+      [M, "booking.create", mb[0].no, "五峰・樂森營地・NT$4,300", mb[0].created],
+    ];
+    for (const g of extra) {
+      const G = { role: "member", id: g.uid, name: g.name };
+      logs.push([G, "member.signup", g.name, "註冊禮 15 點", d(g.joined) + " 09:00:00"]);
+      logs.push([G, "booking.create", g.no, `五峰・樂森營地・NT$${g.total.toLocaleString("en-US")}`, g.created]);
+      if (g.recycle) logs.push([O, "recycle.checkin", g.no, `${g.name.slice(0, 1)}** 入住，登記回收物`, g.end === d(0) ? d(-2) + " 15:00:00" : (g.recycle === "approved" ? d(-5) : d(-1)) + " 15:30:00"]);
+      if (g.recycle === "approved") logs.push([O, "recycle.approve", g.no, `核發 ${g.pts} 點給${g.name.slice(0, 1)}**`, g.end + " 11:30:00"]);
+    }
+    const req0 = { sbx: id };
+    for (const [who, action, target, detail, at] of logs) await logAct(req0, who, action, target, detail, conn, at);
   });
   return { id, lastSeenAt: new Date() };
 }
 
-module.exports = { findSandbox, touchSandbox, createSandbox, cleanupSandboxes, DEMO_PASSWORD, getDemoHash };
+module.exports = { findSandbox, touchSandbox, createSandbox, cleanupSandboxes, DEMO_PASSWORD, getDemoHash, ensureCampCopy, ensureProductCopy, ensureActCopy, cloneCamp };

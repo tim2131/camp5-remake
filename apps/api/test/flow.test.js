@@ -28,7 +28,7 @@ function browser() {
 }
 
 before(async () => {
-  for (const t of ["sessions", "contact_message", "upload", "product_rate", "product_orderdet", "product_order", "cart", "product_fav", "product_size", "product_color", "product",
+  for (const t of ["schema_migrations", "activity_log", "review_hidden", "promo_code", "admin", "sessions", "contact_message", "upload", "product_rate", "product_orderdet", "product_order", "cart", "product_fav", "product_size", "product_color", "product",
     "camp_rate", "add_act_orderdet", "camp_orderdet", "camp_order", "camp_fav", "coupon", "point_log", "user", "add_act_intro", "tent", "camp_facility", "camp_pic", "camp",
     "camp_owner", "product_cate_big", "order_status", "tent_cate1", "camp_cate1", "camp_county", "camp_region", "sandbox"]) {
     await connection.query("DROP TABLE IF EXISTS `" + t + "`");
@@ -118,7 +118,7 @@ test("營主：只看得到自己的訂單；入住 → 審核回收 → 會員�
   const bk = await b.post(`/api/camp/${c.id}/booking`, { start: dateAdd(0), end: dateAdd(1), tents: { [d.body.tents[1].id]: 1 }, name: "林小葉", phone: "0912-345-678", email: "member@example.com", pay: "信用卡" }).expect(200);
   const before = (await b.get("/api/member/points").expect(200)).body.points;
 
-  await b.post(`/api/campboss/orders/${bk.body.no}/checkin`, {}).expect(200);
+  await b.post(`/api/campboss/orders/${bk.body.no}/checkin`, { items: ["寶特瓶 × 10", "鋁罐 × 6"] }).expect(200);
   await b.post(`/api/campboss/orders/${bk.body.no}/approve`, { points: 20 }).expect(200);
   const afterPts = (await b.get("/api/member/points").expect(200)).body.points;
   assert.equal(afterPts, before + 20);
@@ -163,4 +163,80 @@ test("連續輸錯密碼 5 次會鎖定", async () => {
   await b.start();
   for (let i = 0; i < 5; i++) await b.post("/api/login", { user_name: "member@example.com", password: "bad-pass-" + i }).expect(400);
   await b.post("/api/login", { user_name: "member@example.com", password: "Demo1234!" }).expect(423);
+});
+
+test("管理者：審核營主的新營地 → 前台看得到；退回要填原因", async () => {
+  const b = browser();
+  await b.start();
+  await b.post("/api/camplogin", { email: "owner@example.com", password: "Demo1234!" }).expect(200);
+  const r = await b.post("/api/campboss/camps", {
+    name: "審核測試營地", county: 1, env: 1, addr: "新竹縣五峰鄉測試路 2 號", price: 2600, intro: "這是一個要給管理者審核的營地介紹。",
+    tents: [{ name: "鐘型帳 A", type: 5, holiday: 1200, weekday: 1000, qty: 3, cap: "4 人" }],
+  }).expect(200);
+  await b.get("/api/admin/camps").expect(401);
+  await b.post("/api/adminlogin", { email: "admin@example.com", password: "Demo1234!" }).expect(200);
+  const list = (await b.get("/api/admin/camps").expect(200)).body;
+  assert.ok(list.some((c) => c.id === r.body.id && c.st === "審核中"));
+  await b.post(`/api/admin/camps/${r.body.id}/review`, { approve: false, note: "" }).expect(422);
+  await b.post(`/api/admin/camps/${r.body.id}/review`, { approve: true }).expect(200);
+  const found = await b.get("/api/camplist?q=" + encodeURIComponent("審核測試")).expect(200);
+  assert.equal(found.body.total, 1);
+  // 操作紀錄看得到營主送審與管理者通過
+  const logs = (await b.get("/api/admin/logs?cat=" + encodeURIComponent("上架")).expect(200)).body;
+  assert.ok(logs.data.some((l) => l.action === "camp.create" && l.target === "審核測試營地"));
+  assert.ok(logs.data.some((l) => l.action === "camp.approve" && l.target === "審核測試營地"));
+});
+
+test("管理者：商品下架只影響自己的示範環境；設主打後首頁熱門商品排第一", async () => {
+  const a = browser();
+  await a.start();
+  await a.post("/api/adminlogin", { email: "admin@example.com", password: "Demo1234!" }).expect(200);
+  await a.patch("/api/admin/products/2", { valid: 0 }).expect(200);
+  const mine = (await a.get("/api/productslist").expect(200)).body;
+  assert.ok(!mine.data.some((p) => p.name === "玻璃隨行杯組") && mine.total === 11);
+  const other = browser();
+  await other.start();
+  assert.equal((await other.get("/api/productslist").expect(200)).body.total, 12);
+  await a.patch("/api/admin/products/6", { tag: 2 }).expect(200);
+  const home = (await a.get("/api/home").expect(200)).body;
+  assert.ok(home.products.slice(0, 4).some((p) => p.name === "天然潔牙組"));
+});
+
+test("管理者：商品訂單出貨 → 會員看到已出貨；補發點數會寫進點數紀錄", async () => {
+  const b = browser();
+  await b.start();
+  await b.post("/api/login", { user_name: "member@example.com", password: "Demo1234!" }).expect(200);
+  const order = await b.post("/api/orders", { ship: "宅配", pay: "信用卡", receiver: "林小葉", phone: "0912-345-678", address: "台中市西屯區台灣大道三段 99 號" }).expect(200);
+  await b.post("/api/adminlogin", { email: "admin@example.com", password: "Demo1234!" }).expect(200);
+  await b.patch(`/api/admin/orders/${order.body.no}`, { status: 8 }).expect(422);
+  await b.patch(`/api/admin/orders/${order.body.no}`, { status: 5 }).expect(200);
+  const mo = (await b.get(`/api/member/orders/${order.body.no}`).expect(200)).body;
+  assert.equal(mo.st, "已出貨");
+  const members = (await b.get("/api/admin/members?scope=sandbox&q=" + encodeURIComponent("林小葉")).expect(200)).body;
+  const me = members.data[0];
+  const before = (await b.get("/api/member/points").expect(200)).body.points;
+  await b.post(`/api/admin/members/${me.id}/points`, { points: 30, note: "客服補償" }).expect(200);
+  const after = (await b.get("/api/member/points").expect(200)).body;
+  assert.equal(after.points, before + 30);
+  assert.ok(after.log.some((l) => l.t.includes("客服補償")));
+  // 平台既有會員是唯讀的
+  const all = (await b.get("/api/admin/members").expect(200)).body;
+  const ro = all.data.find((u) => !u.editable);
+  if (ro) await b.post(`/api/admin/members/${ro.id}/points`, { points: 10, note: "測試" }).expect(422);
+});
+
+test("首頁統計都是資料庫算出來的：營主核發點數後即時增加", async () => {
+  const b = browser();
+  await b.start();
+  const s0 = (await b.get("/api/home").expect(200)).body.stats;
+  const camps = (await b.get("/api/camplist").expect(200)).body.total;
+  assert.equal(s0.camps, camps);
+  await b.post("/api/camplogin", { email: "owner@example.com", password: "Demo1234!" }).expect(200);
+  const orders = (await b.get("/api/campboss/orders").expect(200)).body;
+  const pending = orders.find((o) => o.recycleStatus === "pending");
+  await b.post(`/api/campboss/orders/${pending.no}/approve`, { points: 20 }).expect(200);
+  const s1 = (await b.get("/api/home").expect(200)).body.stats;
+  assert.equal(s1.points, s0.points + 20);
+  const units = pending.items.reduce((n, x) => n + (Number((x.match(/(\d+)/) || [])[1]) || 1), 0);
+  assert.equal(s1.recycled, s0.recycled + units);
 });

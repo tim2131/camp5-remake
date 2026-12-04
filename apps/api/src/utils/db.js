@@ -17,6 +17,9 @@ const connection = mysql.createPool({
   ssl: config.dbSsl ? { minVersion: "TLSv1.2", rejectUnauthorized: true } : undefined,
 });
 
+// 資料庫時間一律用台灣時間（NOW()、預設的建立時間都跟畫面上的日期一致）
+connection.pool.on("connection", (c) => c.query("SET time_zone = '+08:00'"));
+
 /** 交易：fn 裡用傳進來的 conn 執行，出錯自動 rollback */
 async function transaction(fn) {
   const conn = await connection.getConnection();

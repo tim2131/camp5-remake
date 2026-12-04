@@ -9,8 +9,9 @@ const validate = require("../middlewares/validate");
 const { checkLogin } = require("../middlewares/auth");
 const { HttpError } = require("../utils/errors");
 const { today, dateAdd } = require("../utils/format");
+const { logAct, asMember } = require("../services/log");
 const { VISIBLE, CAMP_FIELDS, CAMP_JOINS, fieldParams, shapeCamp } = require("../services/camps");
-const { PRODUCT_FIELDS, productParams, shapeProduct } = require("../services/products");
+const { PRODUCT_FIELDS, productParams, shapeProduct, PVIS } = require("../services/products");
 
 router.use(checkLogin);
 
@@ -101,6 +102,7 @@ router.post("/bookings/:no/cancel", async (req, res) => {
   await connection.execute("UPDATE camp_order SET orderstatus_id=3 WHERE id=?", [o.id]);
   // 用過的優惠券退回
   if (o.coupon) await connection.execute("UPDATE coupon SET status=1 WHERE user_id=? AND promo_code=?", [req.member.id, o.coupon]);
+  await logAct(req, asMember(req), "booking.cancel", o.order_no, `${o.camp_name}・退款 NT$${o.total.toLocaleString("en-US")}`);
   res.json({ ok: true, message: "訂位已取消，款項將退回原付款方式" });
 });
 
@@ -120,6 +122,7 @@ router.post("/bookings/:no/review", ...reviewRules, async (req, res) => {
       [o.Cid, req.member.id, o.id, req.body.comment, req.body.stars]);
     await addPoints(conn, req.member.id, 2, "撰寫評價獎勵");
   });
+  await logAct(req, asMember(req), "review.create", req.params.no || req.params.campId, `${req.body.stars} 星評價，獲得 2 點`);
   res.json({ ok: true, message: "感謝評價！已獲得 2 點森活點數" });
 });
 
@@ -135,6 +138,7 @@ router.post("/camp-review/:campId", ...reviewRules, async (req, res) => {
       [rows[0].Cid, req.member.id, rows[0].id, req.body.comment, req.body.stars]);
     await addPoints(conn, req.member.id, 2, "撰寫評價獎勵");
   });
+  await logAct(req, asMember(req), "review.create", req.params.no || req.params.campId, `${req.body.stars} 星評價，獲得 2 點`);
   res.json({ ok: true, message: "感謝評價！已獲得 2 點森活點數" });
 });
 
@@ -186,6 +190,7 @@ router.post("/orders/:no/review", body("pid").isInt({ min: 1 }), ...reviewRules,
       [req.body.pid, req.member.id, rows[0].id, req.body.comment, req.body.stars]);
     await addPoints(conn, req.member.id, 2, "撰寫評價獎勵");
   });
+  await logAct(req, asMember(req), "review.create", req.params.no || req.params.campId, `${req.body.stars} 星評價，獲得 2 點`);
   res.json({ ok: true, message: "感謝評價！已獲得 2 點森活點數" });
 });
 
@@ -219,16 +224,16 @@ router.get("/coupons", async (req, res) => {
   res.json(rows.map((c) => ({ code: c.code, name: c.name, off: c.off, min: c.min, use: c.use_in, exp: c.exp, used: !c.status, expired: !!Number(c.expired) })));
 });
 
-// 輸入代碼領取優惠券（示範代碼）
-const CLAIMABLE = { ECO50: ["回收達人獎勵", 50, 0, "全站"], GREENCAMP: ["森活露營禮", 300, 2000, "訂營"], SHOP80: ["商城小禮", 80, 600, "商城"] };
+// 輸入代碼領取優惠券（代碼由管理者在後台建立；全站共用代碼＋這個沙盒的管理者新增的）
 router.post("/coupons", body("code").trim().isLength({ min: 3, max: 30 }).withMessage("請輸入優惠代碼"), validate, async (req, res) => {
   const code = req.body.code.toUpperCase();
-  const def = CLAIMABLE[code];
-  if (!def) throw new HttpError(404, "優惠代碼不存在（示範代碼：GREENCAMP、SHOP80）", "NO_CODE");
+  const [[def]] = await connection.execute("SELECT * FROM promo_code WHERE code=? AND valid=1 AND (sandbox_id IS NULL OR sandbox_id=?) ORDER BY sandbox_id IS NULL LIMIT 1", [code, req.sandbox.id]);
+  if (!def) throw new HttpError(404, "優惠代碼不存在或已停用", "NO_CODE");
   const [[had]] = await connection.execute("SELECT COUNT(*) AS n FROM coupon WHERE user_id=? AND promo_code=?", [req.member.id, code]);
   if (had.n) throw new HttpError(409, "已經領過這張優惠券", "CLAIMED");
   await connection.execute("INSERT INTO coupon (user_id, name, discount, min_spend, scope, promo_code, pastdue_date) VALUES (?, ?, ?, ?, ?, ?, ?)",
-    [req.member.id, def[0], def[1], def[2], def[3], code, dateAdd(60)]);
+    [req.member.id, def.name, def.discount, def.min_spend, def.scope, code, dateAdd(def.days_valid)]);
+  await logAct(req, asMember(req), "coupon.claim", code, `${def.name}・折 NT$${def.discount}`);
   res.json({ ok: true, message: `已領取優惠券 ${code}` });
 });
 
@@ -237,7 +242,7 @@ router.get("/favs", async (req, res) => {
   const [camps] = await connection.query(
     `SELECT ${CAMP_FIELDS} ${CAMP_JOINS} JOIN camp_fav f ON f.camp_id=c.Cid AND f.user_id=? WHERE c.valid=1 AND ${VISIBLE}`, [...fieldParams(sbx, uid), uid, sbx, sbx]);
   const [products] = await connection.query(
-    `SELECT ${PRODUCT_FIELDS} JOIN product_fav f ON f.product_id=p.Pid AND f.user_id=? WHERE p.valid=1`, [...productParams(sbx, uid), uid]);
+    `SELECT ${PRODUCT_FIELDS} JOIN product_fav f ON f.product_id=p.Pid AND f.user_id=? WHERE p.valid=1 AND ${PVIS}`, [...productParams(sbx, uid), uid, sbx, sbx]);
   res.json({ camps: camps.map(shapeCamp), products: products.map(shapeProduct) });
 });
 
@@ -253,6 +258,7 @@ router.put("/profile",
     await connection.execute("UPDATE user SET name=?, phone=?, bday=?, gender=?, address=? WHERE id=?",
       [req.body.name, req.body.phone || "", req.body.bday || null, req.body.gender || "", req.body.address || "", req.member.id]);
     req.session.member = { ...req.session.member, name: req.body.name };
+    await logAct(req, asMember(req), "profile.update", req.body.name, "更新會員資料");
     res.json({ ok: true, message: "資料已更新" });
   });
 

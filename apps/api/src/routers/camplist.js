@@ -3,10 +3,8 @@ const express = require("express");
 const router = express.Router();
 const connection = require("../utils/db");
 const { VISIBLE, CAMP_FIELDS, CAMP_JOINS, fieldParams, shapeCamp } = require("../services/camps");
-const { shapeProduct, PRODUCT_FIELDS, productParams } = require("../services/products");
+const { shapeProduct, PRODUCT_FIELDS, productParams, PVIS } = require("../services/products");
 
-/** 平台上線以來的累計數字（示範資料；這個沙盒新發生的會再加上去） */
-const PLATFORM = { recycled: 12860, members: 3419, points: 96500 };
 /** 回收物「寶特瓶 × 10、紙類 1 袋」→ 11 件 */
 const recycleUnits = (text) => String(text || "").split("、").reduce((s, x) => s + (Number((x.match(/(\d+)/) || [])[1]) || 1), 0);
 
@@ -56,17 +54,18 @@ router.get("/home", async (req, res) => {
     [...fieldParams(sbx, mid), sbx, sbx],
   );
   const [products] = await connection.query(
-    `SELECT ${PRODUCT_FIELDS} WHERE p.valid=1 ORDER BY p.product_tag=2 DESC, p.Pid LIMIT 4`, productParams(sbx, mid));
-  // 首頁統計：平台累計（示範基數）＋這個沙盒裡實際發生的事；合作營地數就是前台看得到的營地數
+    `SELECT ${PRODUCT_FIELDS} WHERE p.valid=1 AND ${PVIS} ORDER BY p.product_tag=2 DESC, stars DESC, p.Pid LIMIT 4`, [...productParams(sbx, mid), sbx, sbx]);
+  // 首頁統計：全部由資料庫計算（平台歷史訂位＋這個沙盒的訂位），營主審核回收、會員訂位後會即時增加
   const [[campCount]] = await connection.query(`SELECT COUNT(*) AS n FROM camp c WHERE c.valid=1 AND ${VISIBLE}`, [sbx, sbx]);
-  const [approved] = await connection.query("SELECT recycle_items FROM camp_order WHERE sandbox_id=? AND recycle_status='approved'", [sbx]);
-  const items = approved.reduce((s, o) => s + recycleUnits(o.recycle_items), 0);
-  const [[users]] = await connection.query("SELECT COUNT(*) AS n FROM user WHERE sandbox_id=?", [sbx]);
-  const [[redeemed]] = await connection.query("SELECT COALESCE(SUM(-points), 0) AS n FROM point_log l JOIN user u ON u.id=l.user_id WHERE u.sandbox_id=? AND l.points<0", [sbx]);
+  const [approved] = await connection.query("SELECT recycle_items FROM camp_order WHERE (sandbox_id IS NULL OR sandbox_id=?) AND recycle_status='approved'", [sbx]);
+  const [[agg]] = await connection.query(
+    `SELECT (SELECT COUNT(*) FROM user WHERE sandbox_id IS NULL OR sandbox_id=?) AS people,
+            COALESCE(SUM(CASE WHEN recycle_status='approved' THEN recycle_points END), 0) AS points
+     FROM camp_order WHERE sandbox_id IS NULL OR sandbox_id=?`, [sbx, sbx]);
   res.json({
     camps: camps.map(shapeCamp),
     products: products.map(shapeProduct),
-    stats: { recycled: PLATFORM.recycled + items, members: PLATFORM.members + Number(users.n), camps: Number(campCount.n), points: PLATFORM.points + Number(redeemed.n) },
+    stats: { recycled: approved.reduce((n, o) => n + recycleUnits(o.recycle_items), 0), members: Number(agg.people), camps: Number(campCount.n), points: Number(agg.points) },
   });
 });
 
@@ -81,8 +80,8 @@ router.get("/search", async (req, res) => {
     [...fieldParams(sbx, mid), sbx, sbx, like, like, like, like, like],
   );
   const [products] = await connection.query(
-    `SELECT ${PRODUCT_FIELDS} WHERE p.valid=1 AND (p.product_name LIKE ? OR pc.name LIKE ? OR p.product_intro LIKE ?) LIMIT 12`,
-    [...productParams(sbx, mid), like, like, like],
+    `SELECT ${PRODUCT_FIELDS} WHERE p.valid=1 AND ${PVIS} AND (p.product_name LIKE ? OR pc.name LIKE ? OR p.product_intro LIKE ?) LIMIT 12`,
+    [...productParams(sbx, mid), sbx, sbx, like, like, like],
   );
   res.json({ q, camps: camps.map(shapeCamp), products: products.map(shapeProduct) });
 });

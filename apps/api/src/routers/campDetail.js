@@ -7,9 +7,10 @@ const { body } = require("express-validator");
 const validate = require("../middlewares/validate");
 const { checkLogin } = require("../middlewares/auth");
 const { HttpError, asInt } = require("../utils/errors");
-const { VISIBLE, CAMP_FIELDS, CAMP_JOINS, fieldParams, shapeCamp, findVisibleCamp } = require("../services/camps");
+const { AVIS, ACT_CAMP, RVIS, VISIBLE, CAMP_FIELDS, CAMP_JOINS, fieldParams, shapeCamp, findVisibleCamp } = require("../services/camps");
 const { quote, ACTIVE } = require("../services/booking");
 const { orderNo, today, maskName } = require("../utils/format");
+const { logAct, asMember } = require("../services/log");
 
 const memberId = (req) => (req.session?.member?.sandbox === req.sandbox?.id ? req.session.member.id : 0);
 
@@ -29,8 +30,8 @@ async function reviews(camp, sbx, page = 1) {
   const [rows] = await connection.query(
     `SELECT r.id, r.camp_stars AS s, r.camp_comment AS t, DATE_FORMAT(r.created_time, '%Y/%m/%d') AS d, COALESCE(u.name, r.reviewer_name) AS u
      FROM camp_rate r LEFT JOIN user u ON u.id=r.user_id
-     WHERE r.camp_id IN (?) AND r.valid=1 AND (r.user_id IS NULL OR u.sandbox_id=?) ORDER BY r.created_time DESC, r.id DESC`,
-    [ids, sbx],
+     WHERE r.camp_id IN (?) AND r.valid=1 AND ${RVIS("camp")} ORDER BY r.created_time DESC, r.id DESC`,
+    [ids, sbx, sbx],
   );
   const per = 3, pages = Math.max(1, Math.ceil(rows.length / per));
   page = Math.max(1, Math.min(pages, page));
@@ -46,14 +47,13 @@ router.get("/camp/:campId", async (req, res) => {
     "SELECT t.id, t.name, t.price, t.price_weekday, t.quantity, t.number, t.img, t.intro, tc.tent_item AS type FROM tent t JOIN tent_cate1 tc ON tc.id=t.tentcate_id WHERE t.camp_id=? AND t.valid=1 ORDER BY t.id",
     [camp.Cid],
   );
+  // 這個營地的加購活動＋全台的環保回收活動（只列這個營地能加購的，避免結帳時才說不能買）
   const [acts] = await connection.query(
-    "SELECT id, name, price, unit, pic AS img, intro AS `desc`, when_text AS `when`, pts_text AS pts, eco FROM add_act_intro WHERE valid=1 AND (camp_id IN (?) OR eco=1) ORDER BY eco DESC, id",
-    [[camp.Cid, camp.base_cid || 0]],
+    `SELECT a.id, a.name, a.price, a.unit, a.pic AS img, a.intro AS \`desc\`, a.when_text AS \`when\`, a.pts_text AS pts, a.eco FROM add_act_intro a
+     WHERE a.valid=1 AND (a.camp_id IN (?) OR a.eco=1) AND ${AVIS} ORDER BY a.eco DESC, a.id`,
+    [[camp.Cid, camp.base_cid || 0], req.sandbox.id, req.sandbox.id],
   );
-  const extra = acts.length < 3
-    ? (await connection.query("SELECT id, name, price, unit, pic AS img, intro AS `desc`, when_text AS `when`, pts_text AS pts, eco FROM add_act_intro WHERE valid=1 AND price>0 AND id NOT IN (?) ORDER BY id LIMIT ?",
-      [acts.map((a) => a.id).concat(0), 3 - acts.length]))[0]
-    : [];
+  const extra = [];
   const [near] = await connection.query(
     `SELECT ${CAMP_FIELDS} ${CAMP_JOINS} WHERE c.valid=1 AND ${VISIBLE} AND c.Cid<>? AND c.campregion_id=? ORDER BY stars DESC LIMIT 3`,
     [...fieldParams(sbx, memberId(req)), sbx, sbx, camp.Cid, camp.region_id],
@@ -106,26 +106,29 @@ router.post("/camp/:campId/fav", checkLogin, async (req, res) => {
 });
 
 // ---------------- 活動
+const ACT_SQL = `SELECT a.id, a.name, a.price, a.unit, a.pic AS img, a.intro AS \`desc\`, a.when_text AS \`when\`, a.pts_text AS pts, a.eco, c.Cid AS camp_id, c.camp_name AS place
+  FROM add_act_intro a ${ACT_CAMP} WHERE a.valid=1 AND ${AVIS} AND (a.camp_id IS NULL OR c.valid=1)`;
+const shapeAct = (a) => ({ ...a, eco: !!a.eco, place: a.place || "全台合作營地" });
+
+// 活動列表：只列舉辦營地有上架的活動
 router.get("/acts", async (req, res) => {
-  const [rows] = await connection.query(
-    `SELECT a.id, a.name, a.price, a.unit, a.pic AS img, a.intro AS \`desc\`, a.when_text AS \`when\`, a.pts_text AS pts, a.eco, a.camp_id, c.camp_name AS place
-     FROM add_act_intro a LEFT JOIN camp c ON c.Cid=a.camp_id WHERE a.valid=1 ORDER BY a.eco DESC, a.id`);
-  res.json(rows.map((a) => ({ ...a, eco: !!a.eco, place: a.place || "全台合作營地" })));
+  const sbx = req.sandbox.id;
+  const [rows] = await connection.query(ACT_SQL + " ORDER BY a.eco DESC, a.id", [sbx, sbx, sbx]);
+  res.json(rows.map(shapeAct));
 });
 
 router.get("/acts/:id", async (req, res) => {
   const id = asInt(req.params.id);
-  const [rows] = await connection.query(
-    `SELECT a.id, a.name, a.price, a.unit, a.pic AS img, a.intro AS \`desc\`, a.when_text AS \`when\`, a.pts_text AS pts, a.eco, a.camp_id, c.camp_name AS place
-     FROM add_act_intro a LEFT JOIN camp c ON c.Cid=a.camp_id WHERE a.valid=1 AND a.id=?`, [id || 0]);
+  const sbx = req.sandbox.id;
+  const [rows] = await connection.query(ACT_SQL + " AND (a.id=? OR (a.sandbox_id=? AND a.base_aid=?)) ORDER BY a.sandbox_id IS NULL LIMIT 1", [sbx, sbx, sbx, id || 0, sbx, id || 0]);
   if (!rows.length) throw new HttpError(404, "找不到這個活動", "NOT_FOUND");
-  res.json({ ...rows[0], eco: !!rows[0].eco, place: rows[0].place || "全台合作營地" });
+  res.json(shapeAct(rows[0]));
 });
 
 // ---------------- 訂位
 router.post("/camp/:campId/quote", async (req, res) => {
   const camp = await campOr404(req);
-  res.json(await quote(connection, camp, req.body || {}, memberId(req)));
+  res.json(await quote(connection, camp, { ...(req.body || {}), sbx: req.sandbox.id }, memberId(req)));
 });
 
 router.post("/camp/:campId/booking", checkLogin,
@@ -139,7 +142,7 @@ router.post("/camp/:campId/booking", checkLogin,
     const camp = await campOr404(req);
     const result = await transaction(async (conn) => {
       // FOR UPDATE 鎖住帳型，避免兩個人同時訂到最後一帳
-      const q = await quote(conn, camp, { ...req.body, lock: true }, req.member.id);
+      const q = await quote(conn, camp, { ...req.body, lock: true, sbx: req.sandbox.id }, req.member.id);
       if (req.body.coupon && !q.coupon) throw new HttpError(422, q.couponMsg || "優惠券無法使用", "BAD_COUPON");
       const no = orderNo("CB");
       const [r] = await conn.execute(
@@ -154,6 +157,7 @@ router.post("/camp/:campId/booking", checkLogin,
       await conn.execute("UPDATE user SET acc_total=acc_total+? WHERE id=?", [q.total, req.member.id]);
       return { no, total: q.total };
     });
+    await logAct(req, asMember(req), "booking.create", result.no, `${camp.camp_name}・${req.body.start}～${req.body.end}・NT$${result.total.toLocaleString("en-US")}` + (req.body.coupon ? `（${String(req.body.coupon).toUpperCase()}）` : ""));
     res.json(result);
   });
 

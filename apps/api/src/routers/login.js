@@ -11,6 +11,7 @@ const { loginLimiter } = require("../middlewares/rateLimit");
 const { HttpError } = require("../utils/errors");
 const { dateAdd } = require("../utils/format");
 const { getDemoHash } = require("../services/sandbox");
+const { logAct } = require("../services/log");
 const router = express.Router();
 
 const LOCK_AFTER = 5; // 連續錯 5 次
@@ -19,12 +20,13 @@ const LOCK_MINUTES = 15; // 鎖 15 分鐘
 /** 登入成功：換一個新的 session id（避免 session fixation），再寫入會員資料 */
 function startSession(req, key, data, remember) {
   return new Promise((resolve, reject) => {
-    const keep = { member: req.session.member, campmember: req.session.campmember };
+    const keep = { member: req.session.member, campmember: req.session.campmember, admin: req.session.admin };
     req.session.regenerate((err) => {
       if (err) return reject(err);
       // 會員與營主可以同時登入（同一個瀏覽器分別測兩種身分）
       if (keep.member && key !== "member") req.session.member = keep.member;
       if (keep.campmember && key !== "campmember") req.session.campmember = keep.campmember;
+      if (keep.admin && key !== "admin") req.session.admin = keep.admin;
       req.session[key] = data;
       if (remember) req.session.cookie.maxAge = 30 * 86400e3;
       req.session.save((e) => (e ? reject(e) : resolve()));
@@ -67,6 +69,7 @@ router.post("/login", loginLimiter,
     const member = await checkPassword("user", "user_name", req.body.user_name, req.body.password, req.sandbox.id);
     const returnMember = memberData(member, req.sandbox.id);
     await startSession(req, "member", returnMember, req.body.remember);
+    await logAct(req, { role: "member", id: member.id, name: member.name }, "member.login", member.user_name);
     res.json({ code: "0", data: returnMember });
   });
 
@@ -79,7 +82,21 @@ router.post("/camplogin", loginLimiter,
     const campmember = await checkPassword("camp_owner", "email", req.body.email, req.body.password, req.sandbox.id);
     const returnMember = campmemberData(campmember, req.sandbox.id);
     await startSession(req, "campmember", returnMember, req.body.remember);
+    await logAct(req, { role: "owner", id: campmember.id, name: campmember.name }, "owner.login", campmember.email);
     res.json({ code: "0", data: returnMember });
+  });
+
+// 平台管理者登入
+router.post("/adminlogin", loginLimiter,
+  body("email").isEmail().withMessage("請輸入正確的 Email").normalizeEmail({ gmail_remove_dots: false }),
+  body("password").isString().isLength({ min: 1, max: 100 }).withMessage("請輸入密碼"),
+  validate,
+  async (req, res) => {
+    const admin = await checkPassword("admin", "email", req.body.email, req.body.password, req.sandbox.id);
+    const data = { id: admin.id, email: admin.email, name: admin.name, sandbox: req.sandbox.id };
+    await startSession(req, "admin", data, req.body.remember);
+    await logAct(req, { role: "admin", id: admin.id, name: admin.name }, "admin.login", admin.email);
+    res.json({ code: "0", data });
   });
 
 const passwordRules = [
@@ -104,7 +121,7 @@ router.post("/signup",
     const [members] = await connection.execute("SELECT id FROM user WHERE user_name=? AND sandbox_id=?", [req.body.user_name, req.sandbox.id]);
     if (members.length > 0) throw new HttpError(400, "此信箱已註冊", "EMAIL_USED");
     const hashPassword = await bcrypt.hash(req.body.password, 10);
-    await transaction(async (conn) => {
+    const uid = await transaction(async (conn) => {
       const [r] = await conn.execute(
         "INSERT INTO user (sandbox_id, name, user_name, phone, bday, password, point) VALUES (?, ?, ?, ?, ?, ?, 15)",
         [req.sandbox.id, req.body.name, req.body.user_name, req.body.phone || "", req.body.bday || null, hashPassword],
@@ -112,7 +129,9 @@ router.post("/signup",
       await conn.execute("INSERT INTO point_log (user_id, points, note) VALUES (?, 15, '新會員註冊禮')", [r.insertId]);
       await conn.execute("INSERT INTO coupon (user_id, name, discount, min_spend, scope, promo_code, pastdue_date) VALUES (?, '新會員見面禮', 100, 1000, '商城', 'WELCOME100', ?)",
         [r.insertId, dateAdd(90)]);
+      return r.insertId;
     });
+    await logAct(req, { role: "member", id: uid, name: req.body.name }, "member.signup", req.body.user_name, "註冊禮 15 點＋WELCOME100");
     res.json({ message: "ok" });
   });
 
@@ -128,16 +147,17 @@ router.post("/signupcamp",
     const [owners] = await connection.execute("SELECT id FROM camp_owner WHERE email=? AND sandbox_id=?", [req.body.email, req.sandbox.id]);
     if (owners.length > 0) throw new HttpError(400, "此信箱已註冊", "EMAIL_USED");
     const hashPassword = await bcrypt.hash(req.body.password, 10);
-    await connection.execute("INSERT INTO camp_owner (sandbox_id, company_name, name, email, phone, password) VALUES (?, ?, ?, ?, ?, ?)",
+    const [r] = await connection.execute("INSERT INTO camp_owner (sandbox_id, company_name, name, email, phone, password) VALUES (?, ?, ?, ?, ?, ?)",
       [req.sandbox.id, req.body.company_name, req.body.name, req.body.email, req.body.phone || "", hashPassword]);
+    await logAct(req, { role: "owner", id: r.insertId, name: req.body.name }, "owner.signup", req.body.email, req.body.company_name);
     res.json({ message: "ok" });
   });
 
-// 登出（role: member / campmember，不帶就全部登出）
+// 登出（role: member / campmember / admin，不帶就全部登出）
 router.post("/logout", (req, res) => {
   const role = req.body?.role;
-  if (role === "member" || role === "campmember") delete req.session[role];
-  else { delete req.session.member; delete req.session.campmember; }
+  if (["member", "campmember", "admin"].includes(role)) delete req.session[role];
+  else { delete req.session.member; delete req.session.campmember; delete req.session.admin; }
   res.json({ message: "登出成功" });
 });
 
