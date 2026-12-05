@@ -23,7 +23,10 @@ const W = (process.env.WIDTHS || "1920,1440,1280,1024,768,600,414,390,360,320").
       await p.goto(BASE + path, { waitUntil: "load" });
       await p.waitForFunction(() => !document.querySelector("main .loading"), null, { timeout: 10000 }).catch(() => issues.push(`${w} ${path} still loading`));
       // 先捲過整頁讓進場動畫都跑完，再量（量的是使用者實際看到的樣子）
-      await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 40)); } window.scrollTo(0, 0); });
+      await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 300) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 160)); } window.scrollTo(0, 0); });
+      // 畫面下方的進場動畫，捲回頂端後會重置（往下捲時再播一次）；量的是播完後的樣子
+      await p.waitForTimeout(400);
+      await p.addStyleTag({ content: "[data-rv]{transform:none!important;translate:none!important;scale:none!important;opacity:1!important;transition:none!important}" });
       await p.waitForTimeout(1300);
       const r = await p.evaluate(() => {
         const out = [], de = document.documentElement;
