@@ -15,19 +15,20 @@
 .adm-brand img.l{width:36px;height:36px;flex:none}
 .adm-brand img.w{height:24px;width:auto}
 .adm-brand small{display:block;font-size:11px;letter-spacing:.2em;color:#C9C6B2;margin-top:2px}
-.adm-nav{padding:6px 0 12px;flex:1 0 auto}
-.adm-nav h6{margin:14px 20px 4px;font-size:11px;font-weight:500;letter-spacing:.18em;color:#A9A68F}
-.adm-nav a{display:flex;align-items:center;gap:10px;padding:11px 20px;line-height:22px;font-size:14px;letter-spacing:.06em;color:#E9E6D8;position:relative;white-space:nowrap;-webkit-transition:background .2s;transition:background .2s}
-.adm-nav a svg{width:18px;height:18px;flex:none;opacity:.85}
+.adm-nav{padding:8px 0 16px;flex:1 0 auto}
+.adm-nav>div+div{margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.07)}
+.adm-nav h6{margin:0;padding:12px 22px 6px;font-size:12px;line-height:18px;font-weight:500;letter-spacing:.2em;color:#C2BFA8}
+.adm-nav a{display:flex;align-items:center;gap:12px;padding:13px 22px;line-height:22px;font-size:15px;letter-spacing:.06em;color:#E9E6D8;position:relative;white-space:nowrap;-webkit-transition:background .2s;transition:background .2s}
+.adm-nav a svg{width:19px;height:19px;flex:none;opacity:.85}
 .adm-nav a:hover{background:var(--a-side2)}
 .adm-nav a.on{background:rgba(255,255,255,.1);color:#fff}
 .adm-nav a.on::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--or)}
 .adm-nav .cnt{margin-left:auto;min-width:20px;height:20px;padding:0 6px 1px;border-radius:10px;background:var(--or);color:#fff;font-size:11px;display:-webkit-box;display:-webkit-flex;display:-ms-flexbox;display:flex;-webkit-box-align:center;-webkit-align-items:center;-ms-flex-align:center;align-items:center;-webkit-box-pack:center;-webkit-justify-content:center;-ms-flex-pack:center;justify-content:center;line-height:1;font-variant-numeric:tabular-nums}
 /* 固定在側欄最下方 */
 .adm-sidefoot{margin-top:auto;flex:none;border-top:1px solid rgba(255,255,255,.08);white-space:nowrap}
-.adm-sidefoot a{display:-webkit-box;display:-webkit-flex;display:-ms-flexbox;display:flex;-webkit-box-align:center;-webkit-align-items:center;-ms-flex-align:center;align-items:center;gap:10px;padding:11px 20px;line-height:22px;font-size:14px;letter-spacing:.06em;color:#E9E6D8;-webkit-transition:background .2s;transition:background .2s}
+.adm-sidefoot a{display:-webkit-box;display:-webkit-flex;display:-ms-flexbox;display:flex;-webkit-box-align:center;-webkit-align-items:center;-ms-flex-align:center;align-items:center;gap:12px;padding:13px 22px;line-height:22px;font-size:15px;letter-spacing:.06em;color:#E9E6D8;-webkit-transition:background .2s;transition:background .2s}
 .adm-sidefoot a:hover{background:var(--a-side2)}
-.adm-sidefoot a svg{width:18px;height:18px;flex:none;opacity:.85}
+.adm-sidefoot a svg{width:19px;height:19px;flex:none;opacity:.85}
 
 /* 選單項目一律 44px 高、間距一致；視窗很矮放不下時，選單區可以用滑鼠滾輪捲動（不顯示捲軸） */
 
@@ -175,6 +176,12 @@ select.ainp{-webkit-appearance:none;-moz-appearance:none;appearance:none;padding
   .adm-navwrap{min-height:0;-webkit-flex:1 1 auto;-ms-flex:1 1 auto;flex:1 1 auto;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none}
   .adm-navwrap::-webkit-scrollbar{display:none}
   .adm-navstick{position:static;max-height:none;overflow:visible}
+  /* 手機抽屜：每項 44px（手指點擊的建議大小），整個選單放進一個螢幕 */
+  .adm-brand{padding:12px 18px 11px}
+  .adm-nav{padding:2px 0 4px}
+  .adm-nav>div+div{margin-top:4px;padding-top:4px}
+  .adm-nav h6{padding:8px 20px 4px}
+  .adm-nav a,.adm-sidefoot a{padding:11px 20px}
   .adm-side{position:fixed;left:0;top:0;bottom:0;width:248px;z-index:60;-webkit-transform:translateX(-100%);transform:translateX(-100%);-webkit-transition:transform .3s var(--ease);transition:transform .3s var(--ease);box-shadow:8px 0 30px rgba(0,0,0,.18)}
   .adm.open .adm-side{-webkit-transform:none;transform:none}
   .adm-mask{position:fixed;inset:0;background:rgba(30,28,18,.4);z-index:55}

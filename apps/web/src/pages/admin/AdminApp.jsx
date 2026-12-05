@@ -11,10 +11,10 @@ import "../../styles/admin.css";
 
 export const NAV = [
   [null, [["/admin", "營運總覽", "home"]]],
-  ["營運", [["/admin/camps", "營地管理", "tent", "pendingCamps"], ["/admin/products", "商品管理", "box"], ["/admin/bookings", "訂位紀錄", "cal"], ["/admin/orders", "商品訂單", "truck", "toShip"]]],
+  ["訂營", [["/admin/camps", "營地管理", "tent", "pendingCamps"], ["/admin/bookings", "訂位紀錄", "cal"], ["/admin/acts", "加購活動", "gift"]]],
+  ["商城", [["/admin/products", "商品管理", "box"], ["/admin/orders", "商品訂單", "truck", "toShip"]]],
   ["會員", [["/admin/members", "會員管理", "users"], ["/admin/owners", "營主管理", "store"]]],
-  ["行銷", [["/admin/promos", "優惠代碼", "coupon"], ["/admin/acts", "加購活動", "gift"]]],
-  ["內容", [["/admin/reviews", "評價管理", "starO"], ["/admin/messages", "客服訊息", "mail", "messages"]]],
+  ["行銷與客服", [["/admin/promos", "優惠代碼", "coupon"], ["/admin/reviews", "評價管理", "starO"], ["/admin/messages", "客服訊息", "mail", "messages"]]],
   ["系統", [["/admin/logs", "操作紀錄", "clock"]]],
 ];
 const TITLE = Object.fromEntries(NAV.flatMap(([, items]) => items.map(([to, t]) => [to, t])));
