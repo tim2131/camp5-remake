@@ -228,6 +228,9 @@ select.inp{-webkit-appearance:none;-moz-appearance:none;appearance:none;border-r
 .recycle .fs:hover img{transform:translateY(-8px) rotate(-3deg)}
 .recycle .fa{height:4px;border-radius:2px;background:#fff;position:relative;z-index:1;margin:58px 6px 0;overflow:visible}
 .recycle .fa::after{content:"";position:absolute;right:-4px;top:-8px;border:10px solid transparent;border-left:16px solid #fff;border-right:0}
+/* 箭頭的展開動畫：裁切範圍往外多留，避免把超出細線的箭頭尖端切掉 */
+.recycle .fa[data-rv="wipe"]{clip-path:inset(-16px calc(100% + 24px) -16px -16px)}
+.recycle .fa[data-rv="wipe"].rv-in{clip-path:inset(-16px -24px -16px -16px)}
 /* 強化流程：箭頭往前輕推 */
 .recycle .fa::after{-webkit-animation:fanudge 1.6s ease-in-out infinite;animation:fanudge 1.6s ease-in-out infinite}
 @-webkit-keyframes fanudge{0%,100%{-webkit-transform:translateX(0);transform:translateX(0)}50%{-webkit-transform:translateX(6px);transform:translateX(6px)}}
