@@ -430,7 +430,7 @@ export function AdminOwners() {
               <tr key={o.id}>
                 <td className="main"><b style={{ fontWeight: 500 }}>{o.name}</b><small className="sub2">{o.company}{o.tax ? `・統編 ${o.tax}` : ""}</small></td>
                 <td data-label="聯絡方式">{o.email}<small className="sub2">{o.phone}</small></td>
-                <td data-label="營地">{o.camps.length ? o.camps.map((c) => <div key={c.id} style={{ display: "flex", gap: 6, alignItems: "center", justifyContent: "inherit", marginBottom: 2 }}><span>{c.name}</span><Badge s={c.st} /></div>) : <span style={{ color: "#9C9886" }}>尚未上架營地</span>}</td>
+                <td data-label="營地">{o.camps.length ? o.camps.map((c) => <div key={c.id} style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", justifyContent: "inherit", marginBottom: 2, minWidth: 0 }}><span>{c.name}</span><Badge s={c.st} /></div>) : <span style={{ color: "#9C9886" }}>尚未上架營地</span>}</td>
                 <td data-label="加入日期" className="nw">{day(o.created)}</td>
               </tr>))}</tbody>
           </table></div>)}

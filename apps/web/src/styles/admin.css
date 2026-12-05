@@ -1,14 +1,16 @@
 /* ============== 管理者後台：配色沿用前台（深綠、米色、橘），版型做成後台 ============== */
 .adm{--a-bg:#F3F0E9;--a-card:#fff;--a-line:#E3DDD1;--a-side:#4E4C31;--a-side2:#5C5A3B;--a-ink:#2F2E22;--a-ink2:#6B6855;--a-ink3:#9C9886;
-  min-height:100vh;display:grid;grid-template-columns:232px minmax(0,1fr);background:var(--a-bg);color:var(--a-ink);font-size:14px;line-height:1.6}
+  min-height:100vh;display:grid;grid-template-columns:232px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;background:var(--a-bg);color:var(--a-ink);font-size:14px;line-height:1.6}
 .adm *{box-sizing:border-box}
 .adm a{color:inherit;text-decoration:none}
 
 /* 側欄 */
-/* 側欄底色撐滿整頁高度；裡面的選單黏在畫面上，捲動時一直看得到 */
-.adm-side{background:var(--a-side);color:#E9E6D8;min-height:100vh}
-.adm-sidein{position:-webkit-sticky;position:sticky;top:0;height:100vh;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none;display:-webkit-box;display:-webkit-flex;display:-ms-flexbox;display:flex;-webkit-box-orient:vertical;-webkit-flex-direction:column;-ms-flex-direction:column;flex-direction:column}
-.adm-sidein::-webkit-scrollbar{display:none}
+/* 側欄：綠色一路到頁尾上方；選單黏在畫面上方，「回到前台網站」固定在側欄最底（緊貼頁尾） */
+.adm-side{grid-row:1;grid-column:1;background:var(--a-side);color:#E9E6D8;display:-webkit-box;display:-webkit-flex;display:-ms-flexbox;display:flex;-webkit-box-orient:vertical;-webkit-flex-direction:column;-ms-flex-direction:column;flex-direction:column}
+.adm-navwrap{-webkit-box-flex:1;-webkit-flex:1 0 auto;-ms-flex:1 0 auto;flex:1 0 auto}
+.adm-navstick{position:-webkit-sticky;position:sticky;top:0;max-height:100vh;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none}
+.adm-navstick::-webkit-scrollbar{display:none}
+.adm-sidein{-webkit-box-flex:1;-webkit-flex:1 0 auto;-ms-flex:1 0 auto;flex:1 0 auto;display:-webkit-box;display:-webkit-flex;display:-ms-flexbox;display:flex;-webkit-box-orient:vertical;-webkit-flex-direction:column;-ms-flex-direction:column;flex-direction:column}
 .adm-brand{display:flex;align-items:center;gap:10px;padding:14px 18px 13px;border-bottom:1px solid rgba(255,255,255,.08);flex:none}
 .adm-brand img.l{width:36px;height:36px;flex:none}
 .adm-brand img.w{height:24px;width:auto}
@@ -59,7 +61,7 @@
 }
 
 /* 上方列 */
-.adm-main{min-width:0;display:flex;flex-direction:column}
+.adm-main{grid-row:1;grid-column:2;min-width:0;display:flex;flex-direction:column}
 .adm-top{position:sticky;top:0;z-index:20;height:58px;background:#fff;border-bottom:1px solid var(--a-line);display:flex;align-items:center;gap:14px;padding:0 24px}
 .adm-burger{display:none;width:36px;height:36px;place-items:center;border:1px solid var(--a-line);border-radius:6px;background:#fff;color:var(--a-ink)}
 .adm-burger svg{width:20px;height:20px}
@@ -71,7 +73,7 @@
 .adm-who .nm small{display:block;color:var(--a-ink3);font-size:11px}
 .adm-body{padding:24px;flex:1;min-width:0}
 /* 頁尾 */
-.adm-foot{display:-webkit-box;display:-webkit-flex;display:-ms-flexbox;display:flex;-webkit-box-align:center;-webkit-align-items:center;-ms-flex-align:center;align-items:center;-webkit-box-pack:justify;-webkit-justify-content:space-between;-ms-flex-pack:justify;justify-content:space-between;gap:8px 16px;-webkit-flex-wrap:wrap;-ms-flex-wrap:wrap;flex-wrap:wrap;padding:14px 24px;border-top:1px solid var(--a-line);background:#fff;font-size:12px;color:var(--a-ink3);letter-spacing:.04em}
+.adm-foot{grid-row:2;grid-column:1/-1;display:-webkit-box;display:-webkit-flex;display:-ms-flexbox;display:flex;-webkit-box-align:center;-webkit-align-items:center;-ms-flex-align:center;align-items:center;-webkit-box-pack:justify;-webkit-justify-content:space-between;-ms-flex-pack:justify;justify-content:space-between;gap:8px 16px;-webkit-flex-wrap:wrap;-ms-flex-wrap:wrap;flex-wrap:wrap;padding:14px 24px;border-top:1px solid var(--a-line);background:#fff;font-size:12px;color:var(--a-ink3);letter-spacing:.04em}
 .adm-foot nav{display:-webkit-box;display:-webkit-flex;display:-ms-flexbox;display:flex;gap:16px}
 .adm-foot nav a{color:var(--a-ink2);white-space:nowrap}
 .adm-foot nav a:hover{color:var(--dg)}
@@ -197,6 +199,11 @@ select.ainp{-webkit-appearance:none;-moz-appearance:none;appearance:none;padding
 @media (max-width:1100px){.agrid2{grid-template-columns:minmax(0,1fr)}.agrid2>.acard2+.acard2{margin-top:16px}}
 @media (max-width:959px){
   .adm{grid-template-columns:minmax(0,1fr)}
+  .adm-main{grid-column:1}
+  .adm-sidein{min-height:0;-webkit-flex:1 1 auto;-ms-flex:1 1 auto;flex:1 1 auto}
+  .adm-navwrap{min-height:0;-webkit-flex:1 1 auto;-ms-flex:1 1 auto;flex:1 1 auto;overflow-y:auto;scrollbar-width:none;-ms-overflow-style:none}
+  .adm-navwrap::-webkit-scrollbar{display:none}
+  .adm-navstick{position:static;max-height:none;overflow:visible}
   .adm-side{position:fixed;left:0;top:0;bottom:0;width:248px;z-index:60;-webkit-transform:translateX(-100%);transform:translateX(-100%);-webkit-transition:transform .3s var(--ease);transition:transform .3s var(--ease);box-shadow:8px 0 30px rgba(0,0,0,.18)}
   .adm.open .adm-side{-webkit-transform:none;transform:none}
   .adm-mask{position:fixed;inset:0;background:rgba(30,28,18,.4);z-index:55}

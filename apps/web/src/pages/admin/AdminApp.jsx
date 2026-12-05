@@ -46,6 +46,7 @@ export default function AdminApp() {
     <div className={"adm" + (open ? " open" : "")}>
       <aside className="adm-side" aria-label="管理後台選單">
         <div className="adm-sidein">
+        <div className="adm-navwrap"><div className="adm-navstick">
         <Link className="adm-brand" to="/admin"><img className="l" src="/img/logo.png" alt="" /><span><img className="w" src="/img/wordmark-d.png" alt="森活營家" /><small>管理後台</small></span></Link>
         <nav className="adm-nav">
           {NAV.map(([title, items]) => (
@@ -59,6 +60,7 @@ export default function AdminApp() {
             </div>
           ))}
         </nav>
+        </div></div>
         <div className="adm-sidefoot"><Link to="/"><Icon n="ext" w={14} />回到前台網站</Link></div>
         </div>
       </aside>
@@ -92,11 +94,11 @@ export default function AdminApp() {
             <Route path="*" element={<div className="acard2 aempty">找不到這個頁面，<Link to="/admin" style={{ color: "var(--or)" }}>回營運總覽</Link></div>} />
           </Routes>
         </main>
-        <footer className="adm-foot">
-          <span>© 2027 森活營家 管理後台</span>
-          <nav aria-label="頁尾連結"><Link to="/">前台網站</Link><Link to="/terms">服務條款</Link><Link to="/contact">聯絡我們</Link></nav>
-        </footer>
       </div>
+      <footer className="adm-foot">
+        <span>© 2027 森活營家，版權所有。</span>
+        <nav aria-label="頁尾連結"><Link to="/">前台網站</Link><Link to="/terms">服務條款</Link><Link to="/contact">聯絡我們</Link></nav>
+      </footer>
     </div>
   );
 }
