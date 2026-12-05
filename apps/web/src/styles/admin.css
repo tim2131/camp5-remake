@@ -25,40 +25,11 @@
 .adm-nav .cnt{margin-left:auto;min-width:20px;height:20px;padding:0 6px 1px;border-radius:10px;background:var(--or);color:#fff;font-size:11px;display:-webkit-box;display:-webkit-flex;display:-ms-flexbox;display:flex;-webkit-box-align:center;-webkit-align-items:center;-ms-flex-align:center;align-items:center;-webkit-box-pack:center;-webkit-justify-content:center;-ms-flex-pack:center;justify-content:center;line-height:1;font-variant-numeric:tabular-nums}
 /* 固定在側欄最下方 */
 .adm-sidefoot{margin-top:auto;flex:none;border-top:1px solid rgba(255,255,255,.08);white-space:nowrap}
-.adm-sidefoot a{display:-webkit-box;display:-webkit-flex;display:-ms-flexbox;display:flex;-webkit-box-align:center;-webkit-align-items:center;-ms-flex-align:center;align-items:center;gap:10px;padding:14px 20px;font-size:14px;letter-spacing:.06em;color:#E9E6D8;-webkit-transition:background .2s;transition:background .2s}
+.adm-sidefoot a{display:-webkit-box;display:-webkit-flex;display:-ms-flexbox;display:flex;-webkit-box-align:center;-webkit-align-items:center;-ms-flex-align:center;align-items:center;gap:10px;padding:11px 20px;line-height:22px;font-size:14px;letter-spacing:.06em;color:#E9E6D8;-webkit-transition:background .2s;transition:background .2s}
 .adm-sidefoot a:hover{background:var(--a-side2)}
 .adm-sidefoot a svg{width:18px;height:18px;flex:none;opacity:.85}
 
-/* 選單項目高 44px（好點）；螢幕比較矮時逐步緊湊，整個選單都放得下、不用捲動 */
-@media (max-height:900px){
-  .adm-brand{padding:12px 18px 11px}
-  .adm-nav a{padding:9px 20px}
-  .adm-nav h6{margin:10px 20px 2px}
-  .adm-sidefoot a{padding:11px 20px}
-}
-@media (max-height:780px){
-  .adm-brand{padding:10px 18px 9px}
-  .adm-brand img.l{width:32px;height:32px}
-  .adm-nav{padding:4px 0 8px}
-  .adm-nav h6{margin:8px 20px 1px;font-size:10.5px}
-  .adm-nav a{padding:7px 20px}
-  .adm-sidefoot a{padding:9px 20px}
-}
-@media (max-height:680px){
-  .adm-nav h6{display:none}
-  .adm-nav>div+div{border-top:1px solid rgba(255,255,255,.08);margin-top:4px;padding-top:4px}
-}
-@media (max-height:600px){
-  .adm-nav a{padding:5px 20px}
-  .adm-sidefoot a{padding:7px 20px}
-}
-@media (max-height:545px){
-  .adm-brand{padding:7px 18px 6px}
-  .adm-brand img.l{width:28px;height:28px}
-  .adm-nav{padding:2px 0 4px}
-  .adm-nav a{padding:4px 20px;line-height:20px}
-  .adm-sidefoot a{padding:6px 20px}
-}
+/* 選單項目一律 44px 高、間距一致；視窗很矮放不下時，選單區可以用滑鼠滾輪捲動（不顯示捲軸） */
 
 /* 上方列 */
 .adm-main{grid-row:1;grid-column:2;min-width:0;display:flex;flex-direction:column}
