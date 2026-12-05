@@ -24,14 +24,24 @@ export function useMotion() {
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // 「wipe」用 clip-path 從左往右展開，元素本身在展開前可見面積是 0，瀏覽器會判定它永遠不在畫面內；
+    // 所以改成觀察它的外層，外層進入畫面時再展開它
+    const proxy = new Map();
     const io = new IntersectionObserver((es) => es.forEach((en) => {
-      if (en.isIntersecting) { en.target.classList.add("rv-in"); countUp(en.target); }
-      else if (en.boundingClientRect.top > 0) en.target.classList.remove("rv-in");
+      (proxy.get(en.target) || [en.target]).forEach((t) => {
+        if (en.isIntersecting) { t.classList.add("rv-in"); countUp(t); }
+        else if (en.boundingClientRect.top > 0) t.classList.remove("rv-in");
+      });
     }), { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
     const scan = () => {
       document.querySelectorAll("[data-rv]:not([data-io])").forEach((el) => {
         el.dataset.io = 1;
-        if (reduce) { el.classList.add("rv-in"); countUp(el); } else io.observe(el);
+        if (reduce) { el.classList.add("rv-in"); countUp(el); return; }
+        if (el.dataset.rv === "wipe" && el.parentElement) {
+          const p = el.parentElement;
+          if (!proxy.has(p)) { proxy.set(p, p.hasAttribute("data-rv") ? [p] : []); io.observe(p); }
+          proxy.get(p).push(el);
+        } else io.observe(el);
       });
     };
     let raf = 0;
