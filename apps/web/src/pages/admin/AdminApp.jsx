@@ -59,7 +59,7 @@ export default function AdminApp() {
             </div>
           ))}
         </nav>
-        <div className="adm-sidefoot"><Link to="/"><Icon n="ext" w={14} />回到前台網站</Link><br />示範環境：修改只影響你自己</div>
+        <div className="adm-sidefoot"><Link to="/"><Icon n="ext" w={14} />回到前台網站</Link></div>
         </div>
       </aside>
       {open && <div className="adm-mask" onClick={() => setOpen(false)} aria-hidden="true"></div>}
