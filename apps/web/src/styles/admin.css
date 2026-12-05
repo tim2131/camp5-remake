@@ -50,6 +50,13 @@
   .adm-nav a{padding:5px 20px}
   .adm-sidefoot a{padding:7px 20px}
 }
+@media (max-height:545px){
+  .adm-brand{padding:7px 18px 6px}
+  .adm-brand img.l{width:28px;height:28px}
+  .adm-nav{padding:2px 0 4px}
+  .adm-nav a{padding:4px 20px;line-height:20px}
+  .adm-sidefoot a{padding:6px 20px}
+}
 
 /* 上方列 */
 .adm-main{min-width:0;display:flex;flex-direction:column}
