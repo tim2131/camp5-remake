@@ -209,13 +209,13 @@ select.inp{-webkit-appearance:none;-moz-appearance:none;appearance:none;border-r
 .hero .cue i{width:1px;height:46px;background:rgba(255,255,255,.5);position:relative;overflow:hidden}
 .hero .cue i::after{content:"";position:absolute;left:0;top:-20px;width:1px;height:20px;background:#fff;animation:cue 1.8s infinite}
 @keyframes cue{to{top:46px}}
-.recycle{position:relative;margin-top:calc(-13.1vw - 6px);min-height:59.4vw;padding-bottom:calc(8.59vw + 60px);clip-path:polygon(72% 0,100% 0,100% calc(100% - 5.625vw),91% calc(100% - 5vw),71% 100%,43% 100%,20% calc(100% - 6.875vw),0 100%,0 0,31% 0);color:#fff;z-index:4}
+.recycle{position:relative;margin-top:calc(-13.1vw - 6px);padding-bottom:calc(7vw + 64px);clip-path:polygon(72% 0,100% 0,100% calc(100% - 5.625vw),91% calc(100% - 5vw),71% 100%,43% 100%,20% calc(100% - 6.875vw),0 100%,0 0,31% 0);color:#fff;z-index:4}
 .recycle .rbg{position:absolute;inset:0;background:url(/img/bg-p2-m.jpg) center/cover}
-/* 中間「回收」那欄的棕色色塊：用 CSS 畫（不放在背景圖裡），任何寬度都對齊中間那一步、從標題上方一路到底部波浪 */
+/* 中間「回收」那欄的棕色色塊：用 CSS 畫（不放在背景圖裡），任何寬度都對齊中間那一步 */
 @media (min-width:768px){
   .recycle .fs:nth-child(3){position:relative;z-index:0}
-  .recycle .fs:nth-child(3)::before{content:"";position:absolute;z-index:-1;left:50%;width:max(33.4vw,240px);-webkit-transform:translateX(-50%);transform:translateX(-50%);top:-44px;bottom:-44px;background:rgba(167,100,62,.6);pointer-events:none}
-  /* 色塊範圍＝三個步驟那一列（上下各留 44px），左右是畫面寬度的中間三分之一 */
+  .recycle .fs:nth-child(3)::before{content:"";position:absolute;z-index:-1;left:50%;width:max(33.4vw,240px);-webkit-transform:translateX(-50%);transform:translateX(-50%);top:-16px;bottom:-3000px;background:rgba(167,100,62,.6);pointer-events:none}
+  /* 照企劃書：色塊從三個步驟標題上方一點開始，往下接到底部波浪（超出部分被區塊外框裁掉），左右是畫面寬度的中間三分之一 */
   .recycle .rband{z-index:2}
   .recycle h2{position:relative;z-index:1}
 }
@@ -226,8 +226,14 @@ select.inp{-webkit-appearance:none;-moz-appearance:none;appearance:none;border-r
 .recycle .fs h3{font-size:34px;font-weight:400;letter-spacing:.3em}
 .recycle .fs img{height:120px;width:auto;transition:transform .6s var(--ease)}
 .recycle .fs:hover img{transform:translateY(-8px) rotate(-3deg)}
-.recycle .fa{height:2px;background:rgba(255,255,255,.8);position:relative;z-index:1;margin-top:58px}
-.recycle .fa::after{content:"";position:absolute;right:-2px;top:-6px;border:7px solid transparent;border-left:12px solid rgba(255,255,255,.8);border-right:0}
+.recycle .fa{height:4px;border-radius:2px;background:#fff;position:relative;z-index:1;margin:58px 6px 0;overflow:visible}
+.recycle .fa::after{content:"";position:absolute;right:-4px;top:-8px;border:10px solid transparent;border-left:16px solid #fff;border-right:0}
+/* 強化流程：箭頭往前輕推 */
+.recycle .fa::after{-webkit-animation:fanudge 1.6s ease-in-out infinite;animation:fanudge 1.6s ease-in-out infinite}
+@-webkit-keyframes fanudge{0%,100%{-webkit-transform:translateX(0);transform:translateX(0)}50%{-webkit-transform:translateX(6px);transform:translateX(6px)}}
+@keyframes fanudge{0%,100%{-webkit-transform:translateX(0);transform:translateX(0)}50%{-webkit-transform:translateX(6px);transform:translateX(6px)}}
+@-webkit-keyframes fanudgev{0%,100%{-webkit-transform:translateY(0);transform:translateY(0)}50%{-webkit-transform:translateY(5px);transform:translateY(5px)}}
+@keyframes fanudgev{0%,100%{-webkit-transform:translateY(0);transform:translateY(0)}50%{-webkit-transform:translateY(5px);transform:translateY(5px)}}
 .recycle .fs p{font-size:14px;letter-spacing:.06em;opacity:.9;max-width:250px;line-height:1.6;text-wrap:balance}
 .feat{position:relative;isolation:isolate;padding:80px 0}
 /* 依原稿（1920 寬）的疊放關係換算成 vw：回收區蓋住特色一 8.59vw、特色一蓋住特色二 3.125vw；山形帶高度照原圖 */
@@ -735,7 +741,7 @@ textarea.inp{border:1px solid var(--line);background:#fff;padding:10px 12px;min-
   .hero .copy .wm{width:min(460px,100%)}
   .hero .copy .sl{width:min(420px,90%)}
   .recycle h2{font-size:32px}
-  .recycle .flow{grid-template-columns:1fr 60px 1fr 60px 1fr;padding:0 30px}
+  .recycle .flow{grid-template-columns:1fr 80px 1fr 80px 1fr;padding:0 30px}
   .recycle .fs h3{font-size:28px}
   .feat .row{gap:50px}
   .feat .tx h3{font-size:28px}
@@ -836,8 +842,9 @@ textarea.inp{border:1px solid var(--line);background:#fff;padding:10px 12px;min-
 
   .recycle h2{font-size:22px;letter-spacing:.1em;padding:0 30px;line-height:1.7}
   .recycle .flow{grid-template-columns:1fr;gap:16px;margin-top:40px}
-  .recycle .fa{width:2px;height:34px;margin:0 auto}
-  .recycle .fa::after{right:-6px;top:auto;bottom:-4px;border:7px solid transparent;border-top:12px solid rgba(255,255,255,.8);border-bottom:0}
+  .recycle .fa{width:4px;height:34px;margin:0 auto 8px}
+  .recycle .fa::after{right:-8px;top:auto;bottom:-12px;border:10px solid transparent;border-top:14px solid #fff;border-bottom:0}
+  .recycle .fa::after{-webkit-animation-name:fanudgev;animation-name:fanudgev}
   .recycle .fs{gap:12px}
   .recycle .fs h3{font-size:24px}
   .recycle .fs img{height:76px}
@@ -1044,7 +1051,7 @@ textarea.inp{border:1px solid var(--line);background:#fff;padding:10px 12px;min-
 .cap .feat .ph .cut2 img{transform:none}
 .cap .split::before{transform:translateY(-58%)!important}
 @media (hover:none){.tilt{transform:none!important}}
-@media (prefers-reduced-motion:reduce){.leaves,.sprog{display:none}.feat .ph .cut2::after{display:none}.recycle .fs img{animation:none}.hero .vid{display:none}}
+@media (prefers-reduced-motion:reduce){.leaves,.sprog{display:none}.feat .ph .cut2::after{display:none}.recycle .fs img{animation:none}.recycle .fa::after{animation:none}.hero .vid{display:none}}
 
 /* =============================== 流動字級：文字、圖示隨螢幕寬度等比調整（390→1440） =============================== */
 .ptitle h1{font-size:clamp(23px,0.857vw + 19.66px,32px)}
@@ -1166,7 +1173,7 @@ body{font-size:clamp(15px,0.095vw + 14.63px,16px)}
 .recycle .rband.rt{top:-2.95vw}
 .recycle .rband.rb,.recycle .rband.rb0{bottom:-2.95vw;display:none}
 /* 手機版：三步驟直排，底色跟著步驟走——露營、購物在綠色，回收在橘色色塊（桌機版是中間那一欄） */
-@media (max-width:767px){.recycle .fs:nth-child(3){position:relative;z-index:0}.recycle .fs:nth-child(3)::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;-webkit-transform:translateX(-50%);transform:translateX(-50%);top:-33px;bottom:-33px;background:rgba(167,100,62,.6)}}
+@media (max-width:767px){.recycle .fs:nth-child(3){position:relative;z-index:0}.recycle .fs:nth-child(3)::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;-webkit-transform:translateX(-50%);transform:translateX(-50%);top:-14px;bottom:-14px;background:rgba(167,100,62,.6)}}
 @media (max-width:1199px){.recycle .rband.rb{display:block}.recycle .rband.rb0{display:none}}
 @media (min-width:1200px){.recycle .rband.rb0{display:block}}
 
