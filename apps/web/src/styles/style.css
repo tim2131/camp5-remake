@@ -215,8 +215,9 @@ select.inp{-webkit-appearance:none;-moz-appearance:none;appearance:none;border-r
 @media (min-width:768px){
   .recycle .fs:nth-child(3){position:relative;z-index:0}
   .recycle .fs:nth-child(3)::before{content:"";position:absolute;z-index:-1;left:50%;width:max(33.4vw,240px);-webkit-transform:translateX(-50%);transform:translateX(-50%);top:-16px;bottom:-3000px;background:rgba(167,100,62,.6);pointer-events:none}
-  /* 照企劃書：色塊從三個步驟標題上方一點開始，往下接到底部波浪（超出部分被區塊外框裁掉），左右是畫面寬度的中間三分之一 */
+  /* 照企劃書：色塊從三個步驟標題上方一點開始，往下接到底部波浪（超出部分被區塊外框裁掉），左右是畫面寬度的中間三分之一；底部波浪圖在色塊範圍內挖空，色塊底邊直接切齊米色波浪，不露出淺綠細條 */
   .recycle .rband{z-index:2}
+  .recycle .rband.rb,.recycle .rband.rb0{--hw:max(16.7vw,120px);-webkit-mask-image:linear-gradient(90deg,#000 calc(50% - var(--hw)),transparent calc(50% - var(--hw)),transparent calc(50% + var(--hw)),#000 calc(50% + var(--hw)));mask-image:linear-gradient(90deg,#000 calc(50% - var(--hw)),transparent calc(50% - var(--hw)),transparent calc(50% + var(--hw)),#000 calc(50% + var(--hw)))}
   .recycle h2{position:relative;z-index:1}
 }
 .recycle .rin{position:relative;padding-top:calc(13.1vw + 90px);text-align:center}
