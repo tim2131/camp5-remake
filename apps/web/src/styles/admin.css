@@ -62,7 +62,7 @@
 
 /* 上方列 */
 .adm-main{grid-row:1;grid-column:2;min-width:0;display:flex;flex-direction:column}
-.adm-top{position:sticky;top:0;z-index:20;height:58px;background:#fff;border-bottom:1px solid var(--a-line);display:flex;align-items:center;gap:14px;padding:0 24px}
+.adm-top{position:sticky;top:0;z-index:20;height:58px;flex:none;background:#fff;border-bottom:1px solid var(--a-line);display:flex;align-items:center;gap:14px;padding:0 24px}
 .adm-burger{display:none;width:36px;height:36px;place-items:center;border:1px solid var(--a-line);border-radius:6px;background:#fff;color:var(--a-ink)}
 .adm-burger svg{width:20px;height:20px}
 .adm-crumb{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--a-ink3);min-width:0;white-space:nowrap;overflow:hidden}
