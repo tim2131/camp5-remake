@@ -210,7 +210,12 @@ select.inp{-webkit-appearance:none;-moz-appearance:none;appearance:none;border-r
 .hero .cue i::after{content:"";position:absolute;left:0;top:-20px;width:1px;height:20px;background:#fff;animation:cue 1.8s infinite}
 @keyframes cue{to{top:46px}}
 .recycle{position:relative;margin-top:calc(-13.1vw - 6px);min-height:59.4vw;padding-bottom:calc(8.59vw + 60px);clip-path:polygon(72% 0,100% 0,100% calc(100% - 5.625vw),91% calc(100% - 5vw),71% 100%,43% 100%,20% calc(100% - 6.875vw),0 100%,0 0,31% 0);color:#fff;z-index:4}
-.recycle .rbg{position:absolute;inset:0;background:url(/img/bg-p2.jpg) center/cover}
+.recycle .rbg{position:absolute;inset:0;background:url(/img/bg-p2-m.jpg) center/cover}
+/* 中間「回收」那欄的棕色色塊：用 CSS 畫（不放在背景圖裡），任何寬度都對齊中間那一步、從標題上方一路到底部波浪 */
+@media (min-width:768px){
+  .recycle .fs:nth-child(3){position:relative;z-index:0}
+  .recycle .fs:nth-child(3)::before{content:"";position:absolute;z-index:-1;left:50%;width:max(33.4vw,240px);-webkit-transform:translateX(-50%);transform:translateX(-50%);top:-56px;bottom:-600px;background:rgba(167,100,62,.6);pointer-events:none}
+}
 .recycle .rin{position:relative;padding-top:calc(13.1vw + 90px);text-align:center}
 .recycle h2{font-size:40px;font-weight:400;letter-spacing:.18em;text-shadow:0 2px 12px rgba(0,0,0,.15)}
 .recycle .flow{display:grid;grid-template-columns:1fr 120px 1fr 120px 1fr;align-items:center;max-width:1020px;margin:70px auto 0}
@@ -1158,7 +1163,7 @@ body{font-size:clamp(15px,0.095vw + 14.63px,16px)}
 .recycle .rband.rt{top:-2.95vw}
 .recycle .rband.rb,.recycle .rband.rb0{bottom:-2.95vw;display:none}
 /* 手機版：三步驟直排，底色跟著步驟走——露營、購物在綠色，回收在橘色色塊（桌機版是中間那一欄） */
-@media (max-width:767px){.recycle .rbg{background-image:url(/img/bg-p2-m.jpg)}.recycle .fs:nth-child(3){position:relative;z-index:0}.recycle .fs:nth-child(3)::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;-webkit-transform:translateX(-50%);transform:translateX(-50%);top:-33px;bottom:-33px;background:rgba(167,100,62,.6)}}
+@media (max-width:767px){.recycle .fs:nth-child(3){position:relative;z-index:0}.recycle .fs:nth-child(3)::before{content:"";position:absolute;z-index:-1;left:50%;width:100vw;-webkit-transform:translateX(-50%);transform:translateX(-50%);top:-33px;bottom:-33px;background:rgba(167,100,62,.6)}}
 @media (max-width:1199px){.recycle .rband.rb{display:block}.recycle .rband.rb0{display:none}}
 @media (min-width:1200px){.recycle .rband.rb0{display:block}}
 
