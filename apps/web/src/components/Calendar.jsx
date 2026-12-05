@@ -32,6 +32,11 @@ export default function Calendar({ campId, start, end, onPick, readOnly }) {
     onPick(d, days[n1] && days[n1].full ? n1 : addDays(d, 2)); setPicking(true);
   };
 
+  // 快速改住幾晚（1～3 晚）：中間任何一晚訂滿就不能選
+  const canStay = (n) => start && Array.from({ length: n }, (_, i) => addDays(start, i)).every((d) => !(days[d] && days[d].full));
+  const stay = (n) => { if (readOnly || !canStay(n)) return; onPick(start, addDays(start, n)); setPicking(false); };
+  const nNow = start && end ? nightsBetween(start, end) : 0;
+
   const month = (m, off) => {
     const [y, mo] = m.split("-").map(Number);
     const first = new Date(Date.UTC(y, mo - 1, 1)).getUTCDay(), n = new Date(Date.UTC(y, mo, 0)).getUTCDate();
@@ -67,8 +72,13 @@ export default function Calendar({ campId, start, end, onPick, readOnly }) {
         <div>離開日<div className="dt">{end ? slash(end) : "請選擇"}</div></div>
         <span style={{ color: "var(--or)" }}>共 {start && end ? nightsBetween(start, end) : 0} 晚</span>
       </div>
+      {!readOnly && start && (
+        <div className="nsw" role="group" aria-label="住幾晚"><span>住幾晚</span>
+          {[1, 2, 3].map((n) => <button type="button" key={n} className={nNow === n ? "on" : ""} aria-pressed={nNow === n} disabled={!canStay(n)} onClick={() => stay(n)}>{n} 晚</button>)}
+        </div>
+      )}
       <div className="ms">{month(base, 0)}{month(nextMonth(base), 1)}</div>
-      <div className="ft"><span><span style={{ color: "var(--or)" }}>紅字</span>為假日價・灰色為已滿{!readOnly && "・點日期選入住日（預設 2 晚），再點後面的日期可改退房日"}</span></div>
+      <div className="ft"><span><span style={{ color: "var(--or)" }}>紅字</span>為假日價・灰色為已滿{!readOnly && "・點日期選入住日（預設 2 晚），再點後面的日期或「住幾晚」可改退房日"}</span></div>
     </div>
   );
 }

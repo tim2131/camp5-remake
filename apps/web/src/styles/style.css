@@ -327,6 +327,12 @@ select.inp{-webkit-appearance:none;-moz-appearance:none;appearance:none;border-r
 .cal td button.ed{background:var(--dg);color:#fff}
 .cal td button.x{color:#bbb;text-decoration:line-through;pointer-events:none}
 .cal td button.hol{color:var(--or)}
+.cal .nsw{display:-webkit-box;display:-webkit-flex;display:-ms-flexbox;display:flex;-webkit-box-align:center;-webkit-align-items:center;-ms-flex-align:center;align-items:center;gap:6px;margin:-2px 0 12px;font-size:12px;color:var(--ink2)}
+.cal .nsw span{margin-right:4px}
+.cal .nsw button{height:26px;padding:0 12px;border:1px solid var(--dg);background:#fff;color:var(--dg);font-size:12.5px;white-space:nowrap;-webkit-transition:background .2s,color .2s;transition:background .2s,color .2s}
+.cal .nsw button:hover{background:rgba(106,104,66,.15)}
+.cal .nsw button.on{background:var(--dg);color:#fff}
+.cal .nsw button:disabled{color:#bbb;border-color:#ccc;background:#fff;text-decoration:line-through;cursor:default}
 .cal .ft{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:12.5px;color:var(--ink2)}
 .tents{margin-top:60px}
 .trow{display:grid;grid-template-columns:120px 1fr 1.1fr 150px;gap:24px;align-items:center;padding:20px 0;border-top:1px solid var(--line)}

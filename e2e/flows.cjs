@@ -79,6 +79,17 @@ const B = process.env.BASE || "http://localhost:3002";
     assert.ok((await m.textContent(".grid")).includes(name.split("・")[1]));
   });
   let bookNo;
+  await step("日曆「住幾晚」：改成 3 晚 → 退房日、晚數、預估金額都跟著變", async () => {
+    await m.goto(B + "/camp/3");
+    await m.waitForSelector(".cal .nsw button.on:has-text('2 晚')");
+    const sum2 = await m.textContent("#bookbar .sum b");
+    await m.click(".cal .nsw button:has-text('3 晚')");
+    await m.waitForSelector(".cal .hd:has-text('共 3 晚')");
+    await m.waitForSelector("#bookbar:has-text('3 晚')");
+    await m.waitForFunction((s) => document.querySelector("#bookbar .sum b").textContent !== s, sum2);
+    await m.click(".cal .nsw button:has-text('2 晚')");
+    await m.waitForSelector(".cal .hd:has-text('共 2 晚')");
+  });
   await step("訂房：選帳型 → 套用優惠券 → 付款 → 訂位紀錄", async () => {
     await m.goto(B + "/camp/3");
     await m.locator(".trow .qty button[aria-label=增加]").nth(1).click();
