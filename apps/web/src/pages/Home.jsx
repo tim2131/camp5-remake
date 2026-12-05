@@ -33,7 +33,7 @@ export default function Home() {
       </section>
 
       <section className="recycle" id="next">
-        <div className="rbg"></div><img className="rband rt" src="/img/bg-p2-top.png" alt="" /><picture><source media="(max-width:767px)" srcSet="/img/bg-p2-bot-m.png" /><img className="rband rb" src="/img/bg-p2-bot.png" alt="" /></picture><img className="rband rb0" src="/img/bg-p2-bot0.png" alt="" />
+        <div className="rbg"></div><img className="rband rt" src="/img/bg-p2-top2.png" alt="" /><picture><source media="(max-width:767px)" srcSet="/img/bg-p2-bot-m2.png" /><img className="rband rb" src="/img/bg-p2-bot2.png" alt="" /></picture><img className="rband rb0" src="/img/bg-p2-bot02.png" alt="" />
         <div className="rin">
           <h2 data-rv="up">露營很酷，但是我們讓你的露營更與眾不同。</h2>
           <div className="flow">

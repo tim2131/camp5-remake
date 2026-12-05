@@ -214,7 +214,10 @@ select.inp{-webkit-appearance:none;-moz-appearance:none;appearance:none;border-r
 /* 中間「回收」那欄的棕色色塊：用 CSS 畫（不放在背景圖裡），任何寬度都對齊中間那一步、從標題上方一路到底部波浪 */
 @media (min-width:768px){
   .recycle .fs:nth-child(3){position:relative;z-index:0}
-  .recycle .fs:nth-child(3)::before{content:"";position:absolute;z-index:-1;left:50%;width:max(33.4vw,240px);-webkit-transform:translateX(-50%);transform:translateX(-50%);top:-56px;bottom:-600px;background:rgba(167,100,62,.6);pointer-events:none}
+  .recycle .fs:nth-child(3)::before{content:"";position:absolute;z-index:-1;left:50%;width:max(33.4vw,240px);-webkit-transform:translateX(-50%);transform:translateX(-50%);top:-3000px;bottom:-3000px;background:rgba(167,100,62,.6);pointer-events:none}
+  /* 色塊上下撐滿整個區塊（被區塊外框裁切）；上下波浪、標題疊在色塊上面 */
+  .recycle .rband{z-index:2}
+  .recycle h2{position:relative;z-index:1}
 }
 .recycle .rin{position:relative;padding-top:calc(13.1vw + 90px);text-align:center}
 .recycle h2{font-size:40px;font-weight:400;letter-spacing:.18em;text-shadow:0 2px 12px rgba(0,0,0,.15)}
