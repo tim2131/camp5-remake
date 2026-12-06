@@ -38,9 +38,9 @@ export default function Home() {
           <h2 data-rv="up">露營很酷，但是我們讓你的露營更與眾不同。</h2>
           <div className="flow">
             <div className="fs" data-rv="up" style={{ "--d": ".1s" }}><h3>露營</h3><img src="/img/step1.png" alt="" /><p>預訂合作的環保營地</p></div>
-            <div className="fa" data-rv="wipe" style={{ "--d": ".35s" }}></div>
+            <div className="fa" data-rv="wipe" style={{ "--d": ".35s" }}><svg className="fah r" viewBox="0 0 16 20" aria-hidden="true"><path d="M0 0L16 10L0 20Z" fill="#fff" /></svg><svg className="fah d" viewBox="0 0 20 14" aria-hidden="true"><path d="M0 0L20 0L10 14Z" fill="#fff" /></svg></div>
             <div className="fs" data-rv="up" style={{ "--d": ".5s" }}><h3>回收</h3><img src="/img/step2.png" alt="" /><p>退房時交回收物，營主審核給點</p></div>
-            <div className="fa" data-rv="wipe" style={{ "--d": ".75s" }}></div>
+            <div className="fa" data-rv="wipe" style={{ "--d": ".75s" }}><svg className="fah r" viewBox="0 0 16 20" aria-hidden="true"><path d="M0 0L16 10L0 20Z" fill="#fff" /></svg><svg className="fah d" viewBox="0 0 20 14" aria-hidden="true"><path d="M0 0L20 0L10 14Z" fill="#fff" /></svg></div>
             <div className="fs" data-rv="up" style={{ "--d": ".9s" }}><h3>購物</h3><img src="/img/step3.png" alt="" /><p>用點數兌換環保商品</p></div>
           </div>
         </div>

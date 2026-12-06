@@ -227,12 +227,16 @@ select.inp{-webkit-appearance:none;-moz-appearance:none;appearance:none;border-r
 .recycle .fs img{height:120px;width:auto;transition:transform .6s var(--ease)}
 .recycle .fs:hover img{transform:translateY(-8px) rotate(-3deg)}
 .recycle .fa{height:4px;border-radius:2px;background:#fff;position:relative;z-index:1;margin:58px 6px 0;overflow:visible}
-.recycle .fa::after{content:"";position:absolute;right:-4px;top:-8px;border:10px solid transparent;border-left:16px solid #fff;border-right:0}
+/* 箭頭尖端用向量圖形（不用 CSS 邊框三角形），Figma 也能正確呈現；r＝向右（電腦、平板），d＝向下（手機） */
+.recycle .fah{position:absolute;display:block;pointer-events:none}
+.recycle .fah.r{right:-4px;top:-8px;width:16px;height:20px}
+.recycle .fah.d{display:none;left:-8px;bottom:-12px;width:20px;height:14px}
 /* 箭頭的展開動畫：裁切範圍往外多留，避免把超出細線的箭頭尖端切掉 */
 .recycle .fa[data-rv="wipe"]{clip-path:inset(-16px calc(100% + 24px) -16px -16px)}
 .recycle .fa[data-rv="wipe"].rv-in{clip-path:inset(-16px -24px -16px -16px)}
 /* 強化流程：箭頭往前輕推 */
-.recycle .fa::after{-webkit-animation:fanudge 1.6s ease-in-out infinite;animation:fanudge 1.6s ease-in-out infinite}
+.recycle .fah.r{-webkit-animation:fanudge 1.6s ease-in-out infinite;animation:fanudge 1.6s ease-in-out infinite}
+.recycle .fah.d{-webkit-animation:fanudgev 1.6s ease-in-out infinite;animation:fanudgev 1.6s ease-in-out infinite}
 @-webkit-keyframes fanudge{0%,100%{-webkit-transform:translateX(0);transform:translateX(0)}50%{-webkit-transform:translateX(6px);transform:translateX(6px)}}
 @keyframes fanudge{0%,100%{-webkit-transform:translateX(0);transform:translateX(0)}50%{-webkit-transform:translateX(6px);transform:translateX(6px)}}
 @-webkit-keyframes fanudgev{0%,100%{-webkit-transform:translateY(0);transform:translateY(0)}50%{-webkit-transform:translateY(5px);transform:translateY(5px)}}
@@ -846,8 +850,8 @@ textarea.inp{border:1px solid var(--line);background:#fff;padding:10px 12px;min-
   .recycle h2{font-size:22px;letter-spacing:.1em;padding:0 30px;line-height:1.7}
   .recycle .flow{grid-template-columns:1fr;gap:16px;margin-top:40px}
   .recycle .fa{width:4px;height:34px;margin:0 auto 8px}
-  .recycle .fa::after{right:-8px;top:auto;bottom:-12px;border:10px solid transparent;border-top:14px solid #fff;border-bottom:0}
-  .recycle .fa::after{-webkit-animation-name:fanudgev;animation-name:fanudgev}
+  .recycle .fah.r{display:none}
+  .recycle .fah.d{display:block}
   .recycle .fs{gap:12px}
   .recycle .fs h3{font-size:24px}
   .recycle .fs img{height:76px}
@@ -1054,7 +1058,7 @@ textarea.inp{border:1px solid var(--line);background:#fff;padding:10px 12px;min-
 .cap .feat .ph .cut2 img{transform:none}
 .cap .split::before{transform:translateY(-58%)!important}
 @media (hover:none){.tilt{transform:none!important}}
-@media (prefers-reduced-motion:reduce){.leaves,.sprog{display:none}.feat .ph .cut2::after{display:none}.recycle .fs img{animation:none}.recycle .fa::after{animation:none}.hero .vid{display:none}}
+@media (prefers-reduced-motion:reduce){.leaves,.sprog{display:none}.feat .ph .cut2::after{display:none}.recycle .fs img{animation:none}.recycle .fah{animation:none}.hero .vid{display:none}}
 
 /* =============================== 流動字級：文字、圖示隨螢幕寬度等比調整（390→1440） =============================== */
 .ptitle h1{font-size:clamp(23px,0.857vw + 19.66px,32px)}
@@ -1241,6 +1245,9 @@ body{font-size:clamp(15px,0.095vw + 14.63px,16px)}
 
 /* ============== React 版補充：載入中、表單錯誤、停用按鈕 ============== */
 .loading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:var(--ink3);font-size:14px;letter-spacing:.14em}
+.loading.fail{letter-spacing:.04em;text-align:center;padding:0 16px}
+.loading .lretry{height:38px;padding:0 20px;border:1px solid #A7643E;border-radius:4px;background:transparent;color:#A7643E;font:inherit;font-size:14px;letter-spacing:.1em;cursor:pointer;transition:background .2s,color .2s}
+.loading .lretry:hover{background:#A7643E;color:#fff}
 .spin{width:34px;height:34px;border-radius:50%;border:3px solid var(--lg);border-top-color:var(--dg);animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .fld .ferr{display:block;color:#B4462B;font-size:12.5px;margin-top:5px;letter-spacing:.04em}

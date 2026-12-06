@@ -1,5 +1,5 @@
 // 共用的小元件：收藏、勾選、開關、數量、分頁標籤、頁碼、星等、逐字標題、表單欄位
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { I, Icon, STAR_ON, STAR_OFF } from "./Icons";
 import { pic } from "../utils/format";
 
@@ -150,6 +150,17 @@ export function Area({ label, value, onChange, ph = "", err, maxLength = 1000 })
 export const StB = ({ s }) => <span className={`st-b ${/已完成|已核發|通過|已取貨/.test(s) ? "done" : /待|今日|審核中/.test(s) ? "wait" : /入住中/.test(s) ? "live" : /取消|退回|下架|停權/.test(s) ? "off" : "ok"}`}>{s}</span>;
 
 /** 載入中 */
-export const Loading = ({ h = 360 }) => <div className="loading" style={{ minHeight: h }} aria-busy="true"><span className="spin" aria-hidden="true"></span><span>載入中…</span></div>;
+/** 載入中；讀取失敗（伺服器錯誤／逾時）或超過 60 秒仍沒有資料時，改顯示「載入失敗」與重新整理按鈕，不會一直轉圈 */
+export function Loading({ h = 360 }) {
+  const [fail, setFail] = useState(false);
+  useEffect(() => {
+    const on = () => setFail(true);
+    window.addEventListener("api-fail", on);
+    const t = setTimeout(on, 60000);
+    return () => { window.removeEventListener("api-fail", on); clearTimeout(t); };
+  }, []);
+  if (fail) return <div className="loading fail" style={{ minHeight: h }} role="alert"><span>資料載入失敗，可能是網路不穩或伺服器忙碌中</span><button type="button" className="lretry" onClick={() => window.location.reload()}>重新整理</button></div>;
+  return <div className="loading" style={{ minHeight: h }} aria-busy="true"><span className="spin" aria-hidden="true"></span><span>載入中…</span></div>;
+}
 
 export { I };

@@ -20,4 +20,11 @@ export function errMsg(e, fallback = "發生錯誤，請稍後再試") {
 }
 export const errCode = (e) => e?.response?.data?.error?.code || "";
 
+// 讀取資料失敗（伺服器錯誤或連不上）時通知畫面上的「載入中」，讓它改顯示「載入失敗、重新整理」，不會一直轉圈
+api.interceptors.response.use((r) => r, (e) => {
+  const st = e?.response?.status;
+  if ((e?.config?.method || "get") === "get" && !axios.isCancel(e) && (!st || st >= 500)) window.dispatchEvent(new CustomEvent("api-fail"));
+  return Promise.reject(e);
+});
+
 export default api;

@@ -79,6 +79,7 @@ async function findVisibleCamp(campId, sbx, memberId, { includeHidden = false } 
 /** 這個沙盒看得到的活動：共用活動（沙盒裡改過的換成複製版本）＋沙盒自己的（參數：sbx, sbx） */
 const AVIS = `((a.sandbox_id IS NULL AND NOT EXISTS (SELECT 1 FROM add_act_intro s WHERE s.sandbox_id=? AND s.base_aid=a.id)) OR a.sandbox_id=?)`;
 /** 活動舉辦的營地（營地在這個沙盒有複製版本時用複製版本）（參數：sbx） */
-const ACT_CAMP = `LEFT JOIN camp c ON c.Cid = COALESCE((SELECT s.Cid FROM camp s WHERE s.sandbox_id=? AND s.base_cid=a.camp_id LIMIT 1), a.camp_id)`;
+// 注意：正式環境的 TiDB 不支援在 JOIN 的 ON 條件裡放子查詢，所以先 JOIN 沙盒複製版本，再用 COALESCE 選營地
+const ACT_CAMP = `LEFT JOIN camp cs ON cs.sandbox_id=? AND cs.base_cid=a.camp_id LEFT JOIN camp c ON c.Cid = COALESCE(cs.Cid, a.camp_id)`;
 
 module.exports = { AVIS, ACT_CAMP, RVIS, VISIBLE, CAMP_FIELDS, CAMP_JOINS, fieldParams, shapeCamp, findVisibleCamp, TAGS };
