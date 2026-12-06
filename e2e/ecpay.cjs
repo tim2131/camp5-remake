@@ -66,11 +66,11 @@ const backPage = (url, p) => `<!doctype html><meta charset="utf-8"><title>綠界
     await m.click("text=下一步：付款資訊");
     await m.waitForSelector(".pm button.on:has-text('信用卡')");
     const note = await m.textContent(".testpay");
-    assert.ok(note.includes("4311-9522-2222-2222") && note.includes("不會實際扣款") && note.includes("222"), note);
+    assert.ok(note.includes("4311 9522 2222 2222") && note.includes("不會扣款") && note.includes("「信用卡」") && note.includes("222"), note);
     assert.equal(await m.locator(".paybox input").count(), 0, "本站不應再有卡號欄位");
     await m.click("button:has-text('確認付款')");
     await m.waitForSelector(".modal-in:has-text('前往綠界測試付款頁')");
-    assert.ok((await m.textContent(".modal-in")).includes("不會實際扣款"));
+    assert.ok((await m.textContent(".modal-in")).includes("不會扣款"));
   });
 
   await step("送到綠界的付款表單：欄位、格式、檢查碼都正確", async () => {
@@ -170,7 +170,7 @@ const backPage = (url, p) => `<!doctype html><meta charset="utf-8"><title>綠界
     await m.waitForURL(/pay\/result/, { timeout: 20000 });
     await m.waitForSelector(".payres h2:has-text('尚未完成付款')", { timeout: 20000 });
     await m.waitForSelector(".payres button:has-text('重新付款')");
-    assert.ok((await m.textContent(".payres")).includes("4311-9522-2222-2222"));
+    assert.ok((await m.textContent(".payres")).includes("4311 9522 2222 2222"));
   });
 
   await step("重新付款成功（只有導回、沒收到通知也能確認）→ 訂房完成", async () => {

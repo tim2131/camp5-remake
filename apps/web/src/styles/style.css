@@ -486,6 +486,10 @@ select.inp{-webkit-appearance:none;-moz-appearance:none;appearance:none;border-r
 .testpay .mono{font-variant-numeric:tabular-nums;letter-spacing:.08em;font-size:15px;color:var(--dg)}
 .testpay .tp-copy{height:28px;padding:0 12px;border:1px solid var(--dg);background:#fff;color:var(--dg);font:inherit;font-size:12.5px;letter-spacing:.08em;cursor:pointer;transition:background .2s,color .2s}
 .testpay .tp-copy:hover{background:var(--dg);color:#fff}
+.testpay .tp-d b{font-weight:500;color:var(--dg)}
+.testpay .tp-card dd small{color:var(--ink3);font-size:12.5px}
+.testpay .tp-card dd.tp-other{font-size:13px;color:var(--ink2);line-height:1.6;display:block}
+.testpay .tp-card dt.tp-ot{align-self:start;line-height:1.6}
 .paysafe{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--ink3);margin-top:12px}
 .paynote{margin-top:6px;font-size:13px;color:var(--ink3);letter-spacing:.04em}
 .payres svg{color:var(--or);margin-bottom:12px}

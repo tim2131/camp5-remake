@@ -82,7 +82,7 @@ function PayBtn({ kind, no }) {
   const [busy, setBusy] = useState(false);
   const go = () => ui.confirm({
     title: "前往綠界測試付款頁", ok: "前往付款", cancel: "再想想",
-    text: `將前往綠界科技 ECPay 的測試付款頁。請使用測試卡號 ${TEST_CARD.no}（有效期限${TEST_CARD.exp}、安全碼 ${TEST_CARD.cvc}）。此為測試環境，不會實際扣款。`,
+    text: `請在綠界頁選「信用卡」，並使用測試卡 ${TEST_CARD.no}（有效期限 ${TEST_CARD.exp}、安全碼 ${TEST_CARD.cvc}）。這是測試環境，不會扣款。`,
     onOk: async () => { ui.close(); setBusy(true); savePending({ kind, no }); try { await startEcpay(kind, no); } catch (e) { setBusy(false); ui.toast(errMsg(e)); } },
   });
   return <button type="button" className="btn btn-p btn-sm" disabled={busy} onClick={go}><span>{busy ? "前往付款頁…" : "繼續付款"}</span></button>;

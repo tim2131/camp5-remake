@@ -189,7 +189,7 @@ export function BookingPay() {
   // 信用卡先確認：即將離開本站到綠界測試付款頁
   const pay = () => (card ? ui.confirm({
     title: "前往綠界測試付款頁", ok: "前往付款", cancel: "再想想",
-    text: "將前往綠界科技 ECPay 的測試付款頁，請輸入付款資訊上的測試卡號。此為測試環境，不會實際扣款；付款完成後會自動回到本站。",
+    text: "請在綠界頁選「信用卡」，並填入付款資訊上的測試卡。這是測試環境，不會扣款；付款完成後會自動回到本站。",
     onOk: () => { ui.close(); submit(); },
   }) : submit());
   return (

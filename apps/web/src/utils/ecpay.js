@@ -2,7 +2,7 @@
 import api from "./api";
 
 /** 綠界測試環境公告的測試卡（https://developers.ecpay.com.tw/?p=16447）：不是真的信用卡，不會扣款 */
-export const TEST_CARD = { no: "4311-9522-2222-2222", cvc: "222", exp: "任一未來月份／年份" };
+export const TEST_CARD = { no: "4311 9522 2222 2222", cvc: "222", exp: "12 / 30", expNote: "未來任一月份都可以", other: "持卡人姓名填英文，例如 LIN XIAO YE；手機填任一 09 開頭號碼" };
 
 const KEY = "camp5-pay";
 /** 前往付款前先記住要顯示的完成頁資料（付款完回到本站時用） */

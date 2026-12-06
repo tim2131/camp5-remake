@@ -1,0 +1,97 @@
+# Docker 自動測試：每次推上 GitHub 都用 Docker 從頭建一次，確認別人照 README 一鍵啟動真的能用
+# - 正式版（docker-compose.yml）：建置映像 → 啟動 TiDB＋網站 → 檢查首頁、API、示範資料
+# - 開發模式（docker-compose.dev.yml）：Vite＋nodemon＋TiDB → 檢查前端代理 API、改檔自動重啟，並在 TiDB 上跑 API 測試
+name: docker
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prod:
+    name: 正式版（docker compose up --build）
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 建置並啟動
+        run: docker compose up --build -d
+
+      - name: 等網站啟動（第一次會建立資料表與示範資料）
+        run: |
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3002/api/health) || code=000
+            [ "$code" = "200" ] && echo "網站已啟動（第 $i 次檢查）" && exit 0
+            sleep 5
+          done
+          echo "網站沒有啟動" && exit 1
+
+      - name: 檢查首頁與 API
+        run: |
+          set -e
+          curl -sf http://localhost:3002/ | grep -q '<div id="root">' && echo "✓ 首頁"
+          curl -sf http://localhost:3002/camplist | grep -q '<div id="root">' && echo "✓ 前端路由（重新整理不會 404）"
+          curl -sf http://localhost:3002/api/session -c jar.txt -b jar.txt | grep -q demo && echo "✓ 示範環境"
+          n=$(curl -sf http://localhost:3002/api/productslist -b jar.txt | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).total))')
+          echo "商品數：$n"; [ "$n" -gt 0 ] && echo "✓ 示範資料"
+          curl -sf http://localhost:3002/api/home -b jar.txt > /dev/null && echo "✓ 首頁資料"
+          docker compose ps
+
+      - name: 失敗時顯示紀錄
+        if: failure()
+        run: docker compose logs --tail=200
+
+      - name: 關閉
+        if: always()
+        run: docker compose down -v
+
+  dev:
+    name: 開發模式（Vite＋nodemon＋TiDB）
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 啟動開發環境
+        run: docker compose -f docker-compose.dev.yml up -d
+
+      - name: 等 API 與 Vite 啟動
+        run: |
+          for i in $(seq 1 90); do
+            a=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3002/api/health) || a=000
+            w=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:5173/) || w=000
+            [ "$a" = "200" ] && [ "$w" = "200" ] && echo "API 與 Vite 已啟動（第 $i 次檢查）" && exit 0
+            sleep 5
+          done
+          echo "開發環境沒有啟動（API $a、Vite $w）" && exit 1
+
+      - name: 檢查 Vite 代理 API
+        run: |
+          set -e
+          curl -sf http://localhost:5173/ | grep -q '/src/main' && echo "✓ Vite 開發伺服器"
+          curl -sf http://localhost:5173/api/health | grep -q '"ok":true' && echo "✓ /api 轉到後端容器"
+
+      - name: 改檔後 API 自動重啟（nodemon）
+        run: |
+          touch apps/api/src/app.js
+          for i in $(seq 1 30); do
+            docker compose -f docker-compose.dev.yml logs api | grep -q "restarting due to changes" && echo "✓ 偵測到檔案變更並重啟" && exit 0
+            sleep 2
+          done
+          echo "沒有自動重啟" && exit 1
+
+      - name: 在 TiDB 上跑 API 測試
+        run: docker compose -f docker-compose.dev.yml exec -T api npm test
+
+      - name: 失敗時顯示紀錄
+        if: failure()
+        run: docker compose -f docker-compose.dev.yml logs --tail=200
+
+      - name: 關閉
+        if: always()
+        run: docker compose -f docker-compose.dev.yml down -v
