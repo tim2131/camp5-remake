@@ -1,5 +1,6 @@
 // 管理者後台各頁：營運總覽、營地、商品、訂位、商品訂單、會員、營主、優惠代碼、活動、評價、客服訊息、操作紀錄
 import { useEffect, useMemo, useState } from "react";
+import PageNav from "../../components/PageNav";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api, { errMsg } from "../../utils/api";
 import { fmt, pic, today } from "../../utils/format";
@@ -20,8 +21,8 @@ const Head = ({ title, sub, children }) => <div className="adm-h"><div><h1>{titl
 function Pager({ d, onPage }) {
   if (!d || d.pages <= 1) return d ? <div className="apager"><span>共 {d.total.toLocaleString()} 筆</span></div> : null;
   return (
-    <div className="apager"><span>共 {d.total.toLocaleString()} 筆・第 {d.page} / {d.pages} 頁</span>
-      <span className="pg"><button type="button" className="abtn o xs" disabled={d.page <= 1} onClick={() => onPage(d.page - 1)}>上一頁</button><button type="button" className="abtn o xs" disabled={d.page >= d.pages} onClick={() => onPage(d.page + 1)}>下一頁</button></span>
+    <div className="apager"><span className="sum">共 {d.total.toLocaleString()} 筆・第 {d.page} / {d.pages} 頁</span>
+      <PageNav page={d.page} pages={d.pages} onChange={onPage} className="pg" />
     </div>
   );
 }

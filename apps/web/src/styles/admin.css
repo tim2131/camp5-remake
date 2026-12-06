@@ -146,7 +146,16 @@ select.ainp{-webkit-appearance:none;-moz-appearance:none;appearance:none;padding
 .atable .cellx small,.atable small.sub2{display:block;color:var(--a-ink3);font-size:12px;white-space:nowrap}
 .aempty{padding:36px 10px;text-align:center;color:var(--a-ink3)}
 .apager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;font-size:12.5px;color:var(--a-ink2);flex-wrap:wrap}
-.apager .pg{display:flex;gap:6px;align-items:center}
+/* 頁碼列（後台）：與前台同一套規則（« ‹ 數字 › »），配色改成後台樣式 */
+.apager .pg{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
+.apager .pg button{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:32px;height:32px;padding:0 6px;border:1px solid var(--a-line);border-radius:6px;background:#fff;color:var(--a-ink);font:inherit;font-size:13px;line-height:1;font-variant-numeric:tabular-nums;cursor:pointer;-webkit-transition:background .2s,color .2s,border-color .2s;transition:background .2s,color .2s,border-color .2s}
+.apager .pg button svg{display:block;flex:none}
+.apager .pg button.on{background:var(--dg);border-color:var(--dg);color:#fff;cursor:default}
+.apager .pg button:not(:disabled):not(.on):hover{border-color:var(--dg);color:var(--dg)}
+.apager .pg button.gap{border-color:transparent;background:transparent;color:var(--a-ink2)}
+.apager .pg button.pe:disabled{opacity:.4;cursor:not-allowed}
+@media (max-width:600px){.apager{-webkit-box-orient:vertical;-webkit-flex-direction:column;flex-direction:column;-webkit-box-align:center;-webkit-align-items:center;align-items:center}.apager .pg{gap:4px}.apager .pg button{min-width:30px;height:30px;padding:0 4px}}
+@media (max-width:400px){.apager .pg{gap:3px}.apager .pg button{min-width:28px;height:30px;padding:0 3px;font-size:12.5px}}
 
 /* 詳細資料 */
 .adl{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px 14px;margin:0;font-size:13.5px}
