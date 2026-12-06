@@ -739,6 +739,9 @@ select.inp{-webkit-appearance:none;-moz-appearance:none;appearance:none;border-r
 .modal-in{background:var(--iv);width:460px;max-width:calc(100vw - 32px);padding:34px 36px 30px;position:relative;text-align:center;animation:modalIn .45s var(--ease)}
 @keyframes modalIn{from{opacity:0;transform:translateY(24px) scale(.97)}}
 .modal-in::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--dg)}
+/* 內容比視窗高的彈窗（例如營主「新增加購活動」）：限制高度、內部捲動，上方標題不會被切掉 */
+.modal-in{max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain}
+@media (max-width:767px){.modal-in{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}}
 .modal-in h3{font-size:21px;font-weight:500;letter-spacing:.2em;color:var(--dg);margin:6px 0 10px}
 .modal-in p{font-size:14.5px;color:var(--ink2);line-height:1.9}
 .modal-in .mb{display:flex;gap:12px;justify-content:center;margin-top:26px}
