@@ -1,0 +1,60 @@
+# 開發模式（改程式自動更新）：docker compose -f docker-compose.dev.yml up，然後開 http://localhost:5173
+# - 前端：Vite 開發伺服器，存檔後畫面立即更新
+# - 後端：nodemon 監看 apps/api/src，存檔後自動重啟
+# - 資料庫：TiDB（compose.db.yml），跟正式站相同
+# 原始碼直接掛進容器；node_modules 放在 Docker volume（避免跟 Windows／macOS 主機的套件混用）
+include:
+  - compose.db.yml
+
+x-node: &node
+  image: node:22-alpine
+  working_dir: /app
+  volumes:
+    - .:/app
+    - node_modules:/app/node_modules
+    - web_node_modules:/app/apps/web/node_modules
+    - api_node_modules:/app/apps/api/node_modules
+  environment:
+    # Windows／macOS 掛載的資料夾收不到檔案變更通知，改用輪詢偵測
+    CHOKIDAR_USEPOLLING: "true"
+    DOCKER_POLL: "1"
+
+services:
+  # 第一次啟動時安裝套件（之後沿用 volume 裡的套件）
+  install:
+    <<: *node
+    command: ["sh", "-c", "npm ci --no-audit --no-fund"]
+    restart: "no"
+
+  api:
+    <<: *node
+    depends_on:
+      install: { condition: service_completed_successfully }
+      tidb-init: { condition: service_completed_successfully }
+    command: ["npx", "nodemon", "--legacy-watch", "--watch", "apps/api/src", "apps/api/src/server.js"]
+    environment:
+      CHOKIDAR_USEPOLLING: "true"
+      DATABASE_URL: mysql://camp5:camp5@tidb:4000/camp5
+      # API 測試用另一個資料庫（測試會清空資料表）：docker compose -f docker-compose.dev.yml exec api npm test
+      TEST_DATABASE_URL: mysql://camp5:camp5@tidb:4000/camp5_test
+      COOKIE_SECURE: "false"
+      CORS_ORIGINS: http://localhost:5173
+      SESSION_SECRET: local-docker-dev-secret-please-change-0123456789
+      NO_RATE_LIMIT: "1"
+    ports: ["3002:3002"]
+
+  web:
+    <<: *node
+    depends_on:
+      install: { condition: service_completed_successfully }
+      api: { condition: service_started }
+    command: ["npm", "run", "dev", "-w", "web", "--", "--host", "0.0.0.0"]
+    environment:
+      DOCKER_POLL: "1"
+      VITE_API_TARGET: http://api:3002
+    ports: ["5173:5173"]
+
+volumes:
+  node_modules:
+  web_node_modules:
+  api_node_modules:

@@ -1,27 +1,16 @@
-# 本機一鍵啟動：docker compose up --build，然後開 http://localhost:3002
+# 本機一鍵啟動（正式版建置）：docker compose up --build，然後開 http://localhost:3002
+# 資料庫用 TiDB（compose.db.yml），跟正式站相同；要邊改邊看請用 docker-compose.dev.yml
+include:
+  - compose.db.yml
+
 services:
-  db:
-    image: mariadb:11.4
-    environment:
-      MARIADB_DATABASE: camp5
-      MARIADB_USER: camp5
-      MARIADB_PASSWORD: camp5
-      MARIADB_ROOT_PASSWORD: camp5-root-local-only
-    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
-    healthcheck:
-      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
-      interval: 5s
-      retries: 20
-    volumes: [dbdata:/var/lib/mysql]
   app:
     build: .
     depends_on:
-      db: { condition: service_healthy }
+      tidb-init: { condition: service_completed_successfully }
     environment:
-      DATABASE_URL: mysql://camp5:camp5@db:3306/camp5
-      COOKIE_SECURE: 'false'
+      DATABASE_URL: mysql://camp5:camp5@tidb:4000/camp5
+      COOKIE_SECURE: "false"
       CORS_ORIGINS: http://localhost:3002
       SESSION_SECRET: local-docker-secret-please-change-0123456789
-    ports: ['3002:3002']
-volumes:
-  dbdata:
+    ports: ["3002:3002"]

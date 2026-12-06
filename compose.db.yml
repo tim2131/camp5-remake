@@ -1,0 +1,25 @@
+# 資料庫：TiDB（跟正式站 TiDB Cloud 同一套 SQL 引擎），由 docker-compose.yml 與 docker-compose.dev.yml 共用
+# 單機開發用的 TiDB 容器，資料存在容器裡（docker compose down 之後重開會重新建表與寫入示範資料）
+services:
+  tidb:
+    image: pingcap/tidb:v8.5.8
+    command: ["--store=unistore", "--path=/tmp/tidb"]
+    ports: ["4000:4000"]
+
+  # 等 TiDB 可以連線後，建立資料庫與帳號（camp5＝網站、camp5_test＝API 測試）
+  tidb-init:
+    image: mysql:8.4
+    depends_on: [tidb]
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - |
+        until mysql -h tidb -P 4000 -u root -e "SELECT 1" >/dev/null 2>&1; do echo "等待 TiDB 啟動…"; sleep 2; done
+        mysql -h tidb -P 4000 -u root -e "
+          CREATE DATABASE IF NOT EXISTS camp5 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+          CREATE DATABASE IF NOT EXISTS camp5_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+          CREATE USER IF NOT EXISTS 'camp5'@'%' IDENTIFIED BY 'camp5';
+          GRANT ALL PRIVILEGES ON camp5.* TO 'camp5'@'%';
+          GRANT ALL PRIVILEGES ON camp5_test.* TO 'camp5'@'%';"
+        echo "TiDB 資料庫已就緒"

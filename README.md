@@ -24,8 +24,9 @@
 | --- | --- |
 | 前端 | React 18、React Router 6、axios、Vite；原生 CSS（沿用原始設計稿的色票與版型） |
 | 後端 | Node.js 22、Express 5、mysql2、express-session（存在 MySQL）、express-validator、helmet、bcryptjs、multer |
-| 資料庫 | MySQL／MariaDB（本機）、TiDB Cloud Starter（正式環境，相容 MySQL、TLS 連線） |
-| 部署 | Docker 多階段建置、Render Blueprint（`render.yaml`） |
+| 金流 | 綠界科技 ECPay 全方位金流（**測試環境，不會實際扣款**）：SHA256 檢查碼、付款結果通知（伺服器對伺服器）、付款後導回、查詢訂單備援 |
+| 資料庫 | TiDB Cloud Starter（正式環境，相容 MySQL、TLS 連線）；本機可用 Docker 的 TiDB（跟正式站一致）或 MySQL／MariaDB |
+| 部署 | Docker 多階段建置、Docker Compose 開發環境（TiDB＋熱更新）、Render Blueprint（`render.yaml`） |
 | 測試 | node:test＋supertest（API 整合測試）、Playwright（端對端流程） |
 
 ## 專案結構
@@ -71,7 +72,19 @@ npm run dev
 
 開啟 http://localhost:5173 。
 
-或是用 Docker 一鍵啟動（含資料庫）：`docker compose up --build`，然後開 http://localhost:3002 。
+### 用 Docker（資料庫用 TiDB，跟正式站相同）
+
+正式站的資料庫是 TiDB Cloud，有些 SQL 寫法在 MySQL／MariaDB 可以、在 TiDB 不行（例如 JOIN 的 ON 條件裡放子查詢），所以 Docker 環境直接用 TiDB，本機就能測出差異。
+
+| 用途 | 指令 | 網址 |
+| --- | --- | --- |
+| 開發（改程式自動更新） | `docker compose -f docker-compose.dev.yml up` | http://localhost:5173 |
+| 本機跑正式版建置 | `docker compose up --build` | http://localhost:3002 |
+| 在 TiDB 上跑 API 測試 | `docker compose -f docker-compose.dev.yml exec api npm test` | — |
+
+- 開發模式：前端（Vite）存檔立即更新，後端（nodemon）存檔自動重啟；原始碼直接掛進容器，套件裝在 Docker volume。
+- 資料庫設定在 `compose.db.yml`（TiDB v8.5，單機模式），第一次啟動會自動建立 `camp5`、`camp5_test` 資料庫與帳號，網站啟動時自動建表並寫入示範資料。
+- 資料存在容器裡，`docker compose down` 後重新啟動會回到初始示範資料。
 
 ### 測試
 
@@ -82,6 +95,7 @@ npm test
 # 端對端測試（需要先 npm run build && npm start，並安裝 playwright）
 npx playwright install chromium
 node e2e/flows.cjs
+node e2e/ecpay.cjs   # 綠界測試環境付款（付款頁以假頁面代替，測試扮演綠界送出通知）
 ```
 
 ## 部署（Render＋TiDB Cloud）
