@@ -4,7 +4,7 @@ services:
   tidb:
     image: pingcap/tidb:v8.5.8
     command: ["--store=unistore", "--path=/tmp/tidb"]
-    ports: ["4000:4000"]
+    ports: ["${TIDB_PORT:-4000}:4000"]   # 主機 4000 被占用時：TIDB_PORT=4001
 
   # 等 TiDB 可以連線後，建立資料庫與帳號（camp5＝網站、camp5_test＝API 測試）
   tidb-init:

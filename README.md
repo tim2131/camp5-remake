@@ -85,6 +85,8 @@ npm run dev
 - 開發模式：前端（Vite）存檔立即更新，後端（nodemon）存檔自動重啟；原始碼直接掛進容器，套件裝在 Docker volume。
 - 資料庫設定在 `compose.db.yml`（TiDB v8.5，單機模式），第一次啟動會自動建立 `camp5`、`camp5_test` 資料庫與帳號，網站啟動時自動建表並寫入示範資料。
 - 資料存在容器裡，`docker compose down` 後重新啟動會回到初始示範資料。
+- 連接埠被其他專案占用時可以換：例如另一個 Vite 專案已經用了 5173，就用 `WEB_PORT=5174 docker compose -f docker-compose.dev.yml up`（Windows PowerShell：`$env:WEB_PORT=5174; docker compose -f docker-compose.dev.yml up`）。可換的有 `WEB_PORT`、`API_PORT`、`APP_PORT`、`TIDB_PORT`。
+- 每次推上 GitHub 都會用 GitHub Actions 跑 Docker 測試（`.github/workflows/docker.yml`）：正式版啟動檢查，以及開發模式在 TiDB 上跑 API 測試。
 
 ### 測試
 

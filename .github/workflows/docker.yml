@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: 建置並啟動
         run: docker compose up --build -d
@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: 啟動開發環境
         run: docker compose -f docker-compose.dev.yml up -d
@@ -78,9 +78,16 @@ jobs:
 
       - name: 改檔後 API 自動重啟（nodemon）
         run: |
+          before=$(docker compose -f docker-compose.dev.yml logs api | grep -c "restarting due to changes" || true)
+          echo "改檔前重啟次數：$before"
           touch apps/api/src/app.js
           for i in $(seq 1 30); do
-            docker compose -f docker-compose.dev.yml logs api | grep -q "restarting due to changes" && echo "✓ 偵測到檔案變更並重啟" && exit 0
+            now=$(docker compose -f docker-compose.dev.yml logs api | grep -c "restarting due to changes" || true)
+            if [ "$now" -gt "$before" ]; then
+              echo "✓ 偵測到檔案變更並重啟（第 $now 次）"
+              for j in $(seq 1 30); do curl -sf http://localhost:3002/api/health > /dev/null && echo "✓ 重啟後 API 正常" && exit 0; sleep 2; done
+              echo "重啟後 API 沒有回應" && exit 1
+            fi
             sleep 2
           done
           echo "沒有自動重啟" && exit 1

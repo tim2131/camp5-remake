@@ -11,6 +11,6 @@ services:
     environment:
       DATABASE_URL: mysql://camp5:camp5@tidb:4000/camp5
       COOKIE_SECURE: "false"
-      CORS_ORIGINS: http://localhost:3002
+      CORS_ORIGINS: http://localhost:${APP_PORT:-3002}
       SESSION_SECRET: local-docker-secret-please-change-0123456789
-    ports: ["3002:3002"]
+    ports: ["${APP_PORT:-3002}:3002"]   # 主機 3002 被占用時：APP_PORT=3003
