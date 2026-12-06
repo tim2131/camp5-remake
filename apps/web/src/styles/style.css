@@ -214,7 +214,7 @@ select.inp{-webkit-appearance:none;-moz-appearance:none;appearance:none;border-r
 /* 中間「回收」那欄的棕色色塊：用 CSS 畫（不放在背景圖裡），任何寬度都對齊中間那一步 */
 @media (min-width:768px){
   .recycle .fs:nth-child(3){position:relative;z-index:0}
-  .recycle .fs:nth-child(3)::before{content:"";position:absolute;z-index:-1;left:50%;width:max(33.4vw,240px);-webkit-transform:translateX(-50%);transform:translateX(-50%);top:-16px;bottom:-3000px;background:rgba(167,100,62,.6);pointer-events:none}
+  .recycle .fs:nth-child(3)::before{content:"";position:absolute;z-index:-1;left:50%;width:max(33.4vw,240px);-webkit-transform:translateX(-50%);transform:translateX(-50%);top:-36px;bottom:-3000px;background:rgba(167,100,62,.6);pointer-events:none}
   /* 照企劃書：色塊從三個步驟標題上方一點開始，往下接到底部波浪（超出部分被區塊外框裁掉），左右是畫面寬度的中間三分之一；底部波浪圖（bg-p2-bot3／bot03）在色塊範圍內已挖空，色塊底邊直接切齊米色波浪，不露出淺綠細條 */
   .recycle .rband{z-index:2}
   .recycle h2{position:relative;z-index:1}
