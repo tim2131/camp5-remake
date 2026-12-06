@@ -28,7 +28,7 @@ function browser() {
 }
 
 before(async () => {
-  for (const t of ["schema_migrations", "activity_log", "review_hidden", "promo_code", "admin", "sessions", "contact_message", "upload", "product_rate", "product_orderdet", "product_order", "cart", "product_fav", "product_size", "product_color", "product",
+  for (const t of ["schema_migrations", "pay_txn", "activity_log", "review_hidden", "promo_code", "admin", "sessions", "contact_message", "upload", "product_rate", "product_orderdet", "product_order", "cart", "product_fav", "product_size", "product_color", "product",
     "camp_rate", "add_act_orderdet", "camp_orderdet", "camp_order", "camp_fav", "coupon", "point_log", "user", "add_act_intro", "tent", "camp_facility", "camp_pic", "camp",
     "camp_owner", "product_cate_big", "order_status", "tent_cate1", "camp_cate1", "camp_county", "camp_region", "sandbox"]) {
     await connection.query("DROP TABLE IF EXISTS `" + t + "`");
@@ -64,7 +64,7 @@ test("會員：登入、錯誤密碼、看營地、訂位、優惠券、取消",
   // 未達低消的優惠券不會折抵
   if (q.body.sum - q.body.disc < 2000) assert.equal(q.body.off, 0);
 
-  const bk = await b.post(`/api/camp/${c.id}/booking`, { start, end, tents: { [t.id]: 2 }, name: "林小葉", phone: "0912-345-678", email: "member@example.com", pay: "信用卡" }).expect(200);
+  const bk = await b.post(`/api/camp/${c.id}/booking`, { start, end, tents: { [t.id]: 2 }, name: "林小葉", phone: "0912-345-678", email: "member@example.com", pay: "ATM 轉帳" }).expect(200);
   assert.match(bk.body.no, /^CB/);
   const mine = await b.get("/api/member/bookings").expect(200);
   assert.ok(mine.body.some((x) => x.no === bk.body.no && x.st === "已付款"));
@@ -97,7 +97,7 @@ test("商城：購物車、點數兌換、下單扣點、訪客沒有購物車",
   assert.equal(cart.body.items.length, 3);
   const redeemPts = cart.body.pts;
   await b.post("/api/cart", { pid: 11, qty: 1 }).expect(200);
-  const order = await b.post("/api/orders", { ship: "宅配", pay: "信用卡", receiver: "林小葉", phone: "0912-345-678", address: "台中市西屯區台灣大道三段 99 號" }).expect(200);
+  const order = await b.post("/api/orders", { ship: "宅配", pay: "ATM 轉帳", receiver: "林小葉", phone: "0912-345-678", address: "台中市西屯區台灣大道三段 99 號" }).expect(200);
   assert.match(order.body.no, /^PO/);
   const afterPts = (await b.get("/api/member/points").expect(200)).body.points;
   assert.equal(afterPts, before - redeemPts);
@@ -115,7 +115,7 @@ test("營主：只看得到自己的訂單；入住 → 審核回收 → 會員�
   const own = await b.get("/api/campboss/camps").expect(200);
   const c = own.body.find((x) => x.valid === 1);
   const d = await b.get(`/api/camp/${c.id}`).expect(200);
-  const bk = await b.post(`/api/camp/${c.id}/booking`, { start: dateAdd(0), end: dateAdd(1), tents: { [d.body.tents[1].id]: 1 }, name: "林小葉", phone: "0912-345-678", email: "member@example.com", pay: "信用卡" }).expect(200);
+  const bk = await b.post(`/api/camp/${c.id}/booking`, { start: dateAdd(0), end: dateAdd(1), tents: { [d.body.tents[1].id]: 1 }, name: "林小葉", phone: "0912-345-678", email: "member@example.com", pay: "ATM 轉帳" }).expect(200);
   const before = (await b.get("/api/member/points").expect(200)).body.points;
 
   await b.post(`/api/campboss/orders/${bk.body.no}/checkin`, { items: ["寶特瓶 × 10", "鋁罐 × 6"] }).expect(200);
@@ -206,7 +206,7 @@ test("管理者：商品訂單出貨 → 會員看到已出貨；補發點數會
   const b = browser();
   await b.start();
   await b.post("/api/login", { user_name: "member@example.com", password: "Demo1234!" }).expect(200);
-  const order = await b.post("/api/orders", { ship: "宅配", pay: "信用卡", receiver: "林小葉", phone: "0912-345-678", address: "台中市西屯區台灣大道三段 99 號" }).expect(200);
+  const order = await b.post("/api/orders", { ship: "宅配", pay: "ATM 轉帳", receiver: "林小葉", phone: "0912-345-678", address: "台中市西屯區台灣大道三段 99 號" }).expect(200);
   await b.post("/api/adminlogin", { email: "admin@example.com", password: "Demo1234!" }).expect(200);
   await b.patch(`/api/admin/orders/${order.body.no}`, { status: 8 }).expect(422);
   await b.patch(`/api/admin/orders/${order.body.no}`, { status: 5 }).expect(200);
@@ -239,4 +239,39 @@ test("首頁統計都是資料庫算出來的：營主核發點數後即時增�
   assert.equal(s1.points, s0.points + 20);
   const units = pending.items.reduce((n, x) => n + (Number((x.match(/(\d+)/) || [])[1]) || 1), 0);
   assert.equal(s1.recycled, s0.recycled + units);
+});
+
+test("信用卡（綠界測試環境）：訂位待付款 → 付款表單 → 付款通知驗證 → 已付款；未付款可取消", async () => {
+  const ecpay = require("../src/services/ecpay");
+  const b = browser();
+  await b.start();
+  await b.post("/api/login", { user_name: "member@example.com", password: "Demo1234!" }).expect(200);
+  const c = (await b.get("/api/camplist?q=" + encodeURIComponent("五峰")).expect(200)).body.data[0];
+  const t = (await b.get(`/api/camp/${c.id}`).expect(200)).body.tents[0];
+  const body = { start: dateAdd(40), end: dateAdd(41), tents: { [t.id]: 1 }, name: "林小葉", phone: "0912-345-678", email: "member@example.com", pay: "信用卡" };
+  const bk = await b.post(`/api/camp/${c.id}/booking`, body).expect(200);
+  assert.equal(bk.body.needPay, true);
+  assert.equal((await b.get(`/api/member/bookings/${bk.body.no}`).expect(200)).body.st, "待付款");
+  // 付款表單：欄位與檢查碼
+  const f = (await b.post("/api/pay/ecpay/start", { kind: "booking", no: bk.body.no }).expect(200)).body;
+  assert.equal(f.action, "https://payment-stage.ecpay.com.tw/Cashier/AioCheckOut/V5");
+  assert.equal(f.fields.TotalAmount, String(bk.body.total));
+  assert.equal(f.fields.CheckMacValue, ecpay.checkMac(f.fields));
+  // 綠界付款通知（不需要登入、不需要 CSRF）
+  const n = { MerchantID: f.fields.MerchantID, MerchantTradeNo: f.fields.MerchantTradeNo, StoreID: "", RtnCode: "1", RtnMsg: "交易成功", TradeNo: "2612061530001234", TradeAmt: f.fields.TotalAmount,
+    PaymentDate: "2026/12/06 15:30:00", PaymentType: "Credit_CreditCard", PaymentTypeChargeFee: "0", TradeDate: f.fields.MerchantTradeDate, SimulatePaid: "0" };
+  const bad = await request(app).post("/api/pay/ecpay/notify").type("form").send({ ...n, CheckMacValue: "0".repeat(64) }).expect(200);
+  assert.match(bad.text, /^0\|/);
+  const ok = await request(app).post("/api/pay/ecpay/notify").type("form").send({ ...n, CheckMacValue: ecpay.checkMac(n) }).expect(200);
+  assert.equal(ok.text, "1|OK");
+  const st = (await b.get(`/api/pay/status?kind=booking&no=${bk.body.no}`).expect(200)).body;
+  assert.equal(st.paid, true);
+  assert.equal(st.txn.ecpayTradeNo, "2612061530001234");
+  assert.equal((await b.get(`/api/member/bookings/${bk.body.no}`).expect(200)).body.st, "已付款");
+  // 已付款不能再要付款表單
+  await b.post("/api/pay/ecpay/start", { kind: "booking", no: bk.body.no }).expect(422);
+  // 另一筆未付款的訂位可以直接取消
+  const bk2 = await b.post(`/api/camp/${c.id}/booking`, { ...body, start: dateAdd(45), end: dateAdd(46) }).expect(200);
+  await b.post(`/api/member/bookings/${bk2.body.no}/cancel`).expect(200);
+  assert.equal((await b.get(`/api/member/bookings/${bk2.body.no}`).expect(200)).body.st, "已取消");
 });

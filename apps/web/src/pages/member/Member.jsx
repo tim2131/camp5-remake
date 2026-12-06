@@ -9,6 +9,7 @@ import { CampCard, ProdCard, useAddCart } from "../../components/Cards";
 import { Field, Img, Loading, Sel, Stars, StB, Switch, Tabs } from "../../components/ui";
 import { Icon } from "../../components/Icons";
 import { ReviewBox, useLogout } from "../../components/Overlays";
+import { TEST_CARD, savePending, startEcpay } from "../../utils/ecpay";
 
 const MNAV = [["/member", "會員總覽", "user"], ["/member/bookings", "訂位紀錄", "tent"], ["/member/orders", "購買紀錄", "bag"], ["/member/fav", "我的最愛", "heartO"], ["/member/points", "我的點數", "leaf"], ["/member/coupons", "優惠券", "coupon"], ["/member/reviews", "我的評價", "pen"], ["/member/profile", "會員資料", "lock"]];
 
@@ -75,6 +76,18 @@ export function MemberHome() {
   );
 }
 
+/** 繼續付款（綠界測試環境）：先確認再前往付款頁 */
+function PayBtn({ kind, no }) {
+  const ui = useUi();
+  const [busy, setBusy] = useState(false);
+  const go = () => ui.confirm({
+    title: "前往綠界測試付款頁", ok: "前往付款", cancel: "再想想",
+    text: `將前往綠界科技 ECPay 的測試付款頁。請使用測試卡號 ${TEST_CARD.no}（有效期限${TEST_CARD.exp}、安全碼 ${TEST_CARD.cvc}）。此為測試環境，不會實際扣款。`,
+    onOk: async () => { ui.close(); setBusy(true); savePending({ kind, no }); try { await startEcpay(kind, no); } catch (e) { setBusy(false); ui.toast(errMsg(e)); } },
+  });
+  return <button type="button" className="btn btn-p btn-sm" disabled={busy} onClick={go}><span>{busy ? "前往付款頁…" : "繼續付款"}</span></button>;
+}
+
 function BookRows({ list, reload }) {
   const ui = useUi();
   return list.map((b) => (
@@ -83,6 +96,7 @@ function BookRows({ list, reload }) {
       <div style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-end" }}>
         <b style={{ fontWeight: 500, color: "var(--or)" }}>{fmt(b.total)}</b>
         <Link className="btn btn-l btn-sm" to={`/member/bookings/${b.no}`}>明細</Link>
+        {b.canPay && <PayBtn kind="booking" no={b.no} />}
         {b.canReview && <button type="button" className="btn btn-o btn-sm" onClick={() => ui.modal(<ReviewBox name={b.campName} url={`/member/bookings/${b.no}/review`} onDone={reload} />, "wide")}>寫評價</button>}
       </div>
     </div>
@@ -92,7 +106,7 @@ function BookRows({ list, reload }) {
 export function Bookings() {
   const [list, reload] = useData("/member/bookings");
   const { state } = useLocation();
-  const groups = [(b) => /已付款|入住中/.test(b.st), (b) => b.st === "已完成", (b) => b.st === "已取消"];
+  const groups = [(b) => /待付款|已付款|入住中/.test(b.st), (b) => b.st === "已完成", (b) => b.st === "已取消"];
   const names = ["即將入住", "已完成", "已取消"];
   return (
     <div data-rv="up"><div className="mh2"><h2>訂位紀錄</h2></div>
@@ -117,9 +131,9 @@ export function BookingDetail() {
   const [b, reload] = useData(`/member/bookings/${encodeURIComponent(no)}`);
   if (b === false) return <div className="panel empty"><h3>找不到這筆訂位</h3><Link className="tlink" to="/member/bookings">回訂位紀錄</Link></div>;
   if (!b) return <Loading />;
-  const done = b.st === "已取消" ? 0 : b.st === "已付款" ? 1 : b.st === "入住中" ? (b.recycle === "待審核" ? 3 : 2) : /已核發/.test(b.recycle) ? 4 : 3;
+  const done = b.st === "已取消" || b.st === "待付款" ? 0 : b.st === "已付款" ? 1 : b.st === "入住中" ? (b.recycle === "待審核" ? 3 : 2) : /已核發/.test(b.recycle) ? 4 : 3;
   const cancel = () => ui.confirm({
-    title: "確定取消訂位？", text: "依入住須知，距入住日 15 天以上取消可全額退款，款項將於 7–14 個工作天退回原付款方式。", ok: "確定取消", cancel: "再想想",
+    title: "確定取消訂位？", text: b.st === "待付款" ? "這筆訂位還沒有付款，取消後營位會釋出給其他人。" : "依入住須知，距入住日 15 天以上取消可全額退款，款項將於 7–14 個工作天退回原付款方式。", ok: "確定取消", cancel: "再想想",
     onOk: async () => { try { const r = await api.post(`/member/bookings/${b.no}/cancel`); ui.close(); ui.toast(r.data.message); nav("/member/bookings", { state: { tab: 2 } }); } catch (e) { ui.close(); ui.toast(errMsg(e)); } },
   });
   return (
@@ -129,15 +143,18 @@ export function BookingDetail() {
         <dl className="kv"><dt>訂單編號</dt><dd>{b.no}</dd><dt>營地</dt><dd><Link className="tlink" to={`/camp/${b.campId}`}>{b.campName}</Link></dd><dt>地址</dt><dd>{b.addr}</dd>
           <dt>入住</dt><dd>{slash(b.inD)} 15:00 後</dd><dt>退房</dt><dd>{slash(b.outD)} 11:00 前</dd><dt>帳型</dt><dd>{b.tents}</dd>
           <dt>加購</dt><dd>{b.actList?.length ? b.actList.map((a) => `${a.name} × ${a.qty}`).join("、") : "—"}</dd>
-          <dt>付款</dt><dd>{b.pay}・<b style={{ fontWeight: 500, color: "var(--or)" }}>{fmt(b.total)}</b>{b.discount > 0 && <small style={{ color: "var(--ink3)" }}>（已折 {fmt(b.discount)}）</small>}</dd>
+          <dt>付款</dt><dd>{b.pay}・<b style={{ fontWeight: 500, color: "var(--or)" }}>{fmt(b.total)}</b>{b.discount > 0 && <small style={{ color: "var(--ink3)" }}>（已折 {fmt(b.discount)}）</small>}
+            {b.payTxn && <div className="paynote">綠界測試交易（未實際扣款）・交易編號 {b.payTxn.tradeNo}・{b.payTxn.paidAt}</div>}
+            {b.st === "待付款" && <div className="paynote" style={{ color: "var(--or)" }}>尚未付款，請點「繼續付款」前往綠界測試付款頁</div>}</dd>
           <dt>聯絡人</dt><dd>{b.contact.name}・{b.contact.phone}</dd>{b.note && <><dt>備註</dt><dd>{b.note}</dd></>}</dl></div>
-      {b.st !== "已取消" && <div className="panel"><h3>入住流程</h3><Flow steps={["已付款", "入住", "退房交回收物", "點數入帳"]} done={done} />
+      {b.st !== "已取消" && b.st !== "待付款" && <div className="panel"><h3>入住流程</h3><Flow steps={["已付款", "入住", "退房交回收物", "點數入帳"]} done={done} />
         <p className="sub" style={{ fontSize: 13, marginTop: 16 }}>{b.st === "已付款" ? "退房時把回收物分類好交給營主，審核通過後點數會自動入帳。" : `回收審核：${b.recycle}${b.recycleItems ? `（${b.recycleItems}）` : ""}`}</p></div>}
       <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", marginTop: 20, flexWrap: "wrap" }}>
         {b.canCancel && <button type="button" className="btn btn-o btn-sm" onClick={cancel}>取消訂位</button>}
+        {b.canPay && <PayBtn kind="booking" no={b.no} />}
         {b.st === "已付款" && <button type="button" className="btn btn-l btn-sm" onClick={() => ui.toast("營主電話：0935-222-111（示範）")}>聯絡營主</button>}
         {b.canReview && <button type="button" className="btn btn-o btn-sm" onClick={() => ui.modal(<ReviewBox name={b.campName} url={`/member/bookings/${b.no}/review`} onDone={reload} />, "wide")}>寫評價</button>}
-        {b.st !== "已付款" && <button type="button" className="btn btn-p btn-sm" onClick={() => nav(`/camp/${b.campId}`)}><span>再訂一次</span></button>}
+        {b.st !== "已付款" && b.st !== "待付款" && <button type="button" className="btn btn-p btn-sm" onClick={() => nav(`/camp/${b.campId}`)}><span>再訂一次</span></button>}
       </div>
     </div>
   );
@@ -164,7 +181,7 @@ export function OrderDetail() {
   const [o, reload] = useData(`/member/orders/${encodeURIComponent(no)}`);
   if (o === false) return <div className="panel empty"><h3>找不到這筆訂單</h3><Link className="tlink" to="/member/orders">回購買紀錄</Link></div>;
   if (!o) return <Loading />;
-  const done = o.st === "待出貨" ? 2 : o.st === "已出貨" ? 3 : 4;
+  const done = o.st === "待付款" ? 1 : o.st === "待出貨" ? 2 : o.st === "已出貨" ? 3 : 4;
   const canReview = ["已出貨", "已完成"].includes(o.st);
   const pending = o.items.filter((i) => !i.reviewed && i.price + i.pts >= 0);
   const again = async () => { const it = o.items[0]; if (await add({ id: it.pid, name: it.name }, { color: it.color, size: it.size })) nav("/p_orders/cart"); };
@@ -173,11 +190,12 @@ export function OrderDetail() {
       <div className="mh2"><h2><Back to="/member/orders" />購買明細</h2><StB s={o.st} /></div>
       <div className="panel"><div style={{ marginBottom: 24 }}><Flow steps={["訂單成立", "已付款", "已出貨", "已取貨"]} done={done} /></div>
         {o.items.map((i, k) => <div className="mini" key={k}><img src={pic(i.img)} alt="" /><div><b>{i.name}</b><small>{i.color}{i.size ? `・${i.size}` : ""} × {i.qty}</small></div><span>{i.pts ? `${i.pts} 點` : fmt(i.price * i.qty)}</span></div>)}
-        <dl className="kv" style={{ marginTop: 18 }}><dt>訂單編號</dt><dd>{o.no}</dd><dt>訂購日期</dt><dd>{o.d}</dd><dt>付款方式</dt><dd>{o.pay}</dd><dt>取貨方式</dt><dd>{o.ship}・{o.address}</dd><dt>收件人</dt><dd>{o.receiver}・{o.phone}</dd>
+        <dl className="kv" style={{ marginTop: 18 }}><dt>訂單編號</dt><dd>{o.no}</dd><dt>訂購日期</dt><dd>{o.d}</dd><dt>付款方式</dt><dd>{o.pay}{o.payTxn && <div className="paynote">綠界測試交易（未實際扣款）・交易編號 {o.payTxn.tradeNo}・{o.payTxn.paidAt}</div>}{o.st === "待付款" && <div className="paynote" style={{ color: "var(--or)" }}>尚未付款，請點「繼續付款」前往綠界測試付款頁</div>}</dd><dt>取貨方式</dt><dd>{o.ship}・{o.address}</dd><dt>收件人</dt><dd>{o.receiver}・{o.phone}</dd>
           <dt>運費</dt><dd>{fmt(o.fare)}</dd>{o.discount > 0 && <><dt>優惠券</dt><dd>{o.coupon}・−{fmt(o.discount)}</dd></>}{o.pts > 0 && <><dt>使用點數</dt><dd>{o.pts} 點</dd></>}<dt>付款金額</dt><dd style={{ color: "var(--or)" }}>{fmt(o.total)}</dd></dl></div>
       <div style={{ display: "flex", gap: 12, justifyContent: "flex-end", marginTop: 20, flexWrap: "wrap" }}>
         {canReview && pending.map((i) => <button type="button" key={i.pid} className="btn btn-o btn-sm" onClick={() => ui.modal(<ReviewBox name={i.name} url={`/member/orders/${o.no}/review`} extra={{ pid: i.pid }} onDone={reload} />, "wide")}>評價「{i.name}」</button>)}
-        {!canReview && <span className="sub" style={{ fontSize: 13, alignSelf: "center" }}>商品寄出後就能評價</span>}
+        {!canReview && o.st !== "待付款" && <span className="sub" style={{ fontSize: 13, alignSelf: "center" }}>商品寄出後就能評價</span>}
+        {o.canPay && <PayBtn kind="order" no={o.no} />}
         <button type="button" className="btn btn-p btn-sm" onClick={again}><span>再買一次</span></button>
       </div>
     </div>

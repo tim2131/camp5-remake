@@ -5,7 +5,7 @@ const clientIp = require("../utils/ip");
 /** 動作代碼 → 中文名稱與分類（後台篩選用） */
 const ACTIONS = {
   "member.signup": ["註冊會員", "帳號"], "member.login": ["會員登入", "帳號"], "owner.signup": ["註冊營主", "帳號"], "owner.login": ["營主登入", "帳號"], "admin.login": ["管理者登入", "帳號"],
-  "booking.create": ["訂位", "下單"], "booking.cancel": ["取消訂位", "下單"], "order.create": ["商品下單", "下單"], "order.ship": ["商品出貨", "下單"], "order.complete": ["訂單完成", "下單"],
+  "booking.create": ["訂位", "下單"], "booking.pay": ["訂位付款（綠界測試）", "下單"], "order.pay": ["商品付款（綠界測試）", "下單"], "booking.cancel": ["取消訂位", "下單"], "order.create": ["商品下單", "下單"], "order.ship": ["商品出貨", "下單"], "order.complete": ["訂單完成", "下單"],
   "camp.create": ["新增營地（送審）", "上架"], "camp.update": ["編輯營地", "上架"], "camp.list": ["營地上架", "上架"], "camp.unlist": ["營地下架", "上架"],
   "camp.approve": ["營地審核通過", "上架"], "camp.reject": ["營地退回", "上架"], "camp.suspend": ["營地停權", "上架"], "camp.tag": ["設定營地標籤", "上架"],
   "act.create": ["新增活動", "上架"], "act.update": ["編輯活動", "上架"], "act.list": ["活動上架", "上架"], "act.unlist": ["活動下架", "上架"],

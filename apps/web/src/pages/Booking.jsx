@@ -8,6 +8,7 @@ import { useUi } from "../context/UiContext";
 import { useBooking } from "../context/BookingContext";
 import Calendar from "../components/Calendar";
 import PayForm from "../components/PayForm";
+import { readPending, savePending, startEcpay } from "../utils/ecpay";
 import { Ck, Field, Img, Loading, PTitle, Qty, Split, Stars, Steps, Area } from "../components/ui";
 import { Icon } from "../components/Icons";
 import { useQuote } from "./CampDetail";
@@ -159,9 +160,16 @@ export function BookingPay() {
   const { book, update } = useBooking();
   const { q, err } = useQuote(book.campId, book);
   const [busy, setBusy] = useState(false);
+  // 從綠界付款頁按「上一頁」回來時，瀏覽器可能直接顯示舊畫面：改到付款結果頁，避免重複下單
+  useEffect(() => {
+    const h = (e) => { const pd = readPending(); if (e.persisted && pd) nav(`/pay/result?kind=${pd.kind}&no=${pd.no}`, { replace: true }); };
+    window.addEventListener("pageshow", h);
+    return () => window.removeEventListener("pageshow", h);
+  }, [nav]);
   if (!member) return <Navigate to="/login" replace />;
   if (!book.contact) return <Navigate to="/orders/booking_info" replace />;
-  const pay = async () => {
+  const card = book.pay === "信用卡";
+  const submit = async () => {
     setBusy(true);
     try {
       const people = parseInt(String(book.contact.people).replace(/\D+/g, " ").trim().split(" ").reduce((a, b) => a + (Number(b) || 0), 0), 10) || undefined;
@@ -170,10 +178,20 @@ export function BookingPay() {
         start: book.start, end: book.end, tents: book.tents, acts: book.acts, coupon: book.coupon || undefined, people,
         name: book.contact.name, phone: book.contact.phone, email: book.contact.email, note, pay: book.pay,
       });
-      update({ last: { no: r.data.no, total: r.data.total, campId: book.campId, start: book.start, end: book.end, email: book.contact.email }, tents: {}, acts: {}, coupon: "" });
-      nav("/orders/success", { replace: true });
-    } catch (e) { ui.toast(errMsg(e)); } finally { setBusy(false); }
+      const last = { no: r.data.no, total: r.data.total, campId: book.campId, start: book.start, end: book.end, email: book.contact.email };
+      update({ last, tents: {}, acts: {}, coupon: "" });
+      if (!r.data.needPay) { nav("/orders/success", { replace: true }); return; }
+      // 信用卡：訂位已成立（待付款），前往綠界測試付款頁
+      savePending({ kind: "booking", no: r.data.no, last });
+      try { await startEcpay("booking", r.data.no); } catch (e) { ui.toast(errMsg(e, "無法前往付款頁，可以到訂位明細再付款一次")); nav(`/member/bookings/${r.data.no}`, { replace: true }); }
+    } catch (e) { ui.toast(errMsg(e)); setBusy(false); }
   };
+  // 信用卡先確認：即將離開本站到綠界測試付款頁
+  const pay = () => (card ? ui.confirm({
+    title: "前往綠界測試付款頁", ok: "前往付款", cancel: "再想想",
+    text: "將前往綠界科技 ECPay 的測試付款頁，請輸入付款資訊上的測試卡號。此為測試環境，不會實際扣款；付款完成後會自動回到本站。",
+    onOk: () => { ui.close(); submit(); },
+  }) : submit());
   return (
     <>
       <BookingTitle on={2} />
@@ -181,7 +199,7 @@ export function BookingPay() {
         {err && <p className="formerr" style={{ marginTop: 14 }}>{err}</p>}</div>
       <hr className="hr" style={{ marginTop: 30 }} />
       <div className="wrap" style={{ maxWidth: 420, display: "grid", gap: 12, padding: "30px 0 10px" }}>
-        <button type="button" className="btn btn-p" disabled={!q || busy} onClick={pay}><span>{busy ? "處理中…" : "確認付款"}</span></button>
+        <button type="button" className="btn btn-p" disabled={!q || busy} onClick={pay}><span>{busy ? (card ? "前往付款頁…" : "處理中…") : "確認付款"}</span></button>
         <button type="button" className="btn btn-o" onClick={() => nav("/orders/booking_info")}>返回上一步</button>
       </div>
     </>
@@ -203,7 +221,8 @@ export function BookingSuccess() {
       <div className="receipt" data-rv="up"><dl className="kv">
         <dt>營地</dt><dd>{d ? d.campName : "…"}</dd><dt>入住</dt><dd>{slash(last.start)} 15:00 後</dd><dt>退房</dt><dd>{slash(last.end)} 11:00 前</dd>
         <dt>帳型</dt><dd>{d ? d.tents : "…"}</dd>{d?.actList?.length > 0 && <><dt>加購</dt><dd>{d.actList.map((a) => `${a.name} × ${a.qty}`).join("、")}</dd></>}
-        <dt>付款金額</dt><dd style={{ color: "var(--or)" }}>{fmt(last.total)}</dd></dl></div>
+        <dt>付款金額</dt><dd style={{ color: "var(--or)" }}>{fmt(last.total)}</dd>
+        {(last.payTxn || d?.payTxn) && <><dt>付款狀態</dt><dd>付款成功（綠界測試交易，未實際扣款）<div className="paynote">綠界交易編號 {(last.payTxn || d.payTxn).tradeNo}</div></dd></>}</dl></div>
       <div className="ptsgain" data-rv="up"><Icon n="recycle" w={22} />退房時記得把回收物交給營主，審核後就能拿到點數！</div>
       <div style={{ display: "flex", gap: 14, justifyContent: "center", marginTop: 34, flexWrap: "wrap" }} data-rv="up">
         <button type="button" className="btn btn-p" onClick={() => nav(`/member/bookings/${last.no}`)}><span>查看訂位紀錄</span></button>

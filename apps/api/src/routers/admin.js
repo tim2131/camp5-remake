@@ -18,13 +18,14 @@ const { addPoints } = require("./member");
 router.use(checkAdmin);
 
 const VALID_TEXT = { 0: "營主下架", 1: "上架中", 2: "審核中", 3: "已退回", 4: "平台停權" };
-const ORDER_TEXT = { 3: "已取消", 5: "已出貨", 6: "待出貨", 8: "已完成" };
+const ORDER_TEXT = { 1: "待付款", 3: "已取消", 5: "已出貨", 6: "待出貨", 8: "已完成" };
 const like = (q) => `%${String(q || "").trim().slice(0, 30)}%`;
 const pageOf = (req, total, per) => { const pages = Math.max(1, Math.ceil(total / per)); const page = Math.max(1, Math.min(pages, Number(req.query.page) || 1)); return { page, pages, offset: (page - 1) * per }; };
 const ym = (d) => String(d).slice(0, 7);
 const lastMonths = (n = 6) => { const out = []; const now = new Date(Date.now() + 8 * 3600e3); for (let i = n - 1; i >= 0; i--) out.push(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i, 1)).toISOString().slice(0, 7)); return out; };
 /** 訂位狀態（管理者看的）：跟會員、營主端同一套規則 */
 function bookingState(o) {
+  if (o.orderstatus_id === 1) return "待付款";
   if (o.orderstatus_id === 3) return "已取消";
   if (o.orderstatus_id === 8) return "已完成";
   if (o.orderstatus_id === 7) return "入住中";
@@ -50,7 +51,7 @@ router.get("/dashboard", async (req, res) => {
             (SELECT COALESCE(SUM(recycle_points), 0) FROM camp_order WHERE (sandbox_id IS NULL OR sandbox_id=?) AND recycle_status='approved') AS pointsIssued,
             (SELECT COUNT(*) FROM camp c WHERE c.valid=1 AND ${VISIBLE}) AS liveCamps`,
     [sbx, sbx, sbx, sbx, sbx, sbx, sbx, sbx]);
-  const live = (o) => o.orderstatus_id !== 3;
+  const live = (o) => o.orderstatus_id !== 3 && o.orderstatus_id !== 1; // 已取消、待付款不算營收
   const trend = months.map((m) => ({
     month: m,
     bookings: bk.filter((o) => live(o) && ym(o.d) === m).reduce((s, o) => s + o.total, 0),

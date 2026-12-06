@@ -34,6 +34,7 @@ async function myCamp(req, id) {
 
 /** 營主端訂單的狀態 */
 function ownerState(o) {
+  if (o.orderstatus_id === 1) return "待付款";
   if (o.orderstatus_id === 3) return "已取消";
   if (o.orderstatus_id === 8) return "已完成";
   if (o.orderstatus_id === 7) return o.orderdate_end === today() ? "今日退房" : "入住中";
@@ -73,7 +74,7 @@ router.get("/dashboard", async (req, res) => {
     kpi: {
       today: shaped.filter((o) => o.inD === today() || o.st === "入住中" || o.st === "今日退房").length,
       pendingRecycle: shaped.filter((o) => o.recycleStatus === "pending").length,
-      monthRevenue: orders.filter((o) => o.orderstatus_id !== 3 && o.orderdate_start.startsWith(month)).reduce((s, o) => s + o.total, 0),
+      monthRevenue: orders.filter((o) => o.orderstatus_id !== 3 && o.orderstatus_id !== 1 && o.orderdate_start.startsWith(month)).reduce((s, o) => s + o.total, 0),
       camps: camps.filter((c) => c.valid === 1).length,
       issuedPoints: orders.filter((o) => o.recycle_status === "approved").reduce((s, o) => s + o.recycle_points, 0),
     },

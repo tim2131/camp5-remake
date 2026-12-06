@@ -20,6 +20,7 @@ const levelOf = (total) => LEVELS.filter(([n]) => total >= n).pop()[1];
 
 /** 訂位的顯示狀態：待入住／入住中／已完成／已取消 */
 function bookingState(o) {
+  if (o.orderstatus_id === 1) return "待付款";
   if (o.orderstatus_id === 3) return "已取消";
   if (o.orderstatus_id === 8) return "已完成";
   if (o.orderstatus_id === 7) return "入住中";
@@ -30,7 +31,7 @@ function recycleText(o) {
   if (o.recycle_status === "approved") return `已核發 ${o.recycle_points} 點`;
   if (o.recycle_status === "pending") return "待審核";
   if (o.recycle_status === "rejected") return "已退回";
-  return o.orderstatus_id === 3 ? "—" : "待入住";
+  return o.orderstatus_id === 3 || o.orderstatus_id === 1 ? "—" : "待入住";
 }
 
 const BOOKING_SQL = `
@@ -45,7 +46,7 @@ function shapeBooking(o) {
     no: o.order_no, campId: o.Cid, campName: o.camp_name, img: o.img1, tentImg: o.tent_img, tents: o.tents || "",
     inD: o.orderdate_start, outD: o.orderdate_end, people: o.number_people, total: o.total, discount: o.discount, coupon: o.coupon,
     pay: o.pay_method, created: o.created_time, st: bookingState(o), recycle: recycleText(o), recycleItems: o.recycle_items,
-    canCancel: o.orderstatus_id === 6 && o.orderdate_start > dateAdd(2), canReview: bookingState(o) === "已完成" && !Number(o.reviewed),
+    canCancel: o.orderstatus_id === 1 || (o.orderstatus_id === 6 && o.orderdate_start > dateAdd(2)), canPay: o.orderstatus_id === 1 && o.pay_method === "信用卡", canReview: bookingState(o) === "已完成" && !Number(o.reviewed),
     contact: { name: o.contact_name, phone: o.contact_phone, email: o.contact_email }, note: o.note,
   };
 }
@@ -92,18 +93,19 @@ router.get("/bookings/:no", async (req, res) => {
   const o = await myBooking(req);
   const [tents] = await connection.execute("SELECT t.name, t.img, d.tent_qty AS qty, d.price FROM camp_orderdet d JOIN tent t ON t.id=d.tent_id WHERE d.camporder_id=?", [o.id]);
   const [acts] = await connection.execute("SELECT a.name, a.unit, d.quantity AS qty, d.price FROM add_act_orderdet d JOIN add_act_intro a ON a.id=d.activity_id WHERE d.activity_order_id=?", [o.id]);
-  res.json({ ...shapeBooking(o), tentList: tents, actList: acts, addr: (await connection.execute("SELECT camp_add FROM camp WHERE Cid=?", [o.Cid]))[0][0].camp_add });
+  res.json({ ...shapeBooking(o), tentList: tents, actList: acts, addr: (await connection.execute("SELECT camp_add FROM camp WHERE Cid=?", [o.Cid]))[0][0].camp_add, payTxn: await paidTxn(req, "booking", o.order_no) });
 });
 
 router.post("/bookings/:no/cancel", async (req, res) => {
   const o = await myBooking(req);
-  if (o.orderstatus_id !== 6) throw new HttpError(422, "這筆訂位無法取消", "CANNOT_CANCEL");
-  if (o.orderdate_start <= dateAdd(2)) throw new HttpError(422, "入住前 3 天內無法線上取消，請聯絡營主", "CANNOT_CANCEL");
+  const unpaid = o.orderstatus_id === 1;
+  if (!unpaid && o.orderstatus_id !== 6) throw new HttpError(422, "這筆訂位無法取消", "CANNOT_CANCEL");
+  if (!unpaid && o.orderdate_start <= dateAdd(2)) throw new HttpError(422, "入住前 3 天內無法線上取消，請聯絡營主", "CANNOT_CANCEL");
   await connection.execute("UPDATE camp_order SET orderstatus_id=3 WHERE id=?", [o.id]);
   // 用過的優惠券退回
   if (o.coupon) await connection.execute("UPDATE coupon SET status=1 WHERE user_id=? AND promo_code=?", [req.member.id, o.coupon]);
-  await logAct(req, asMember(req), "booking.cancel", o.order_no, `${o.camp_name}・退款 NT$${o.total.toLocaleString("en-US")}`);
-  res.json({ ok: true, message: "訂位已取消，款項將退回原付款方式" });
+  await logAct(req, asMember(req), "booking.cancel", o.order_no, unpaid ? `${o.camp_name}・尚未付款` : `${o.camp_name}・退款 NT$${o.total.toLocaleString("en-US")}`);
+  res.json({ ok: true, message: unpaid ? "訂位已取消" : "訂位已取消，款項將退回原付款方式" });
 });
 
 const reviewRules = [
@@ -148,7 +150,12 @@ async function addPoints(conn, uid, v, note) {
 }
 
 // ---------------- 商品訂單
-const ORDER_STATUS = { 5: "已出貨", 6: "待出貨", 8: "已完成", 3: "已取消" };
+const ORDER_STATUS = { 1: "待付款", 5: "已出貨", 6: "待出貨", 8: "已完成", 3: "已取消" };
+/** 綠界（測試環境）付款成功的交易：顯示綠界交易編號 */
+async function paidTxn(req, kind, no) {
+  const [[t]] = await connection.execute("SELECT ecpay_trade_no AS tradeNo, DATE_FORMAT(paid_at, '%Y/%m/%d %H:%i') AS paidAt FROM pay_txn WHERE sandbox_id=? AND kind=? AND order_no=? AND status='paid' ORDER BY id DESC LIMIT 1", [req.sandbox.id, kind, no]);
+  return t || null;
+}
 async function orderItems(oid, uid) {
   const [items] = await connection.execute(
     `SELECT d.product_id AS pid, p.product_name AS name, d.color, d.size, d.quantity AS qty, d.price, d.redeem_points AS pts,
@@ -160,7 +167,7 @@ async function orderItems(oid, uid) {
 function shapeOrder(o, items) {
   return { no: o.order_no, d: o.created_time.slice(0, 10).replace(/-/g, "/"), total: o.total, st: ORDER_STATUS[o.orderstatus_id] || "處理中", ship: o.ship_method,
     pay: o.pay_method, fare: o.fare, discount: o.discount, coupon: o.coupon, pts: o.points_used, receiver: o.receiver, phone: o.receiver_phone,
-    address: o.receiver_address, items };
+    address: o.receiver_address, items, canPay: o.orderstatus_id === 1 && o.pay_method === "信用卡" };
 }
 
 router.get("/orders", async (req, res) => {
@@ -173,7 +180,7 @@ router.get("/orders", async (req, res) => {
 router.get("/orders/:no", async (req, res) => {
   const [rows] = await connection.execute("SELECT * FROM product_order WHERE user_id=? AND order_no=?", [req.member.id, String(req.params.no).slice(0, 20)]);
   if (!rows.length) throw new HttpError(404, "找不到這筆訂單", "NOT_FOUND");
-  res.json(shapeOrder(rows[0], await orderItems(rows[0].id, req.member.id)));
+  res.json({ ...shapeOrder(rows[0], await orderItems(rows[0].id, req.member.id)), payTxn: await paidTxn(req, "order", rows[0].order_no) });
 });
 
 // 商品評價：訂單已出貨或完成才能評，+2 點

@@ -179,8 +179,8 @@ router.post("/orders", checkLogin,
       const no = orderNo("PO");
       const [r] = await conn.execute(
         `INSERT INTO product_order (order_no, orderstatus_id, user_id, fare, total, coupon, discount, points_used, ship_method, pay_method, receiver, receiver_phone, receiver_address, delivery_time)
-         VALUES (?, 6, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [no, req.member.id, k.ship, k.total, k.coupon, k.off, k.pts, req.body.ship, req.body.pay, req.body.receiver, req.body.phone, req.body.address, dateAdd(3)]);
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [no, req.body.pay === "信用卡" && k.total > 0 ? 1 : 6, req.member.id, k.ship, k.total, k.coupon, k.off, k.pts, req.body.ship, req.body.pay, req.body.receiver, req.body.phone, req.body.address, dateAdd(3)]);
       for (const it of k.items) {
         // 兌換的那一件單獨記一列（單價 0、記錄點數）
         if (it.redeem) {
@@ -199,7 +199,7 @@ router.post("/orders", checkLogin,
       if (k.couponId) await conn.execute("UPDATE coupon SET status=0 WHERE id=?", [k.couponId]);
       await conn.execute("UPDATE user SET acc_total=acc_total+? WHERE id=?", [k.total, req.member.id]);
       await conn.execute("DELETE FROM cart WHERE user_id=?", [req.member.id]);
-      return { no, total: k.total, pts: k.pts, ship: k.ship, off: k.off, sum: k.sum, red: k.red, items: k.items };
+      return { no, total: k.total, pts: k.pts, ship: k.ship, off: k.off, sum: k.sum, red: k.red, items: k.items, needPay: req.body.pay === "信用卡" && k.total > 0 };
     });
     const first = result.items[0]?.name || "";
     await logAct(req, asMember(req), "order.create", result.no, `${first}${result.items.length > 1 ? ` 等 ${result.items.length} 項` : ""}・NT$${result.total.toLocaleString("en-US")}` + (result.pts ? `・使用 ${result.pts} 點` : ""));

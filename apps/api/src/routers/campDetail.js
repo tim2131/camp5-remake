@@ -9,6 +9,8 @@ const { checkLogin } = require("../middlewares/auth");
 const { HttpError, asInt } = require("../utils/errors");
 const { AVIS, ACT_CAMP, RVIS, VISIBLE, CAMP_FIELDS, CAMP_JOINS, fieldParams, shapeCamp, findVisibleCamp } = require("../services/camps");
 const { quote, ACTIVE } = require("../services/booking");
+/** 信用卡改由綠界（測試環境）付款：訂單先成立為「待付款」，付款成功後才變「已付款」；金額 0 元不需要付款 */
+const needPay = (pay, total) => pay === "信用卡" && total > 0;
 const { orderNo, today, maskName } = require("../utils/format");
 const { logAct, asMember } = require("../services/log");
 
@@ -147,15 +149,15 @@ router.post("/camp/:campId/booking", checkLogin,
       const no = orderNo("CB");
       const [r] = await conn.execute(
         `INSERT INTO camp_order (sandbox_id, order_no, user_id, camp_id, orderstatus_id, orderdate_start, orderdate_end, number_people, coupon, discount, total,
-          pay_method, contact_name, contact_phone, contact_email, note) VALUES (?, ?, ?, ?, 6, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [req.sandbox.id, no, req.member.id, camp.Cid, q.start, q.end, q.people, q.coupon, q.disc + q.off, q.total,
+          pay_method, contact_name, contact_phone, contact_email, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [req.sandbox.id, no, req.member.id, camp.Cid, needPay(req.body.pay, q.total) ? 1 : 6, q.start, q.end, q.people, q.coupon, q.disc + q.off, q.total,
           req.body.pay, req.body.name, req.body.phone, req.body.email, req.body.note || ""],
       );
       for (const t of q.tents) await conn.execute("INSERT INTO camp_orderdet (tent_id, camp_id, camporder_id, tent_qty, price) VALUES (?, ?, ?, ?, ?)", [t.tent_id, camp.Cid, r.insertId, t.qty, t.price]);
       for (const a of q.acts) await conn.execute("INSERT INTO add_act_orderdet (activity_order_id, activity_id, quantity, number_people, price) VALUES (?, ?, ?, ?, ?)", [r.insertId, a.activity_id, a.qty, a.qty, a.price]);
       if (q.couponId) await conn.execute("UPDATE coupon SET status=0 WHERE id=?", [q.couponId]);
       await conn.execute("UPDATE user SET acc_total=acc_total+? WHERE id=?", [q.total, req.member.id]);
-      return { no, total: q.total };
+      return { no, total: q.total, needPay: needPay(req.body.pay, q.total) };
     });
     await logAct(req, asMember(req), "booking.create", result.no, `${camp.camp_name}・${req.body.start}～${req.body.end}・NT$${result.total.toLocaleString("en-US")}` + (req.body.coupon ? `（${String(req.body.coupon).toUpperCase()}）` : ""));
     res.json(result);

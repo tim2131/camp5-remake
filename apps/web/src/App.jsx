@@ -1,5 +1,6 @@
 // 路由（沿用原本 Camp-fe/src/App.js 的網址：/camplist、/camp/:campId、/products、/p_orders/cart、/booking/:campId…）
 import { useEffect } from "react";
+import PayResult from "./pages/PayResult";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { UiProvider, useUi } from "./context/UiContext";
@@ -58,6 +59,7 @@ function Layout() {
             <Route path="/orders/booking_info" element={<BookingInfo />} />
             <Route path="/orders/prepay" element={<BookingPay />} />
             <Route path="/orders/success" element={<BookingSuccess />} />
+            <Route path="/pay/result" element={<PayResult />} />
             <Route path="/products" element={<ProductsList />} />
             <Route path="/products/:productId" element={<ProductDetail />} />
             <Route path="/p_orders/cart" element={<ShoppingCart />} />

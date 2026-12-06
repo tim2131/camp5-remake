@@ -440,6 +440,21 @@ select.inp{-webkit-appearance:none;-moz-appearance:none;appearance:none;border-r
 .citem .ops{display:flex;align-items:center;gap:12px}
 .cred{display:flex;justify-content:flex-end;align-items:center;gap:14px;font-size:15px;letter-spacing:.12em;padding-bottom:20px;border-bottom:1px solid var(--line);color:var(--ink2)}
 .paybox{max-width:620px;margin:0 auto}
+/* 綠界測試環境說明框（付款頁、付款結果頁） */
+.testpay{margin-top:18px;padding:18px 20px;background:#FBF7EE;border:1px solid #E7DCC4;border-left:4px solid var(--or);font-size:14px;line-height:1.7;color:var(--ink)}
+.testpay .tp-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0}
+.testpay .tp-h b{font-weight:500;letter-spacing:.06em}
+.testpay .tp-h span{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:11px;background:var(--or);color:#fff;font-size:12px;letter-spacing:.06em;line-height:1}
+.testpay .tp-d{margin:8px 0 0;color:var(--ink2);font-size:13.5px}
+.testpay .tp-card{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:12px 0 0;align-items:center}
+.testpay .tp-card dt{color:var(--ink3);font-size:13px}
+.testpay .tp-card dd{margin:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+.testpay .mono{font-variant-numeric:tabular-nums;letter-spacing:.08em;font-size:15px;color:var(--dg)}
+.testpay .tp-copy{height:28px;padding:0 12px;border:1px solid var(--dg);background:#fff;color:var(--dg);font:inherit;font-size:12.5px;letter-spacing:.08em;cursor:pointer;transition:background .2s,color .2s}
+.testpay .tp-copy:hover{background:var(--dg);color:#fff}
+.paysafe{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--ink3);margin-top:12px}
+.paynote{margin-top:6px;font-size:13px;color:var(--ink3);letter-spacing:.04em}
+.payres svg{color:var(--or);margin-bottom:12px}
 .pm{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px}
 .pm.three{grid-template-columns:repeat(3,1fr)}
 .pm button{border:1px solid var(--line);background:#fff;padding:16px 18px;text-align:left;display:flex;gap:12px;align-items:center;transition:border-color .3s,box-shadow .3s}

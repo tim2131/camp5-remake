@@ -101,6 +101,7 @@ const B = process.env.BASE || "http://localhost:3002";
     await m.waitForSelector(".okbox:has-text('CAMP500')");
     await m.click("text=下一步：填寫資料");
     await m.click("text=下一步：付款資訊");
+    await m.click(".pm button:has-text('ATM 轉帳')"); // 信用卡改走綠界測試付款頁，另見 e2e/ecpay.cjs
     await m.click("text=確認付款");
     await m.waitForURL(/orders\/success/);
     bookNo = (await m.textContent(".okpage .no")).match(/CB\w+/)[0];
@@ -126,6 +127,7 @@ const B = process.env.BASE || "http://localhost:3002";
     await m.waitForSelector(".citem");
     const cartPts = Number((await m.textContent("#cpts")).match(/使用集點：\s*(\d+)/)[1]);
     await m.click("button:has-text('結帳')");
+    await m.click(".pm button:has-text('ATM 轉帳')"); // 信用卡改走綠界測試付款頁，另見 e2e/ecpay.cjs
     await m.click("text=下一步：運送資訊");
     await m.click("text=確認下單");
     await m.waitForURL(/p_orders\/success/);

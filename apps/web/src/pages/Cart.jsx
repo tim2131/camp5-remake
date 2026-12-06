@@ -7,6 +7,7 @@ import { fmt, pic } from "../utils/format";
 import { useAuth } from "../context/AuthContext";
 import { useUi } from "../context/UiContext";
 import PayForm from "../components/PayForm";
+import { readPending, savePending, startEcpay } from "../utils/ecpay";
 import { Ck, Field, Img, Loading, PTitle, Qty, Sel, Split, Steps, Heart } from "../components/ui";
 import { Icon } from "../components/Icons";
 import { useFav } from "../components/Cards";
@@ -158,6 +159,12 @@ export function Shipment() {
   const [busy, setBusy] = useState(false);
   useEffect(() => { api.get("/member").then((r) => setMe(r.data)).catch(() => {}); }, []);
   useEffect(() => { if (same && me) setF((x) => ({ ...x, receiver: me.name, phone: me.phone, address: x.address || me.address })); }, [same, me]);
+  // 從綠界付款頁按「上一頁」回來時，瀏覽器可能直接顯示舊畫面：改到付款結果頁，避免重複下單
+  useEffect(() => {
+    const h = (e) => { const pd = readPending(); if (e.persisted && pd) nav(`/pay/result?kind=${pd.kind}&no=${pd.no}`, { replace: true }); };
+    window.addEventListener("pageshow", h);
+    return () => window.removeEventListener("pageshow", h);
+  }, [nav]);
   if (!member) return <Navigate to="/login" replace />;
   if (cart && !cart.items.length) return <Navigate to="/p_orders/cart" replace />;
   const set = (k) => (v) => { setF((x) => ({ ...x, [k]: v })); setErrs((e) => ({ ...e, [k]: "" })); };
@@ -171,14 +178,27 @@ export function Shipment() {
     if (f.inv === "手機條碼" && !/^\/[0-9A-Z.+-]{7}$/.test(f.carrier.trim().toUpperCase())) e.carrier = "手機條碼為 / 開頭共 8 碼";
     setErrs(e);
     if (Object.keys(e).length) return;
+    if (co.pay === "信用卡") {
+      ui.confirm({
+        title: "前往綠界測試付款頁", ok: "前往付款", cancel: "再想想",
+        text: "將前往綠界科技 ECPay 的測試付款頁，請輸入付款資訊上的測試卡號。此為測試環境，不會實際扣款；付款完成後會自動回到本站。",
+        onOk: () => { ui.close(); submit(); },
+      });
+    } else submit();
+  };
+  const submit = async () => {
     setBusy(true);
     try {
       const r = await api.post("/orders", { ship: co.ship, pay: co.pay, receiver: f.receiver.trim(), phone: f.phone.trim(), address: store ? `${f.brand} ${f.store}` : f.address.trim(), coupon: co.coupon || undefined });
-      sessionStorage.setItem("camp5-lastorder", JSON.stringify({ ...r.data, pay: co.pay, shipText: store ? `${f.brand} ${f.store.split("（")[0]}` : "宅配到府" }));
+      const last = { ...r.data, pay: co.pay, shipText: store ? `${f.brand} ${f.store.split("（")[0]}` : "宅配到府" };
+      sessionStorage.setItem("camp5-lastorder", JSON.stringify(last));
       setCo({ coupon: "" });
       refreshCart();
-      nav("/p_orders/success", { replace: true });
-    } catch (er) { ui.toast(errMsg(er)); } finally { setBusy(false); }
+      if (!r.data.needPay) { nav("/p_orders/success", { replace: true }); return; }
+      // 信用卡：訂單已成立（待付款），前往綠界測試付款頁
+      savePending({ kind: "order", no: r.data.no, last });
+      try { await startEcpay("order", r.data.no); } catch (e) { ui.toast(errMsg(e, "無法前往付款頁，可以到購買明細再付款一次")); nav(`/member/orders/${r.data.no}`, { replace: true }); }
+    } catch (er) { ui.toast(errMsg(er)); setBusy(false); }
   };
 
   return (
@@ -226,7 +246,7 @@ export function OrderSuccess() {
       <p className="no">訂單編號 {o.no}・預計 2–3 個工作天送達</p>
       <div className="receipt" data-rv="up">
         {o.items.map((it, i) => <div className="mini" key={i}><img src={pic(it.img)} alt="" /><div><b>{it.name}</b><small>{it.color}{it.size ? `・${it.size}` : ""} × {it.qty}</small></div><span>{it.redeem ? `${it.pts} 點${it.qty > 1 ? "＋" + fmt(it.price * (it.qty - 1)) : ""}` : fmt(it.price * it.qty)}</span></div>)}
-        <dl className="kv" style={{ marginTop: 16 }}><dt>付款方式</dt><dd>{o.pay}</dd><dt>取貨方式</dt><dd>{o.shipText}</dd><dt>使用點數</dt><dd>{o.pts} 點（剩餘 {points ?? "—"} 點）</dd><dt>付款金額</dt><dd style={{ color: "var(--or)" }}>{fmt(o.total)}</dd></dl>
+        <dl className="kv" style={{ marginTop: 16 }}><dt>付款方式</dt><dd>{o.pay}{o.payTxn && <div className="paynote">付款成功（綠界測試交易，未實際扣款）・交易編號 {o.payTxn.tradeNo}</div>}</dd><dt>取貨方式</dt><dd>{o.shipText}</dd><dt>使用點數</dt><dd>{o.pts} 點（剩餘 {points ?? "—"} 點）</dd><dt>付款金額</dt><dd style={{ color: "var(--or)" }}>{fmt(o.total)}</dd></dl>
       </div>
       <div style={{ display: "flex", gap: 14, justifyContent: "center", marginTop: 34, flexWrap: "wrap" }} data-rv="up"><button type="button" className="btn btn-p" onClick={() => nav(`/member/orders/${o.no}`)}><span>查看購買紀錄</span></button><button type="button" className="btn btn-o" onClick={() => nav("/products")}>繼續購物</button></div>
     </div>

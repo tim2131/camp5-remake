@@ -37,7 +37,7 @@ function createApp() {
         frameAncestors: ["'none'"],
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
-        formAction: ["'self'"],
+        formAction: ["'self'", "https://payment-stage.ecpay.com.tw", "https://*.ecpay.com.tw"], // 付款表單送到綠界（測試環境）
         upgradeInsecureRequests: config.cookieSecure ? [] : null,
       },
     },
@@ -101,6 +101,7 @@ function createApp() {
   api.use("/member", require("./routers/member"));
   api.use("/campboss", require("./routers/campboss"));
   api.use("/admin", require("./routers/admin"));
+  api.use(require("./routers/pay").router);
 
   // 營主上傳的照片（只有同一個沙盒看得到）
   api.get("/uploads/:id", async (req, res) => {
@@ -125,6 +126,8 @@ function createApp() {
       res.json({ ok: true, message: "已收到您的訊息，我們會在 2 個工作天內回覆" });
     });
 
+  // 綠界付款通知與付款後導回：綠界的伺服器／瀏覽器直接呼叫，不帶本站登入與 CSRF，改用檢查碼驗證
+  app.use("/api", require("./routers/pay").pub);
   app.use("/api", api);
   app.use("/api", notFound);
 
