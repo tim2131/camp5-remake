@@ -10,7 +10,7 @@ export function TestCardNote() {
   return (
     <div className="testpay" role="note">
       <p className="tp-h"><b>綠界 ECPay 測試付款</b><span>不會扣款</span></p>
-      <p className="tp-d">按「確認付款」後會前往綠界的測試頁面。請選<b>「信用卡」</b>，再填入下面這張測試卡（不是真的卡）：</p>
+      <p className="tp-d">付款時會前往綠界的測試頁面。請選<b>「信用卡」</b>，再填入下面這張測試卡（不是真的卡）：</p>
       <dl className="tp-card">
         <dt>卡號</dt><dd><span className="mono">{TEST_CARD.no}</span><button type="button" className="tp-copy" onClick={copy}>{copied ? "已複製" : "複製"}</button></dd>
         <dt>有效期限</dt><dd><span className="mono">{TEST_CARD.exp}</span><small>（{TEST_CARD.expNote}）</small></dd>
