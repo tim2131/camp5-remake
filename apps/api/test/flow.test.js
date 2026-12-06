@@ -123,6 +123,20 @@ test("營主：只看得到自己的訂單；入住 → 審核回收 → 會員�
   const afterPts = (await b.get("/api/member/points").expect(200)).body.points;
   assert.equal(afterPts, before + 20);
 
+  // 加購「參加贈 N 點」的活動：退房完成時自動發點（說明文字不是這個格式的不發）
+  const act = d.body.acts.find((a) => /參加贈\s*\d+\s*點/.test(a.pts || ""));
+  if (act) {
+    const n = +/參加贈\s*(\d+)\s*點/.exec(act.pts)[1];
+    const bk2 = await b.post(`/api/camp/${c.id}/booking`, { start: dateAdd(2), end: dateAdd(3), tents: { [d.body.tents[1].id]: 1 }, acts: { [act.id]: 2 }, name: "林小葉", phone: "0912-345-678", email: "member@example.com", pay: "ATM 轉帳" }).expect(200);
+    await connection.execute("UPDATE camp_order SET orderdate_start=?, orderdate_end=? WHERE order_no=?", [dateAdd(0), dateAdd(1), bk2.body.no]);
+    await b.post(`/api/campboss/orders/${bk2.body.no}/checkin`, { items: [] }).expect(200);
+    const co = await b.post(`/api/campboss/orders/${bk2.body.no}/checkout`).expect(200);
+    assert.match(co.body.message, new RegExp(`活動點數 ${n} 點`));
+    const p2 = (await b.get("/api/member/points").expect(200)).body;
+    assert.equal(p2.points, afterPts + n);
+    assert.ok(p2.log.some((l) => l.t === "參加活動・" + act.name && l.v === n));
+  } else assert.fail("測試營地沒有「參加贈 N 點」的活動");
+
   // 另一位訪客的營主看不到這筆訂單
   const other = browser();
   await other.start();

@@ -191,6 +191,40 @@ select.inp{-webkit-appearance:none;-moz-appearance:none;appearance:none;border-r
 .totop:hover{background:var(--dg);color:#fff}
 .totop svg{width:18px;height:18px}
 
+/* 第一次進站的歡迎卡片＋使用說明按鈕（只在首頁） */
+.welcome{position:fixed;right:28px;bottom:28px;z-index:90;width:392px;max-width:calc(100vw - 32px);max-height:calc(100vh - 120px);overflow:auto;background:var(--iv);border-top:4px solid var(--dg);box-shadow:0 18px 50px rgba(40,38,22,.28);padding:26px 26px 22px;animation:wcIn .55s var(--ease)}
+@keyframes wcIn{from{opacity:0;transform:translateY(24px)}}
+.welcome .x{position:absolute;right:10px;top:12px;width:34px;height:34px;display:grid;place-items:center;color:var(--ink3)}
+.welcome .x svg{width:18px}
+.welcome .wc-e{font-size:12.5px;color:var(--or);letter-spacing:.14em;margin:0 0 6px}
+.welcome h2{font-size:19px;font-weight:500;color:var(--dg);letter-spacing:.06em;line-height:1.45;margin:0 30px 16px 0}
+.wc-flow{list-style:none;margin:0 0 18px;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;counter-reset:none}
+.wc-flow li{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:12.5px;line-height:1.4;color:var(--ink2)}
+.wc-flow li span{width:44px;height:44px;border-radius:50%;background:var(--be);color:var(--dg);display:grid;place-items:center}
+.wc-flow li b{position:absolute;left:calc(50% + 12px);top:-2px;width:18px;height:18px;border-radius:50%;background:var(--dg);color:#fff;font-size:11px;font-weight:500;display:grid;place-items:center;line-height:1}
+.wc-flow li+li::before{content:"";position:absolute;right:calc(50% + 30px);top:21px;width:calc(100% - 52px);border-top:1px dashed var(--g2)}
+.wc-h{font-size:13.5px;color:var(--ink);letter-spacing:.06em;margin:0 0 8px;font-weight:500}
+.wc-next{display:grid;gap:8px}
+.wc-next button{display:grid;grid-template-columns:36px 1fr 16px;gap:12px;align-items:center;text-align:left;padding:11px 12px;border:1px solid var(--line);background:#fff;color:var(--dg);transition:border-color .25s,background .25s}
+.wc-next button:hover{border-color:var(--dg);background:#FBF9F3}
+.wc-next button>svg,.wc-next button>.ico svg{color:var(--ink3)}
+.wc-ic{width:36px;height:36px;border-radius:50%;background:var(--be);display:grid;place-items:center;color:var(--dg)}
+.wc-tx{min-width:0}
+.wc-tx b{display:block;font-weight:500;font-size:14px;letter-spacing:.05em;line-height:1.45}
+.wc-tx small{display:block;color:var(--ink3);font-size:12px;line-height:1.5}
+.wc-tip{margin:12px 0 0;font-size:12.5px;line-height:1.7;color:var(--ink2);background:var(--be);padding:8px 12px}
+.wc-note{display:flex;align-items:flex-start;gap:6px;margin:12px 0 0;font-size:12px;line-height:1.6;color:var(--ink3)}
+.wc-note svg{flex:none;margin-top:2px}
+.wc-close{display:block;width:100%;margin-top:14px}
+.helpbtn{position:fixed;right:28px;bottom:84px;z-index:40;width:46px;height:46px;border:1px solid var(--dg);background:var(--dg);color:#fff;font-size:20px;font-weight:500;line-height:1;display:grid;place-items:center;box-shadow:0 6px 18px rgba(40,38,22,.18);transition:background .3s,color .3s}
+.helpbtn:hover{background:var(--iv);color:var(--dg)}
+@media (max-width:767px){
+  .welcome{left:0;right:0;bottom:0;width:auto;max-width:none;max-height:86vh;padding:24px 20px calc(18px + env(safe-area-inset-bottom,0px));animation:wcUp .5s var(--ease)}
+  @keyframes wcUp{from{transform:translateY(100%)}}
+  .helpbtn{right:16px;bottom:140px;width:40px;height:40px;font-size:18px}
+}
+@media (prefers-reduced-motion:reduce){.welcome{animation:none}}
+
 /* ---------- 首頁 ---------- */
 .hero{position:relative;z-index:5;height:clamp(600px,62.5vw,1000px);clip-path:polygon(0 0,100% 0,100% calc(100% - 13.1vw),50% 100%,24% calc(100% - 11.9vw),0 100%);background:#4a4a3a;overflow:hidden}
 .cap .hero{background:transparent}
@@ -614,6 +648,28 @@ select.inp{-webkit-appearance:none;-moz-appearance:none;appearance:none;border-r
 .ptsbig .bar s{display:block;height:8px;background:rgba(255,255,255,.2);margin:10px 0 6px;text-decoration:none;position:relative}
 .ptsbig .bar s i{position:absolute;inset:0 auto 0 0;background:var(--g1);transition:width 1.4s var(--ease)}
 .ptsbig::after{content:"";position:absolute;right:-30px;top:-40px;width:200px;height:200px;background:url(/img/logo.png) center/contain no-repeat;opacity:.12}
+/* 我的點數：點數怎麼賺・怎麼用 */
+.ptsguide{display:grid;grid-template-columns:1fr 1.25fr;gap:0;padding:0;margin-top:22px}
+.ptsguide>div{padding:26px 28px;min-width:0}
+.ptsguide .pg-earn{border-right:1px solid var(--line)}
+.ptsguide h3{margin-bottom:14px}
+.ptsguide ul{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.ptsguide li{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center}
+.pg-ic{width:40px;height:40px;border-radius:50%;background:var(--be);color:var(--dg);display:grid;place-items:center}
+.pg-t b{display:block;font-weight:500;color:var(--dg);letter-spacing:.06em;font-size:14.5px}
+.pg-t small{color:var(--ink3);font-size:12.5px}
+.pg-v{color:var(--g3);font-size:15px;letter-spacing:.04em;white-space:nowrap}
+.pg-use p{font-size:13.5px;color:var(--ink2);line-height:1.75;margin:0 0 14px}
+.pg-prods{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+.pg-prod{display:flex;flex-direction:column;gap:4px;min-width:0;color:var(--ink);text-align:left;background:none;border:0;padding:0;font:inherit;cursor:pointer}
+.pg-prod .cut{aspect-ratio:1;background:var(--be);overflow:hidden}
+.pg-prod img{width:100%;height:100%;object-fit:cover;transition:transform .5s var(--ease)}
+.pg-prod:hover img{transform:scale(1.05)}
+.pg-prod b{font-weight:400;font-size:12.5px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pg-prod small{color:var(--or);font-size:12.5px}
+.pg-prods.sk i{display:block;aspect-ratio:1;background:var(--be);opacity:.6}
+@media (max-width:900px){.ptsguide{grid-template-columns:1fr}.ptsguide .pg-earn{border-right:0;border-bottom:1px solid var(--line)}}
+@media (max-width:480px){.ptsguide>div{padding:20px 18px}.pg-prods{grid-template-columns:repeat(2,1fr)}}
 .chart{display:flex;align-items:flex-end;gap:16px;height:170px;padding:10px 4px 0;border-bottom:1px solid var(--line)}
 .chart div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;color:var(--ink3);height:100%;justify-content:flex-end}
 .chart s{width:100%;max-width:38px;background:var(--g2);text-decoration:none;transform-origin:bottom;transition:transform 1s var(--ease)}

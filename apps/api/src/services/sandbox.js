@@ -116,6 +116,15 @@ async function ensureActCopy(conn, sbx, aid) {
   return r.insertId;
 }
 
+/** 示範資料的綠界測試交易（已付款）：付款時間＝下單後 3 分鐘，綠界交易編號格式 yyMMddHHmm＋6 碼 */
+async function seedPaidTxn(conn, sbx, kind, no, amount, created) {
+  const t = new Date(Date.parse(created.replace(" ", "T") + "Z") + 3 * 60e3).toISOString();
+  const paidAt = t.slice(0, 10) + " " + t.slice(11, 19);
+  const tradeNo = t.slice(2, 4) + t.slice(5, 7) + t.slice(8, 10) + t.slice(11, 13) + t.slice(14, 16) + String(crypto.randomInt(0, 1e6)).padStart(6, "0");
+  await conn.execute("INSERT INTO pay_txn (sandbox_id, kind, order_no, trade_no, amount, status, ecpay_trade_no, pay_type, rtn_code, rtn_msg, paid_at, created_time) VALUES (?, ?, ?, ?, ?, 'paid', ?, 'Credit_CreditCard', 1, '交易成功', ?, ?)",
+    [sbx, kind, no, ("C5" + (kind === "booking" ? "B" : "P") + crypto.randomBytes(8).toString("hex").toUpperCase()).slice(0, 20), amount, tradeNo, paidAt, created]);
+}
+
 async function insertCampOrder(conn, o) {
   const [r] = await conn.execute(
     `INSERT INTO camp_order (sandbox_id, order_no, user_id, camp_id, orderstatus_id, created_time, orderdate_start, orderdate_end, number_people, total,
@@ -220,6 +229,8 @@ async function createSandbox(ip) {
       { no: orderNo("CB"), camp: 7, name0: "都蘭・海角營地", status: 8, created: d(-110) + " 18:30:00", start: d(-97), end: d(-95), people: 4, tent: await baseTent(7, 0), qty: 1, total: 7800, recycle: "approved", items: "寶特瓶 × 8、海廢 1 袋", points: 25 },
     ];
     for (const b of mb) b.id = await insertCampOrder(conn, { ...me, ...b, sbx: id });
+    // 信用卡付款都經過綠界測試環境：示範會員的訂位也有對應的交易紀錄（會員明細顯示「綠界測試交易・交易編號」）
+    for (const b of mb) await seedPaidTxn(conn, id, "booking", b.no, b.total, b.created);
     // 都蘭那次住完寫了評價（點數紀錄的「撰寫評價獎勵」）
     await conn.execute("INSERT INTO camp_rate (camp_id, user_id, order_id, camp_comment, camp_stars, created_time) VALUES (7, ?, ?, ?, 5, ?)",
       [uid, mb[3].id, "海景營位很棒，營主會教大家分類回收，退房拿到 25 點！", d(-74) + " 21:00:00"]);
@@ -265,6 +276,7 @@ async function createSandbox(ip) {
          VALUES (?, ?, ?, ?, 0, ?, ?, ?, '信用卡', '林小葉', '0912-345-678', ?, ?)`,
         [pno, status, uid, d(n) + " 14:00:00", total, ptsUsed, ship, ship === "宅配" ? "台中市西屯區台灣大道三段 99 號" : "7-ELEVEN 台中港門市", d(n + 3)],
       );
+      if (total > 0) await seedPaidTxn(conn, id, "order", pno, total, d(n) + " 14:00:00");
       for (const [pid, color, size, qty, price, rp] of items) {
         await conn.execute("INSERT INTO product_orderdet (product_id, product_orderid, color, size, quantity, price, redeem_points) VALUES (?, ?, ?, ?, ?, ?, ?)",
           [pid, po.insertId, color, size, qty, price, rp]);

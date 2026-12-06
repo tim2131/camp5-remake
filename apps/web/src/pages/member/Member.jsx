@@ -231,10 +231,29 @@ export function Points() {
       <div className="ptsbig"><div><small style={{ letterSpacing: ".14em" }}>目前可用點數</small><br /><b data-count={d.points}>{d.points}</b> 點</div>
         <div className="bar"><span style={{ fontSize: 13 }}>累積獲得 {d.earned} 點・已使用 {d.used} 點</span><s><i style={{ width: `${Math.min(100, (d.points / Math.max(1, d.earned)) * 100)}%` }}></i></s><span style={{ fontSize: 12, opacity: 0.8 }}>{dash?.nextLevel ? `再消費 ${fmt(dash.nextLevel.need)} 升級「${dash.nextLevel.name}」・` : ""}點數有效期限：取得後 2 年</span></div>
         <button type="button" className="btn btn-o" style={{ color: "#fff", borderColor: "#fff" }} onClick={() => nav("/products?pts=1")}>去兌換</button></div>
-      <div className="panel" style={{ marginTop: 22 }}><h3>近 6 個月獲得點數</h3><div className="chart">{months.map(([k, m], i) => <div key={k} className={i === 5 ? "hi" : ""}><b>{vals[i] ? "+" + vals[i] : ""}</b><s style={{ height: Math.max(2, (vals[i] / max) * 120) }}></s>{m}</div>)}</div></div>
+      <PtsGuide />
+      <div className="panel"><h3>近 6 個月獲得點數</h3><div className="chart">{months.map(([k, m], i) => <div key={k} className={i === 5 ? "hi" : ""}><b>{vals[i] ? "+" + vals[i] : ""}</b><s style={{ height: Math.max(2, (vals[i] / max) * 120) }}></s>{m}</div>)}</div></div>
       <div className="panel"><h3>點數紀錄</h3><div style={{ overflowX: "auto" }}><table className="tbl"><thead><tr><th>日期</th><th>項目</th><th style={{ textAlign: "right" }}>點數</th></tr></thead><tbody>
         {d.log.map((p, i) => <tr key={i}><td style={{ color: "var(--ink2)", whiteSpace: "nowrap" }}>{p.d}</td><td className="wrap">{p.t}</td><td style={{ textAlign: "right", color: p.v > 0 ? "var(--g3)" : "var(--or)" }}>{p.v > 0 ? "+" : ""}{p.v}</td></tr>)}
       </tbody></table></div></div>
+    </div>
+  );
+}
+
+/** 點數怎麼賺・怎麼用（數字跟後端一致：營主核發 5～30 點、評價 2 點、註冊 15 點、活動「參加贈 N 點」退房時發；商品標示所需點數，在購物車兌換） */
+export const PTS_EARN = [["recycle", "退房交回收物", "營主審核後核發", "5～30 點"], ["pen", "撰寫評價", "營地、商品評價每則", "2 點"], ["user", "新會員註冊", "加入會員時贈送", "15 點"], ["cal", "參加指定活動", "活動標示「參加贈○點」，退房時發", "依活動"]];
+function PtsGuide() {
+  const [prods, setProds] = useState(null);
+  useEffect(() => { api.get("/productslist", { params: { pts: 1 } }).then((r) => setProds(r.data.data.slice(0, 4))).catch(() => setProds([])); }, []);
+  return (
+    <div className="panel ptsguide">
+      <div className="pg-earn"><h3>點數怎麼賺</h3>
+        <ul>{PTS_EARN.map(([ic, t, d, v]) => <li key={t}><span className="pg-ic"><Icon n={ic} w={20} /></span><span className="pg-t"><b>{t}</b><small>{d}</small></span><span className="pg-v">{/^\d/.test(v) ? "+" : ""}{v}</span></li>)}</ul></div>
+      <div className="pg-use"><h3>點數怎麼用</h3>
+        <p>商品頁標示「或 ○ 點兌換」的商品，加入購物車後按「使用」，就能用點數兌換其中 1 件。</p>
+        {prods === null ? <div className="pg-prods sk" aria-hidden="true"><i /><i /><i /><i /></div> : prods.length > 0 && <div className="pg-prods">{prods.map((x) => (
+          <Link key={x.id} to={`/products/${x.id}`} className="pg-prod"><span className="cut"><img src={pic(x.img)} alt="" loading="lazy" /></span><b>{x.name}</b><small>{x.pts} 點</small></Link>))}</div>}
+        <Link className="tlink" to="/products?pts=1">看全部可兌換商品</Link></div>
     </div>
   );
 }

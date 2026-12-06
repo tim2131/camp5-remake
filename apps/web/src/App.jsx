@@ -8,6 +8,7 @@ import { BookingProvider } from "./context/BookingContext";
 import { useMotion } from "./hooks/useMotion";
 import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
+import Onboard from "./components/Onboard";
 import Home from "./pages/Home";
 import CampList from "./pages/CampList";
 import CampDetail from "./pages/CampDetail";
@@ -109,6 +110,7 @@ function Layout() {
         )}
       </main>
       <Footer />
+      {(ready || info.demo) && <Onboard />}
     </div>
   );
 }

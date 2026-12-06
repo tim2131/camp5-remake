@@ -289,14 +289,33 @@ router.post("/orders/:no/checkin", body("items").optional().isArray({ max: 10 })
   res.json({ ok: true, message: items ? "已辦理入住，退房時可審核回收" : "已辦理入住（沒有登記回收物）" });
 });
 
+/** 訂位完成（退房）時發放加購活動的點數：活動標示「參加贈 N 點」才會自動發（其他說明文字只是說明） */
+const ACT_PTS = /參加贈\s*(\d{1,2})\s*點/;
+async function awardActPoints(conn, o) {
+  if (!o.user_id) return 0;
+  const [rows] = await conn.execute("SELECT a.name, a.pts_text FROM add_act_orderdet d JOIN add_act_intro a ON a.id=d.activity_id WHERE d.activity_order_id=? ORDER BY d.id", [o.id]);
+  let sum = 0;
+  for (const r of rows) {
+    const m = ACT_PTS.exec(r.pts_text || "");
+    if (!m || !+m[1]) continue;
+    await addPoints(conn, o.user_id, +m[1], "參加活動・" + r.name);
+    sum += +m[1];
+  }
+  return sum;
+}
+const actMsg = (n) => (n ? `，並發放活動點數 ${n} 點` : "");
+
 // 退房：沒有登記回收物的訂位，退房後直接完成
 router.post("/orders/:no/checkout", async (req, res) => {
-  const o = await myOrder(req);
-  if (o.orderstatus_id !== 7) throw new HttpError(422, "這筆訂單不是入住中", "BAD_STATE");
-  if (o.recycle_status === "pending") throw new HttpError(422, "請先審核旅客的回收物", "NEED_REVIEW");
-  await connection.execute("UPDATE camp_order SET orderstatus_id=8 WHERE id=?", [o.id]);
-  await logAct(req, asOwner(req), "recycle.checkin", o.order_no, `${maskName(o.guest_name)} 退房，訂位完成`);
-  res.json({ ok: true, message: "已辦理退房，訂位完成" });
+  const r = await transaction(async (conn) => {
+    const o = await myOrder(req, conn, true);
+    if (o.orderstatus_id !== 7) throw new HttpError(422, "這筆訂單不是入住中", "BAD_STATE");
+    if (o.recycle_status === "pending") throw new HttpError(422, "請先審核旅客的回收物", "NEED_REVIEW");
+    await conn.execute("UPDATE camp_order SET orderstatus_id=8 WHERE id=?", [o.id]);
+    return { o, act: await awardActPoints(conn, o) };
+  });
+  await logAct(req, asOwner(req), "recycle.checkin", r.o.order_no, `${maskName(r.o.guest_name)} 退房，訂位完成${actMsg(r.act)}`);
+  res.json({ ok: true, message: "已辦理退房，訂位完成" + actMsg(r.act) });
 });
 
 // 審核回收：核發點數給會員（同一個沙盒的會員點數會即時增加）
@@ -306,18 +325,21 @@ router.post("/orders/:no/approve", body("points").isInt({ min: 5, max: 30 }).wit
     if (o.recycle_status !== "pending") throw new HttpError(422, "這筆訂單沒有待審核的回收", "BAD_STATE");
     await conn.execute("UPDATE camp_order SET orderstatus_id=8, recycle_status='approved', recycle_points=? WHERE id=?", [req.body.points, o.id]);
     if (o.user_id) await addPoints(conn, o.user_id, req.body.points, "回收審核通過・" + o.camp_name);
-    return { guest: maskName(o.guest_name) };
+    return { guest: maskName(o.guest_name), act: await awardActPoints(conn, o) };
   });
-  await logAct(req, asOwner(req), "recycle.approve", req.params.no, `核發 ${req.body.points} 點給${result.guest}`);
-  res.json({ ok: true, message: `已核發 ${req.body.points} 點給旅客 ${result.guest}` });
+  await logAct(req, asOwner(req), "recycle.approve", req.params.no, `核發 ${req.body.points} 點給${result.guest}${actMsg(result.act)}`);
+  res.json({ ok: true, message: `已核發 ${req.body.points} 點給旅客 ${result.guest}${actMsg(result.act)}` });
 });
 
 router.post("/orders/:no/reject", body("reason").trim().isLength({ min: 1, max: 100 }).withMessage("請選擇退回原因"), validate, async (req, res) => {
-  const o = await myOrder(req);
-  if (o.recycle_status !== "pending") throw new HttpError(422, "這筆訂單沒有待審核的回收", "BAD_STATE");
-  await connection.execute("UPDATE camp_order SET orderstatus_id=8, recycle_status='rejected', recycle_note=? WHERE id=?", [req.body.reason, o.id]);
-  await logAct(req, asOwner(req), "recycle.reject", o.order_no, `退回原因：${req.body.reason}`);
-  res.json({ ok: true, message: "已退回，旅客會收到通知" });
+  const r = await transaction(async (conn) => {
+    const o = await myOrder(req, conn, true);
+    if (o.recycle_status !== "pending") throw new HttpError(422, "這筆訂單沒有待審核的回收", "BAD_STATE");
+    await conn.execute("UPDATE camp_order SET orderstatus_id=8, recycle_status='rejected', recycle_note=? WHERE id=?", [req.body.reason, o.id]);
+    return { o, act: await awardActPoints(conn, o) };
+  });
+  await logAct(req, asOwner(req), "recycle.reject", r.o.order_no, `退回原因：${req.body.reason}${actMsg(r.act)}`);
+  res.json({ ok: true, message: "已退回，旅客會收到通知" + actMsg(r.act) });
 });
 
 // ---------------- 加購活動（企劃書：營主可以把自己的營地連結環保活動）
