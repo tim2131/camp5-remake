@@ -15,17 +15,30 @@ export default function Navbar() {
   const badge = useRef();
   const prev = useRef(cartCount);
 
+  // 往下捲收起導覽列、往上捲再出現。觸控板與手機捲動常有 1～2px 的回彈，
+  // 所以忽略小抖動，並且要「連續」往下 24px 才收、往上 48px 才出現，避免導覽列一直閃。
+  const acc = useRef(0);
   useEffect(() => {
-    const on = () => {
-      const y = window.scrollY;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const y = Math.max(0, window.scrollY);
+      const dy = y - last.current;
+      if (Math.abs(dy) < 4 && y > 10) return;          // 小抖動：不更新基準點
+      acc.current = (dy > 0) === (acc.current > 0) ? acc.current + dy : dy;
+      last.current = y;
       setSh((s) => {
-        const n = { shadow: y > 10, hide: y > 300 && y > last.current && !document.body.style.overflow };
+        let hide = s.hide;
+        if (y <= 300 || document.body.style.overflow) hide = false;
+        else if (acc.current > 24) hide = true;
+        else if (acc.current < -48) hide = false;
+        const n = { shadow: y > 10, hide };
         return n.shadow === s.shadow && n.hide === s.hide ? s : n;
       });
-      last.current = y;
     };
+    const on = () => { if (!raf) raf = requestAnimationFrame(update); };
     window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
+    return () => { window.removeEventListener("scroll", on); if (raf) cancelAnimationFrame(raf); };
   }, []);
   // 加入購物車時數字跳一下
   useEffect(() => {
