@@ -78,7 +78,43 @@ router.get("/dashboard", async (req, res) => {
 });
 
 // ---------------- 訂位
+/** 期間篩選：近 3／6 個月、今年、去年（訂位看入住日，商品訂單看訂購日） */
+function rangeOf(r) {
+  const t = today(), y = Number(t.slice(0, 4));
+  if (r === "3m") return [dateAdd(-91), null];
+  if (r === "6m") return [dateAdd(-183), null];
+  if (r === "year") return [`${y}-01-01`, `${y}-12-31`];
+  if (r === "lastyear") return [`${y - 1}-01-01`, `${y - 1}-12-31`];
+  return [null, null];
+}
+const PER = 10;
+const pageOf = (q) => Math.max(1, Math.min(999, Number(q.page) || 1));
+/** 訂位狀態（跟 bookingState 一樣，用 SQL 算才能分頁）；分頁：0 即將入住、1 已完成、2 已取消 */
+const BOOK_TAB = `CASE WHEN o.orderstatus_id=3 THEN 2 WHEN o.orderstatus_id=8 THEN 1 WHEN o.orderstatus_id IN (1,7) THEN 0 WHEN o.orderdate_end < ? THEN 1 ELSE 0 END`;
+
+/** 會員的訂位：搜尋（訂單編號、營地名稱）＋狀態＋期間＋分頁；小蛙也用這個查 */
+async function findBookings(uid, q = {}) {
+  const where = ["o.user_id=?"], params = [uid];
+  const kw = String(q.q || "").trim().slice(0, 30);
+  if (kw) { where.push("(o.order_no LIKE ? OR c.camp_name LIKE ?)"); params.push(`%${kw}%`, `%${kw}%`); }
+  const [from, to] = rangeOf(q.range);
+  if (from) { where.push("o.orderdate_start >= ?"); params.push(from); }
+  if (to) { where.push("o.orderdate_start <= ?"); params.push(to); }
+  const w = where.join(" AND ");
+  const [cnt] = await connection.query(`SELECT ${BOOK_TAB} AS tab, COUNT(*) AS n FROM camp_order o JOIN camp c ON c.Cid=o.camp_id WHERE ${w} GROUP BY tab`, [today(), ...params]);
+  const counts = [0, 1, 2].map((k) => Number((cnt.find((r) => Number(r.tab) === k) || {}).n || 0));
+  const tab = [0, 1, 2].includes(Number(q.tab)) ? Number(q.tab) : null;
+  const total = tab === null ? counts.reduce((a, b) => a + b, 0) : counts[tab];
+  const pages = Math.max(1, Math.ceil(total / PER)), page = Math.min(pageOf(q), pages);
+  // 即將入住依入住日由近到遠，其他依入住日由新到舊
+  const order = tab === 0 ? "o.orderdate_start ASC" : "o.orderdate_start DESC";
+  const [rows] = await connection.query(`${BOOKING_SQL} WHERE ${w}${tab === null ? "" : ` AND ${BOOK_TAB}=?`} ORDER BY ${order}, o.id DESC LIMIT ? OFFSET ?`,
+    [...params, ...(tab === null ? [] : [today(), tab]), PER, (page - 1) * PER]);
+  return { total, page, pages, counts, data: rows.map(shapeBooking) };
+}
+
 router.get("/bookings", async (req, res) => {
+  if (req.query.paged) return res.json(await findBookings(req.member.id, req.query));
   const [rows] = await connection.execute(BOOKING_SQL + " WHERE o.user_id=? ORDER BY o.orderdate_start DESC", [req.member.id]);
   res.json(rows.map(shapeBooking));
 });
@@ -170,7 +206,33 @@ function shapeOrder(o, items) {
     address: o.receiver_address, items, canPay: o.orderstatus_id === 1 && o.pay_method === "信用卡" };
 }
 
+const ORDER_TABS = [null, 1, 6, 5, 8, 3]; // 全部、待付款、待出貨、已出貨、已完成、已取消
+/** 會員的商品訂單：搜尋（訂單編號、商品名稱）＋狀態＋期間＋分頁；小蛙也用這個查 */
+async function findOrders(uid, q = {}) {
+  const where = ["o.user_id=?"], params = [uid];
+  const kw = String(q.q || "").trim().slice(0, 30);
+  if (kw) {
+    where.push("(o.order_no LIKE ? OR EXISTS (SELECT 1 FROM product_orderdet d JOIN product p ON p.Pid=d.product_id WHERE d.product_orderid=o.id AND p.product_name LIKE ?))");
+    params.push(`%${kw}%`, `%${kw}%`);
+  }
+  const [from, to] = rangeOf(q.range);
+  if (from) { where.push("o.created_time >= ?"); params.push(from + " 00:00:00"); }
+  if (to) { where.push("o.created_time <= ?"); params.push(to + " 23:59:59"); }
+  const w = where.join(" AND ");
+  const [cnt] = await connection.query(`SELECT o.orderstatus_id AS s, COUNT(*) AS n FROM product_order o WHERE ${w} GROUP BY o.orderstatus_id`, params);
+  const counts = ORDER_TABS.map((s) => (s === null ? cnt.reduce((a, r) => a + Number(r.n), 0) : Number((cnt.find((r) => Number(r.s) === s) || {}).n || 0)));
+  const tab = Number(q.tab) > 0 && Number(q.tab) < ORDER_TABS.length ? Number(q.tab) : 0;
+  const total = counts[tab];
+  const pages = Math.max(1, Math.ceil(total / PER)), page = Math.min(pageOf(q), pages);
+  const [rows] = await connection.query(`SELECT o.* FROM product_order o WHERE ${w}${tab ? " AND o.orderstatus_id=?" : ""} ORDER BY o.created_time DESC, o.id DESC LIMIT ? OFFSET ?`,
+    [...params, ...(tab ? [ORDER_TABS[tab]] : []), PER, (page - 1) * PER]);
+  const data = [];
+  for (const o of rows) data.push(shapeOrder(o, await orderItems(o.id, uid)));
+  return { total, page, pages, counts, data };
+}
+
 router.get("/orders", async (req, res) => {
+  if (req.query.paged) return res.json(await findOrders(req.member.id, req.query));
   const [rows] = await connection.execute("SELECT * FROM product_order WHERE user_id=? ORDER BY created_time DESC", [req.member.id]);
   const out = [];
   for (const o of rows) out.push(shapeOrder(o, await orderItems(o.id, req.member.id)));
@@ -282,6 +344,8 @@ router.put("/password",
   });
 
 module.exports = router;
+module.exports.findBookings = findBookings;
+module.exports.findOrders = findOrders;
 module.exports.bookingState = bookingState;
 module.exports.recycleText = recycleText;
 module.exports.addPoints = addPoints;

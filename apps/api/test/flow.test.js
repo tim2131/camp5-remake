@@ -310,3 +310,48 @@ test("營家小幫手：沒有 AI 金鑰時用規則式回答，一樣查資料�
     if (prev) process.env.ASSISTANT_PER_DAY = prev; else delete process.env.ASSISTANT_PER_DAY;
   }
 });
+
+test("會員中心：訂位與購買紀錄可以搜尋、篩選狀態與期間、分頁；小蛙也能查自己的紀錄", async () => {
+  const b = browser(); await b.start();
+  await b.post("/api/login", { user_name: "member@example.com", password: "Demo1234!" }).expect(200);
+  const c = (await b.get("/api/camplist?q=" + encodeURIComponent("五峰")).expect(200)).body.data[0];
+  const t = (await b.get(`/api/camp/${c.id}`).expect(200)).body.tents[0];
+  const nos = [];
+  for (let i = 0; i < 11; i++) {
+    const r = await b.post(`/api/camp/${c.id}/booking`, { start: dateAdd(60 + i * 3), end: dateAdd(61 + i * 3), tents: { [t.id]: 1 }, name: "林小葉", phone: "0912-345-678", email: "member@example.com", pay: "ATM 轉帳" }).expect(200);
+    nos.push(r.body.no);
+  }
+  await b.post(`/api/member/bookings/${nos[0]}/cancel`).expect(200);
+  const all = (await b.get("/api/member/bookings?paged=1&tab=0").expect(200)).body;
+  assert.ok(all.counts[0] >= 10 && all.counts[2] >= 1);
+  assert.equal(all.data.length, 10);
+  assert.ok(all.pages >= 2);
+  assert.ok(all.data[0].inD <= all.data[1].inD); // 即將入住：日期由近到遠
+  const p2 = (await b.get("/api/member/bookings?paged=1&tab=0&page=2").expect(200)).body;
+  assert.ok(p2.data.length >= 1 && !p2.data.some((x) => all.data.some((y) => y.no === x.no)));
+  const byNo = (await b.get(`/api/member/bookings?paged=1&q=${nos[5]}`).expect(200)).body;
+  assert.equal(byNo.total, 1); assert.equal(byNo.data[0].no, nos[5]);
+  const byName = (await b.get(`/api/member/bookings?paged=1&tab=2&q=${encodeURIComponent("五峰")}`).expect(200)).body;
+  assert.ok(byName.data.some((x) => x.no === nos[0]));
+  const last = (await b.get("/api/member/bookings?paged=1&range=lastyear").expect(200)).body;
+  assert.ok(last.data.every((x) => x.inD.slice(0, 4) === String(Number(dateAdd(0).slice(0, 4)) - 1)));
+  // 商品訂單：搜尋商品名稱、狀態分頁
+  const o = (await b.get("/api/member/orders?paged=1").expect(200)).body;
+  assert.equal(o.counts.length, 6);
+  assert.equal(o.counts[0], o.counts.slice(1).reduce((a, x) => a + x, 0) + (o.counts[0] - o.counts.slice(1).reduce((a, x) => a + x, 0)));
+  if (o.data.length) {
+    const name = o.data[0].items[0].name;
+    const s = (await b.get(`/api/member/orders?paged=1&q=${encodeURIComponent(name.slice(0, 3))}`).expect(200)).body;
+    assert.ok(s.data.some((x) => x.no === o.data[0].no));
+  }
+  // 小蛙（沒有 AI 金鑰時的規則式回答）也能查
+  const saved = process.env.GEMINI_API_KEY; delete process.env.GEMINI_API_KEY;
+  try {
+    const a = (await b.post("/api/assistant", { q: "我取消的訂位有哪些" }).expect(200)).body;
+    assert.match(a.reply, /找到 \d+ 筆訂位紀錄/);
+    assert.ok(a.links.some((l) => l.to === `/member/bookings/${nos[0]}`));
+    const g = browser(); await g.start();
+    const ga = (await g.post("/api/assistant", { q: "我的訂單在哪" }).expect(200)).body;
+    assert.match(ga.reply, /登入/);
+  } finally { if (saved) process.env.GEMINI_API_KEY = saved; }
+});

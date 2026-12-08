@@ -88,7 +88,24 @@ async function searchProducts(ctx, a = {}) {
   return { matched: exact, products: list.slice(0, 5).map((p) => ({ id: p.id, name: p.name, category: p.cat, price: p.price, points_to_redeem: p.pts || 0, in_stock: p.stock > 0 })) };
 }
 
-const RUN = { search_camps: searchCamps, check_availability: checkAvailability, search_products: searchProducts };
+const BTABS = { 即將入住: 0, 已完成: 1, 已取消: 2 };
+const OTABS = { 待付款: 1, 待出貨: 2, 已出貨: 3, 已完成: 4, 已取消: 5 };
+/** 會員自己的訂位／商品訂單（要登入；跟會員中心用同一套搜尋） */
+async function findMyRecords(ctx, a = {}) {
+  if (!ctx.mid) return { error: "需要先登入會員才能查自己的紀錄" };
+  const { findBookings, findOrders } = require("../routers/member");
+  const range = ["3m", "6m", "year", "lastyear"].includes(a.range) ? a.range : "";
+  if (a.kind === "order") {
+    const r = await findOrders(ctx.mid, { q: a.keyword, tab: OTABS[a.status] || 0, range });
+    ctx.records.push(...r.data.slice(0, 5).map((o) => ({ to: `/member/orders/${o.no}`, label: `訂單 ${o.no}`, no: o.no })));
+    return { total: r.total, orders: r.data.slice(0, 5).map((o) => ({ no: o.no, date: o.d, items: o.items.map((i) => `${i.name}×${i.qty}`).join("、"), total: o.total, points_used: o.pts, status: o.st })) };
+  }
+  const r = await findBookings(ctx.mid, { q: a.keyword, tab: a.status in BTABS ? BTABS[a.status] : "", range });
+  ctx.records.push(...r.data.slice(0, 5).map((b) => ({ to: `/member/bookings/${b.no}`, label: `${b.campName} ${b.inD.slice(5).replace("-", "/")}`, no: b.no })));
+  return { total: r.total, bookings: r.data.slice(0, 5).map((b) => ({ no: b.no, camp: b.campName, check_in: b.inD, check_out: b.outD, tents: b.tents, total: b.total, status: b.st, recycle: b.recycle })) };
+}
+
+const RUN = { search_camps: searchCamps, check_availability: checkAvailability, search_products: searchProducts, find_my_records: findMyRecords };
 
 /* ---------------------------------------------------------------- 網站知識 */
 const SITE = `森活營家：環保露營訂位平台（作品集示範網站）。流程：預訂營位 → 退房時把回收物交給營主 → 營主審核後核發點數 → 在商城用點數兌換露營用品。
@@ -101,7 +118,7 @@ const SITE = `森活營家：環保露營訂位平台（作品集示範網站）
 - 每位訪客有自己的一份示範資料，24 小時後自動清除。
 網站頁面（回答時可以提到）：營地一覽 /camplist、商城 /products、活動 /acts、購物車 /p_orders/cart、會員中心 /member、我的點數 /member/points、我的訂位 /member/bookings、優惠券 /member/coupons、登入 /login、營主登入 /camplogin、聯絡我們 /contact、服務條款 /terms。`;
 
-function systemPrompt() {
+function systemPrompt(loggedIn = false) {
   const t = new Date(Date.now() + 8 * 3600e3);
   const dow = t.getUTCDay();
   const sat = dateAdd((6 - dow + 7) % 7 || (dow === 6 ? 0 : 7));
@@ -113,6 +130,7 @@ function systemPrompt() {
 3. 工具回傳 matched=false 代表沒有完全符合的，要老實說，再推薦其他選項。
 4. 只回答跟這個網站、露營、回收點數有關的問題；其他問題禮貌地帶回網站功能。不要詢問或記錄姓名、電話、Email 等個人資料。
 5. 價格寫成 NT$1,200。提到網站頁面時寫頁面名稱（例如「營地一覽」「我的點數」），不要寫網址。
+6. ${loggedIn ? "使用者已登入：問到自己的訂位、訂單、消費紀錄時用 find_my_records 查，回答訂單編號、日期、狀態；找到很多筆時說共幾筆、列最近 3 筆。" : "使用者還沒登入：問到自己的訂位或訂單時，請他先登入（登入頁已填好示範帳號），登入後就能幫忙找。"}
 網站資訊：
 ${SITE}`;
 }
@@ -159,6 +177,18 @@ const TOOLS = [{
   ],
 }];
 
+const MY_TOOL = {
+  name: "find_my_records", description: "查詢目前登入會員自己的訂位紀錄或商品訂單（例如：上個月訂的營地、還沒付款的訂單、買過的露營爐）",
+  parameters: {
+    type: "object", properties: {
+      kind: { type: "string", enum: ["booking", "order"], description: "booking＝營地訂位、order＝商城訂單" },
+      keyword: { type: "string", description: "營地或商品名稱、訂單編號（可以只寫一部分）" },
+      status: { type: "string", enum: ["即將入住", "已完成", "已取消", "待付款", "待出貨", "已出貨"], description: "訂位：即將入住／已完成／已取消；訂單：待付款／待出貨／已出貨／已完成／已取消" },
+      range: { type: "string", enum: ["3m", "6m", "year", "lastyear"], description: "期間：近 3 個月、近 6 個月、今年、去年（訂位看入住日，訂單看訂購日）" },
+    }, required: ["kind"],
+  },
+};
+
 /* ---------------------------------------------------------------- Gemini */
 const MODELS = () => (process.env.GEMINI_MODEL || "gemini-flash-lite-latest,gemini-flash-latest,gemini-2.5-flash-lite").split(",").map((s) => s.trim()).filter(Boolean);
 
@@ -177,7 +207,8 @@ async function askGemini(ctx, q, history) {
   const contents = [];
   for (const h of history) contents.push({ role: h.role === "user" ? "user" : "model", parts: [{ text: h.text }] });
   contents.push({ role: "user", parts: [{ text: q }] });
-  const base = { systemInstruction: { parts: [{ text: systemPrompt() }] }, tools: TOOLS, generationConfig: { temperature: 0.4, maxOutputTokens: 700 } };
+  const tools = ctx.mid ? [{ functionDeclarations: [...TOOLS[0].functionDeclarations, MY_TOOL] }] : TOOLS
+  const base = { systemInstruction: { parts: [{ text: systemPrompt(!!ctx.mid) }] }, tools, generationConfig: { temperature: 0.4, maxOutputTokens: 700 } };
   let lastErr;
   for (const model of MODELS()) {
     try {
@@ -266,6 +297,20 @@ async function ruleAnswer(ctx, q) {
     });
     return { text: `${r.start} 入住、住 ${r.nights} 晚，還有空位的營地：\n${lines.join("\n")}`, links };
   }
+  if (/我(的|訂|買|取消|去過|住過|付)|訂過|買過|上次|上個月|去年|今年|紀錄|訂單|還沒付|未付款|待付款|消費/.test(q) && !/怎麼|如何|取消要/.test(q)) {
+    if (!ctx.mid) return { text: "登入會員後，我就能幫你找訂位和購買紀錄喔！登入頁已經填好示範帳號，直接按「登入」就可以。", links: [{ to: "/login", label: "會員登入" }] };
+    const kind = /商品|買|購|訂單|出貨|商城/.test(q) && !/營地|露營|訂位|入住/.test(q) ? "order" : "booking";
+    const status = /還沒付|未付款|待付款/.test(q) ? (kind === "order" ? "待付款" : "即將入住") : /取消/.test(q) ? "已取消" : /出貨/.test(q) ? (/已出貨/.test(q) ? "已出貨" : "待出貨") : /完成|去過|住過/.test(q) ? "已完成" : /即將|下次|快到/.test(q) ? "即將入住" : undefined;
+    const range = /去年/.test(q) ? "lastyear" : /今年/.test(q) ? "year" : /上個月|最近|近期/.test(q) ? "3m" : undefined;
+    const kw = campName ? campName.split("・").pop() : (await loadProducts(ctx)).map((p) => p.name).find((n) => q.includes(n));
+    const r = await findMyRecords(ctx, { kind, keyword: kw, status, range });
+    const list = r.bookings || r.orders || [];
+    if (!list.length) return { text: `沒有找到符合的${kind === "order" ? "購買" : "訂位"}紀錄，可以到會員中心用搜尋和篩選再找找看。`, links: [{ to: kind === "order" ? "/member/orders" : "/member/bookings", label: kind === "order" ? "購買紀錄" : "訂位紀錄" }] };
+    const lines = kind === "order"
+      ? list.slice(0, 3).map((o) => `・${o.date} ${o.items}（${o.status}）`)
+      : list.slice(0, 3).map((b) => `・${b.check_in.slice(5).replace("-", "/")} ${b.camp}（${b.status}）`);
+    return { text: `找到 ${r.total} 筆${kind === "order" ? "購買" : "訂位"}紀錄${r.total > 3 ? "，最近 3 筆" : ""}：\n${lines.join("\n")}`, links: [] };
+  }
   for (const [re, ans, nav] of FAQ) if (re.test(q) && ans && !/推薦|哪裡|營地/.test(q)) return { text: ans, links: nav.map(([to, label]) => ({ to, label })) };
   if (/商品|用品|商城|買|兌換|換什麼|點數/.test(q) && !county && !env) {
     const cat = pick(q, PCATS);
@@ -290,6 +335,10 @@ function linksFrom(ctx, text, extra = []) {
   const out = [...extra];
   const seen = new Set(out.map((l) => l.to));
   const add = (to, label) => { if (!seen.has(to) && out.length < 4) { seen.add(to); out.push({ to, label }); } };
+  // 自己的訂位／訂單：回答裡有提到編號的優先，沒有就放最前面 3 筆
+  const recs = [...new Map((ctx.records || []).map((r) => [r.to, r])).values()];
+  const hit = recs.filter((r) => text.includes(r.no));
+  for (const r of (hit.length ? hit : recs.slice(0, 3))) add(r.to, r.label);
   const camps = [...new Map(ctx.camps.map((c) => [c.id, c])).values()];
   const prods = [...new Map(ctx.products.map((p) => [p.id, p])).values()];
   // 回答裡有提到的營地／商品才放連結
@@ -307,12 +356,12 @@ const tidy = (s) => s.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#+\s*/gm, "")
   .replace(/[（(]?\s*(\/(?:[a-z_]+)(?:\/[a-z_:0-9]+)*)\s*[）)]?/g, (m, p) => (LABEL[p] ? `「${LABEL[p]}」` : "")).trim();
 
 async function answer({ sbx, mid, q, history = [] }) {
-  const ctx = { sbx, mid, camps: [], products: [] };
+  const ctx = { sbx, mid, camps: [], products: [], records: [] };
   if (process.env.GEMINI_API_KEY) {
     try {
       const { text, model } = await askGemini(ctx, q, history);
       return { reply: tidy(text), links: linksFrom(ctx, text), ai: true, model };
-    } catch (e) { ctx.camps.length = 0; ctx.products.length = 0; /* 改用規則式回答 */ }
+    } catch (e) { ctx.camps.length = 0; ctx.products.length = 0; ctx.records.length = 0; /* 改用規則式回答 */ }
   }
   const r = await ruleAnswer(ctx, q);
   return { reply: r.text, links: linksFrom(ctx, r.text, r.links), ai: false };

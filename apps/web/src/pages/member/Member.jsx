@@ -1,6 +1,6 @@
 // 會員中心（原本 member-center 前端）：總覽、訂位紀錄、購買紀錄、我的最愛、點數、優惠券、評價、會員資料
-import { useCallback, useEffect, useState } from "react";
-import { Link, Navigate, Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, Navigate, Outlet, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import api, { errMsg } from "../../utils/api";
 import { fmt, pic, slash } from "../../utils/format";
 import { useAuth } from "../../context/AuthContext";
@@ -8,6 +8,7 @@ import { useUi } from "../../context/UiContext";
 import { CampCard, ProdCard, useAddCart } from "../../components/Cards";
 import { Field, Img, Loading, Sel, Stars, StB, Switch, Tabs } from "../../components/ui";
 import { Icon } from "../../components/Icons";
+import PageNav from "../../components/PageNav";
 import { ReviewBox, useLogout } from "../../components/Overlays";
 import { TEST_CARD, savePending, startEcpay } from "../../utils/ecpay";
 
@@ -42,11 +43,17 @@ export function MemberLayout() {
   );
 }
 
-const Back = ({ to }) => <Link to={to} style={{ color: "var(--ink3)", marginRight: 10 }} aria-label="返回"><Icon n="left" w={20} style={{ verticalAlign: "-3px" }} /></Link>;
+/** 返回：從列表點進來的就回到上一頁（保留搜尋、篩選、頁碼），直接開網址的回到列表 */
+const Back = ({ to }) => {
+  const nav = useNavigate();
+  const go = (e) => { if ((window.history.state?.idx || 0) > 0) { e.preventDefault(); nav(-1); } };
+  return <Link to={to} onClick={go} style={{ color: "var(--ink3)", marginRight: 10 }} aria-label="返回"><Icon n="left" w={20} style={{ verticalAlign: "-3px" }} /></Link>;
+};
 
 export function MemberHome() {
   const [d] = useData("/member/dashboard");
-  const [orders] = useData("/member/orders");
+  const [ordersP] = useData("/member/orders?paged=1");
+  const orders = ordersP ? ordersP.data : ordersP;
   if (!d) return <Loading />;
   const b = d.upcoming;
   const month = new Date().toISOString().slice(0, 7).replace("-", "/");
@@ -103,17 +110,62 @@ function BookRows({ list, reload }) {
   ));
 }
 
+/* 訂位紀錄、購買紀錄共用：搜尋、期間、狀態分頁（附筆數）、分頁；條件記在網址上，看完明細按返回還在同一頁 */
+const RANGES = [["", "全部期間"], ["3m", "近 3 個月"], ["6m", "近 6 個月"], ["year", "今年"], ["lastyear", "去年"]];
+function useRecordQuery(defTab = "") {
+  const [sp, setSp] = useSearchParams();
+  const v = { q: sp.get("q") || "", range: sp.get("range") || "", tab: sp.get("tab") ?? String(defTab), page: Number(sp.get("page")) || 1 };
+  const set = (patch) => {
+    const n = new URLSearchParams(sp);
+    for (const [k, x] of Object.entries(patch)) (x === "" || x === null || x === undefined ? n.delete(k) : n.set(k, String(x)));
+    if (!("page" in patch)) n.delete("page");
+    setSp(n, { replace: !("page" in patch) });
+  };
+  return [v, set];
+}
+function RecordBar({ v, set, tabs, counts, ph, rangeLabel }) {
+  const [q, setQ] = useState(v.q);
+  const t = useRef(0);
+  useEffect(() => { setQ(v.q); }, [v.q]);
+  const type = (x) => { setQ(x); clearTimeout(t.current); t.current = setTimeout(() => set({ q: x.trim() }), 350); };
+  return (
+    <div className="recbar">
+      <div className="rec-f">
+        <label className="rec-q"><Icon n="search" w={16} /><span className="sr">搜尋</span>
+          <input type="search" value={q} onChange={(e) => type(e.target.value)} placeholder={ph} maxLength={30} enterKeyHint="search" /></label>
+        <label className="rec-r"><span className="sr">{rangeLabel}</span>
+          <select className="sel" value={v.range} onChange={(e) => set({ range: e.target.value })} aria-label={rangeLabel}>{RANGES.map(([k, l]) => <option key={k} value={k}>{k ? `${rangeLabel}：${l}` : l}</option>)}</select></label>
+      </div>
+      <div className="tabs2 rec-tabs" role="tablist">{tabs.map((name, i) => (
+        <button type="button" role="tab" key={name} aria-selected={String(i) === v.tab} className={String(i) === v.tab ? "on" : ""} onClick={() => set({ tab: i })}>
+          {name}<span className="rec-n">{counts ? counts[i] : ""}</span></button>
+      ))}</div>
+    </div>
+  );
+}
+function RecordFoot({ d, v, set }) {
+  if (!d || d.pages <= 1) return d && d.total ? <p className="rec-sum">共 {d.total} 筆</p> : null;
+  return <div className="rec-foot"><p className="rec-sum">共 {d.total} 筆・第 {d.page} / {d.pages} 頁</p>
+    <PageNav page={d.page} pages={d.pages} onChange={(p) => { set({ page: p }); window.scrollTo({ top: 0, behavior: "smooth" }); }} /></div>;
+}
+const NoMatch = ({ set }) => (
+  <div className="empty" style={{ padding: "40px 0" }}><p>找不到符合條件的紀錄</p>
+    <button type="button" className="btn btn-o btn-sm" style={{ marginTop: 14 }} onClick={() => set({ q: "", range: "" })}>清除搜尋與期間</button></div>
+);
+
 export function Bookings() {
-  const [list, reload] = useData("/member/bookings");
   const { state } = useLocation();
-  const groups = [(b) => /待付款|已付款|入住中/.test(b.st), (b) => b.st === "已完成", (b) => b.st === "已取消"];
+  const [v, set] = useRecordQuery(state?.tab ?? 0);
+  const url = `/member/bookings?paged=1&tab=${encodeURIComponent(v.tab)}&q=${encodeURIComponent(v.q)}&range=${v.range}&page=${v.page}`;
+  const [d, reload] = useData(url);
   const names = ["即將入住", "已完成", "已取消"];
+  const t = Number(v.tab) || 0;
   return (
     <div data-rv="up"><div className="mh2"><h2>訂位紀錄</h2></div>
-      {!list ? <Loading /> : <Tabs tabs={names} init={state?.tab || 0} key={state?.tab ?? 0}>{(t) => {
-        const L = list.filter(groups[t]);
-        return L.length ? <BookRows list={L} reload={reload} /> : <div className="empty" style={{ padding: "40px 0" }}><p>沒有{names[t]}的訂位</p>{t === 0 && <Link className="btn btn-p btn-sm" style={{ marginTop: 14 }} to="/camplist"><span>找營地</span></Link>}</div>;
-      }}</Tabs>}
+      <RecordBar v={v} set={set} tabs={names} counts={d && d.counts} ph="搜尋營地名稱或訂單編號" rangeLabel="入住日" />
+      {!d ? <Loading /> : d.data.length ? <><BookRows list={d.data} reload={reload} /><RecordFoot d={d} v={v} set={set} /></>
+        : v.q || v.range ? <NoMatch set={set} />
+          : <div className="empty" style={{ padding: "40px 0" }}><p>沒有{names[t]}的訂位</p>{t === 0 && <Link className="btn btn-p btn-sm" style={{ marginTop: 14 }} to="/camplist"><span>找營地</span></Link>}</div>}
     </div>
   );
 }
@@ -161,14 +213,20 @@ export function BookingDetail() {
 }
 
 export function Orders() {
-  const [list] = useData("/member/orders");
+  const [v, set] = useRecordQuery(0);
+  const url = `/member/orders?paged=1&tab=${encodeURIComponent(v.tab)}&q=${encodeURIComponent(v.q)}&range=${v.range}&page=${v.page}`;
+  const [d] = useData(url);
+  const names = ["全部", "待付款", "待出貨", "已出貨", "已完成", "已取消"];
+  const none = d && !d.counts[0] && !v.q && !v.range;
   return (
     <div data-rv="up"><div className="mh2"><h2>購買紀錄</h2></div>
-      {!list ? <Loading /> : !list.length
-        ? <div className="panel empty" style={{ padding: "50px 20px" }}><h3>還沒有購買紀錄</h3><p>去商城逛逛，也可以用點數兌換商品</p><Link className="btn btn-p btn-sm" style={{ marginTop: 16 }} to="/products"><span>去逛商品</span></Link></div>
-        : <div className="panel"><div style={{ overflowX: "auto" }}><table className="tbl rsp"><thead><tr><th>訂單編號</th><th>日期</th><th>商品</th><th>金額</th><th>狀態</th><th></th></tr></thead><tbody>
-          {list.map((o) => <tr key={o.no}><td>{o.no}</td><td className="hm">{o.d}</td><td>{o.items[0]?.name}{o.items.length > 1 ? ` 等 ${o.items.length} 件` : ""}</td><td>{o.total ? fmt(o.total) : ""}{o.pts ? `${o.total ? "＋" : ""}${o.pts} 點` : ""}</td><td><StB s={o.st} /></td><td><Link className="btn btn-l btn-xs" to={`/member/orders/${o.no}`}>明細</Link></td></tr>)}
-        </tbody></table></div></div>}
+      {none ? <div className="panel empty" style={{ padding: "50px 20px" }}><h3>還沒有購買紀錄</h3><p>去商城逛逛，也可以用點數兌換商品</p><Link className="btn btn-p btn-sm" style={{ marginTop: 16 }} to="/products"><span>去逛商品</span></Link></div> : <>
+        <RecordBar v={v} set={set} tabs={names} counts={d && d.counts} ph="搜尋商品名稱或訂單編號" rangeLabel="訂購日" />
+        {!d ? <Loading /> : !d.data.length ? (v.q || v.range ? <NoMatch set={set} /> : <div className="empty" style={{ padding: "40px 0" }}><p>沒有{names[Number(v.tab) || 0]}的訂單</p></div>)
+          : <><div className="panel"><div style={{ overflowX: "auto" }}><table className="tbl rsp"><thead><tr><th>訂單編號</th><th>日期</th><th>商品</th><th>金額</th><th>狀態</th><th></th></tr></thead><tbody>
+            {d.data.map((o) => <tr key={o.no}><td>{o.no}</td><td className="hm">{o.d}</td><td>{o.items[0]?.name}{o.items.length > 1 ? ` 等 ${o.items.length} 件` : ""}</td><td>{o.total ? fmt(o.total) : ""}{o.pts ? `${o.total ? "＋" : ""}${o.pts} 點` : ""}</td><td><StB s={o.st} /></td><td><Link className="btn btn-l btn-xs" to={`/member/orders/${o.no}`}>明細</Link></td></tr>)}
+          </tbody></table></div></div><RecordFoot d={d} v={v} set={set} /></>}
+      </>}
     </div>
   );
 }

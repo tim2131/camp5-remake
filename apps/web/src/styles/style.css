@@ -1447,3 +1447,22 @@ select.inp{padding-right:24px;text-overflow:ellipsis}
   .as-fab svg{width:36px;height:36px}
 }
 @media (prefers-reduced-motion:reduce){.assist,.as-fab svg,.as-typing i{-webkit-animation:none;animation:none}}
+/* 會員中心：訂位紀錄、購買紀錄的搜尋與篩選 */
+.recbar{margin-bottom:6px}
+.rec-f{display:-webkit-box;display:-ms-flexbox;display:flex;gap:10px;-ms-flex-wrap:wrap;flex-wrap:wrap;margin-bottom:14px}
+.rec-q{-webkit-box-flex:1;-ms-flex:1 1 240px;flex:1 1 240px;min-width:0;display:-webkit-box;display:-ms-flexbox;display:flex;-webkit-box-align:center;-ms-flex-align:center;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid var(--line);background:#fff;color:var(--ink3)}
+.rec-q:focus-within{border-color:var(--dg);outline:1px solid var(--dg)}
+.rec-q input{-webkit-box-flex:1;-ms-flex:1;flex:1;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:15px;color:var(--ink);-webkit-appearance:none;-moz-appearance:none;appearance:none}
+.rec-q input::-webkit-search-cancel-button{cursor:pointer}
+.rec-r .sel{height:40px;font-size:14px;padding:0 32px 0 12px;max-width:100%}
+.rec-tabs{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;gap:22px}
+.rec-tabs::-webkit-scrollbar{display:none}
+.rec-tabs button{-ms-flex-negative:0;flex-shrink:0;white-space:nowrap;letter-spacing:.08em}
+.rec-n{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:10px;background:var(--be);color:var(--ink2);font-size:12px;line-height:18px;letter-spacing:0;text-align:center}
+.rec-tabs button.on .rec-n{background:var(--dg);color:#fff}
+.rec-n:empty{display:none}
+.rec-foot{display:-webkit-box;display:-ms-flexbox;display:flex;-webkit-box-align:center;-ms-flex-align:center;align-items:center;-webkit-box-pack:justify;-ms-flex-pack:justify;justify-content:space-between;gap:12px;-ms-flex-wrap:wrap;flex-wrap:wrap;margin-top:18px}
+.rec-foot .pager{margin:0}
+.rec-sum{margin:14px 0 0;font-size:13px;color:var(--ink3)}
+.rec-foot .rec-sum{margin:0}
+@media (max-width:640px){.rec-r{-webkit-box-flex:1;-ms-flex:1 1 100%;flex:1 1 100%}.rec-r .sel{width:100%}.rec-foot{-webkit-box-pack:center;-ms-flex-pack:center;justify-content:center}}
