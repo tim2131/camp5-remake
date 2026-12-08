@@ -148,6 +148,13 @@ function RecordFoot({ d, v, set }) {
   return <div className="rec-foot"><p className="rec-sum">共 {d.total} 筆・第 {d.page} / {d.pages} 頁</p>
     <PageNav page={d.page} pages={d.pages} onChange={(p) => { set({ page: p }); window.scrollTo({ top: 0, behavior: "smooth" }); }} /></div>;
 }
+/** 前端分頁：整份清單已經拿到，只切出這一頁（頁碼列樣式跟訂位紀錄一樣） */
+function usePage(rows, per = 10, deps = []) {
+  const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); }, deps); // eslint-disable-line react-hooks/exhaustive-deps
+  const pages = Math.max(1, Math.ceil(rows.length / per)), p = Math.min(page, pages);
+  return [rows.slice((p - 1) * per, p * per), { total: rows.length, page: p, pages }, (o) => setPage(o.page)];
+}
 const NoMatch = ({ set }) => (
   <div className="empty" style={{ padding: "40px 0" }}><p>找不到符合條件的紀錄</p>
     <button type="button" className="btn btn-o btn-sm" style={{ marginTop: 14 }} onClick={() => set({ q: "", range: "" })}>清除搜尋與期間</button></div>
@@ -264,13 +271,15 @@ export function Fav() {
   const [d] = useData("/member/favs");
   return (
     <div data-rv="up"><div className="mh2"><h2>我的最愛</h2></div>
-      {!d ? <Loading /> : <Tabs tabs={[`營區（${d.camps.length}）`, `商品（${d.products.length}）`]}>{(t) => {
-        const L = t === 0 ? d.camps : d.products;
-        if (!L.length) return <div className="empty" style={{ padding: "40px 0" }}><p>還沒有收藏的{t === 0 ? "營地" : "商品"}，點卡片上的愛心就能加入</p></div>;
-        return <div className="grid g3" style={{ gap: "30px 22px" }}>{t === 0 ? L.map((c, i) => <CampCard key={c.id} c={c} i={i} />) : L.map((p, i) => <ProdCard key={p.id} p={p} i={i} />)}</div>;
-      }}</Tabs>}
+      {!d ? <Loading /> : <Tabs tabs={[`營區（${d.camps.length}）`, `商品（${d.products.length}）`]}>{(t) => <FavList t={t} L={t === 0 ? d.camps : d.products} />}</Tabs>}
     </div>
   );
+}
+
+function FavList({ t, L }) {
+  const [cur, pd, setP] = usePage(L, 9);
+  if (!L.length) return <div className="empty" style={{ padding: "40px 0" }}><p>還沒有收藏的{t === 0 ? "營地" : "商品"}，點卡片上的愛心就能加入</p></div>;
+  return <><div className="grid g3" style={{ gap: "30px 22px" }}>{t === 0 ? cur.map((c, i) => <CampCard key={c.id} c={c} i={i} />) : cur.map((p, i) => <ProdCard key={p.id} p={p} i={i} />)}</div><RecordFoot d={pd} set={setP} /></>;
 }
 
 export function Points() {
@@ -291,9 +300,30 @@ export function Points() {
         <button type="button" className="btn btn-o" style={{ color: "#fff", borderColor: "#fff" }} onClick={() => nav("/products?pts=1")}>去兌換</button></div>
       <PtsGuide />
       <div className="panel"><h3>近 6 個月獲得點數</h3><div className="chart">{months.map(([k, m], i) => <div key={k} className={i === 5 ? "hi" : ""}><b>{vals[i] ? "+" + vals[i] : ""}</b><s style={{ height: Math.max(2, (vals[i] / max) * 120) }}></s>{m}</div>)}</div></div>
-      <div className="panel"><h3>點數紀錄</h3><div style={{ overflowX: "auto" }}><table className="tbl"><thead><tr><th>日期</th><th>項目</th><th style={{ textAlign: "right" }}>點數</th></tr></thead><tbody>
-        {d.log.map((p, i) => <tr key={i}><td style={{ color: "var(--ink2)", whiteSpace: "nowrap" }}>{p.d}</td><td className="wrap">{p.t}</td><td style={{ textAlign: "right", color: p.v > 0 ? "var(--g3)" : "var(--or)" }}>{p.v > 0 ? "+" : ""}{p.v}</td></tr>)}
-      </tbody></table></div></div>
+      <PointLog log={d.log} />
+    </div>
+  );
+}
+
+/** 點數紀錄：全部／獲得／使用＋期間＋分頁 */
+const PT_TABS = ["全部", "獲得", "使用"];
+function PointLog({ log }) {
+  const [tab, setTab] = useState(0);
+  const [range, setRange] = useState("");
+  const y = String(new Date().getFullYear());
+  const since = (days) => { const t = new Date(Date.now() - days * 864e5); return `${t.getFullYear()}/${String(t.getMonth() + 1).padStart(2, "0")}/${String(t.getDate()).padStart(2, "0")}`; };
+  const inR = (dd) => (range === "3m" ? dd >= since(91) : range === "6m" ? dd >= since(183) : range === "year" ? dd.startsWith(y) : range === "lastyear" ? dd.startsWith(String(+y - 1)) : true);
+  const base = log.filter((l) => inR(l.d));
+  const ok = (l, i) => (i === 1 ? l.v > 0 : i === 2 ? l.v < 0 : true);
+  const L = base.filter((l) => ok(l, tab));
+  const [cur, pd, setP] = usePage(L, 10, [tab, range]);
+  return (
+    <div className="panel"><div className="mh2" style={{ marginBottom: 12 }}><h3 style={{ margin: 0 }}>點數紀錄</h3>
+      <label className="rec-r"><span className="sr">期間</span><select className="sel" value={range} onChange={(e) => setRange(e.target.value)} aria-label="期間">{RANGES.map(([k, l]) => <option key={k} value={k}>{k ? `期間：${l}` : l}</option>)}</select></label></div>
+      <div className="tabs2 rec-tabs" role="tablist">{PT_TABS.map((n, i) => <button type="button" role="tab" key={n} aria-selected={tab === i} className={tab === i ? "on" : ""} onClick={() => setTab(i)}>{n}<span className="rec-n">{base.filter((l) => ok(l, i)).length}</span></button>)}</div>
+      {L.length ? <><div style={{ overflowX: "auto" }}><table className="tbl"><thead><tr><th>日期</th><th>項目</th><th style={{ textAlign: "right" }}>點數</th></tr></thead><tbody>
+        {cur.map((p, i) => <tr key={p.d + i}><td style={{ color: "var(--ink2)", whiteSpace: "nowrap" }}>{p.d}</td><td className="wrap">{p.t}</td><td style={{ textAlign: "right", color: p.v > 0 ? "var(--g3)" : "var(--or)" }}>{p.v > 0 ? "+" : ""}{p.v}</td></tr>)}
+      </tbody></table></div><RecordFoot d={pd} set={setP} /></> : <div className="empty" style={{ padding: "30px 0" }}><p>這段期間沒有{tab === 1 ? "獲得" : tab === 2 ? "使用" : ""}點數的紀錄</p></div>}
     </div>
   );
 }
@@ -329,15 +359,28 @@ export function Coupons() {
   return (
     <div data-rv="up">
       <div className="mh2"><h2>優惠券</h2><form className="promo" style={{ margin: 0 }} onSubmit={claim}><input className="inp" placeholder="輸入代碼，例如 GREENCAMP" style={{ width: 210 }} value={code} maxLength={30} onChange={(e) => setCode(e.target.value.toUpperCase())} aria-label="優惠代碼" /><button className="btn btn-p btn-sm" type="submit"><span>領取</span></button></form></div>
-      {!list ? <Loading /> : !list.length ? <div className="empty"><p>目前沒有優惠券</p></div> : <div style={{ display: "grid", gap: 16 }}>{list.map((c) => (
+      {!list ? <Loading /> : <CouponList list={list} nav={nav} />}
+    </div>
+  );
+}
+const CP_TABS = ["可使用", "已使用", "已過期"];
+const cpOk = (c, i) => (i === 0 ? !c.used && !c.expired : i === 1 ? c.used : !c.used && c.expired);
+function CouponList({ list, nav }) {
+  const [tab, setTab] = useState(0);
+  const L = list.filter((c) => cpOk(c, tab));
+  const [cur, pd, setP] = usePage(L, 10, [tab]);
+  return (
+    <>
+      <div className="tabs2 rec-tabs" role="tablist">{CP_TABS.map((n, i) => <button type="button" role="tab" key={n} aria-selected={tab === i} className={tab === i ? "on" : ""} onClick={() => setTab(i)}>{n}<span className="rec-n">{list.filter((c) => cpOk(c, i)).length}</span></button>)}</div>
+      {!L.length ? <div className="empty" style={{ padding: "40px 0" }}><p>{tab === 0 ? "目前沒有可使用的優惠券，可以在上方輸入代碼領取" : `沒有${CP_TABS[tab]}的優惠券`}</p></div> : <><div style={{ display: "grid", gap: 16 }}>{cur.map((c) => (
         <div className={"coupon" + (c.used || c.expired ? " used" : "")} key={c.code}>
           <div className="cv"><small>NT$</small><b>{c.off}</b><small>{c.min ? "滿 " + c.min : "無門檻"}</small></div>
           <div className="cb" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
             <div><h4>{c.name}</h4><p>代碼 {c.code}・適用：{c.use}</p><p>使用期限至 {c.exp}</p></div>
             {c.used ? <span className="st-b done">已使用</span> : c.expired ? <span className="st-b off">已過期</span> : <button type="button" className="btn btn-o btn-sm" onClick={() => nav(c.use === "訂營" ? "/camplist" : "/products")}>去使用</button>}
           </div>
-        </div>))}</div>}
-    </div>
+        </div>))}</div><RecordFoot d={pd} set={setP} /></>}
+    </>
   );
 }
 
@@ -348,14 +391,18 @@ export function Reviews() {
   const write = (x) => ui.modal(<ReviewBox name={x.name} url={x.kind === "camp" ? `/member/bookings/${x.no}/review` : `/member/orders/${x.no}/review`} extra={x.kind === "product" ? { pid: x.pid } : {}} onDone={reload} />, "wide");
   return (
     <div data-rv="up"><div className="mh2"><h2>我的評價</h2></div>
-      <Tabs tabs={[`待評價（${d.pending.length}）`, `已評價（${d.done.length}）`]}>{(t) => t === 0
-        ? (d.pending.length ? d.pending.map((x) => <div className="lrow" key={x.kind + x.no + (x.pid || "")}><div className="li cut"><Img n={x.img} alt="" /></div><div><h4>{x.name}</h4><p>{slash(x.d)} {x.kind === "camp" ? "退房" : "購買"}</p></div><button type="button" className="btn btn-p btn-sm" onClick={() => write(x)}><span>寫評價</span></button></div>)
-          : <div className="empty" style={{ padding: "40px 0" }}><p>都評價完了，謝謝你！</p></div>)
-        : (d.done.length ? d.done.map((x, i) => <div className="lrow" key={i}><div className="li cut"><Img n={x.img} alt="" /></div><div><h4>{x.name}</h4><Stars n={x.s} noNum /><p style={{ marginTop: 4 }}>{x.t}</p></div><small style={{ color: "var(--ink3)" }}>{x.d}</small></div>)
-          : <div className="empty" style={{ padding: "40px 0" }}><p>還沒有寫過評價</p></div>)}
-      </Tabs>
+      <Tabs tabs={[`待評價（${d.pending.length}）`, `已評價（${d.done.length}）`]}>{(t) => <RevList t={t} d={d} write={write} />}</Tabs>
     </div>
   );
+}
+function RevList({ t, d, write }) {
+  const [cur, pd, setP] = usePage(t === 0 ? d.pending : d.done, 10);
+  return <>{t === 0
+        ? (d.pending.length ? cur.map((x) => <div className="lrow" key={x.kind + x.no + (x.pid || "")}><div className="li cut"><Img n={x.img} alt="" /></div><div><h4>{x.name}</h4><p>{slash(x.d)} {x.kind === "camp" ? "退房" : "購買"}</p></div><button type="button" className="btn btn-p btn-sm" onClick={() => write(x)}><span>寫評價</span></button></div>)
+          : <div className="empty" style={{ padding: "40px 0" }}><p>都評價完了，謝謝你！</p></div>)
+        : (d.done.length ? cur.map((x, i) => <div className="lrow" key={i}><div className="li cut"><Img n={x.img} alt="" /></div><div><h4>{x.name}</h4><Stars n={x.s} noNum /><p style={{ marginTop: 4 }}>{x.t}</p></div><small style={{ color: "var(--ink3)" }}>{x.d}</small></div>)
+          : <div className="empty" style={{ padding: "40px 0" }}><p>還沒有寫過評價</p></div>)}
+    <RecordFoot d={pd} set={setP} /></>;
 }
 
 export function Profile() {

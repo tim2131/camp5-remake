@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import api from "../utils/api";
 import { fmt } from "../utils/format";
 import { useAuth } from "../context/AuthContext";
-import { Img, Loading, PTitle, Split } from "../components/ui";
+import { Img, Loading, PTitle, Pager, Split } from "../components/ui";
 import NotFound from "./NotFound";
 
 const KIND = (a) => (/手做|手作/.test(a.name) ? 2 : 1);
@@ -22,14 +22,18 @@ function ActCard({ a, i, more = true }) {
   );
 }
 
+const PER = 12; // 一頁 12 個活動（4 欄 × 3 列）
 export default function Acts() {
   const nav = useNavigate();
   const [acts, setActs] = useState(null);
   const [f, setF] = useState(0);
+  const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); }, [f]);
   useEffect(() => { api.get("/acts").then((r) => setActs(r.data)).catch(() => setActs([])); }, []);
   if (!acts) return <div className="wrap"><PTitle t="活動總覽" sub="參加活動、回收集點，讓每一次露營都更有意義" /><Loading /></div>;
   const eco = acts.find((a) => a.eco);
   const rest = acts.filter((a) => !a.eco && (f === 0 || KIND(a) === f));
+  const pages = Math.max(1, Math.ceil(rest.length / PER));
   return (
     <div className="wrap">
       <PTitle t="活動總覽" sub="參加活動、回收集點，讓每一次露營都更有意義" />
@@ -38,7 +42,7 @@ export default function Acts() {
         <button type="button" className="btn btn-p" onClick={() => nav(`/acts/${eco.id}`)}><span>參加去</span></button></div></div>}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", margin: "80px 0 30px", flexWrap: "wrap", gap: 16 }}><Split className="sec-t">季節限定・加購活動</Split>
         <div className="sz">{["全部", "自然體驗", "手作"].map((t, i) => <button type="button" key={t} className={f === i ? "on" : ""} onClick={() => setF(i)} aria-pressed={f === i}>{t}</button>)}</div></div>
-      <div className="grid g4" style={{ gap: "34px 26px" }}>{rest.map((a, i) => <ActCard key={a.id} a={a} i={i} />)}</div>
+      <Pager page={Math.min(page, pages)} pages={pages} onChange={(n) => { setPage(n); window.scrollTo({ top: 0, behavior: "smooth" }); }}><div className="grid g4" style={{ gap: "34px 26px" }}>{rest.slice((Math.min(page, pages) - 1) * PER, Math.min(page, pages) * PER).map((a, i) => <ActCard key={a.id} a={a} i={i} />)}</div></Pager>
     </div>
   );
 }

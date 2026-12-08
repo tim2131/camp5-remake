@@ -5,8 +5,9 @@ import api, { errMsg } from "../../utils/api";
 import { fmt, pic, slash, today } from "../../utils/format";
 import { useAuth } from "../../context/AuthContext";
 import { useUi } from "../../context/UiContext";
-import { Area, Field, Loading, Qty, Radio, Sel, StB, Switch, Tabs } from "../../components/ui";
+import { Area, Field, Loading, Qty, Radio, Sel, StB, Switch } from "../../components/ui";
 import { Icon } from "../../components/Icons";
+import PageNav from "../../components/PageNav";
 import { useLogout } from "../../components/Overlays";
 
 const ONAV = [["/campboss", "營運總覽", "grid"], ["/campboss/camps", "營地列表", "tent"], ["/campboss/camps/new", "營地上架", "plus"], ["/campboss/calendar", "房況日曆", "cal"], ["/campboss/orders", "訂單管理", "list"], ["/campboss/profile", "營主資料", "user"]];
@@ -43,8 +44,8 @@ export function OwnerLayout() {
 
 function OrderTable({ list, compact }) {
   return (
-    <div style={{ overflowX: "auto" }}><table className="tbl rsp"><thead><tr><th>訂單編號</th><th>旅客</th>{!compact && <th>帳型</th>}<th>入住期間</th>{!compact && <th>金額</th>}<th>狀態</th><th>回收</th><th></th></tr></thead><tbody>
-      {list.map((o) => <tr key={o.no}><td>{o.no}</td><td>{o.guest}</td>{!compact && <td className="hm">{o.tents}</td>}<td className="hm">{slash(o.inD).slice(5)} – {slash(o.outD).slice(5)}</td>{!compact && <td className="hm">{fmt(o.total)}</td>}<td><StB s={o.st} /></td><td><StB s={o.recycle} /></td>
+    <div style={{ overflowX: "auto" }}><table className="tbl rsp otbl"><thead><tr><th>訂單編號</th><th>旅客</th>{!compact && <th>帳型</th>}<th>入住期間</th>{!compact && <th>金額</th>}<th>狀態</th><th>回收</th><th></th></tr></thead><tbody>
+      {list.map((o) => <tr key={o.no}><td>{o.no}</td><td>{o.guest}</td>{!compact && <td className="hm wrap">{o.tents}</td>}<td className="hm">{slash(o.inD).slice(5)} – {slash(o.outD).slice(5)}</td>{!compact && <td className="hm">{fmt(o.total)}</td>}<td><StB s={o.st} /></td><td><StB s={o.recycle} /></td>
         <td>{(() => { const act = o.recycleStatus === "pending" ? "審核回收" : o.st === "今日入住" ? "辦理入住" : /入住中|今日退房/.test(o.st) ? "辦理退房" : ""; return <Link className={"btn btn-xs " + (act ? "btn-p" : "btn-l")} to={`/campboss/orders/${o.no}`}><span>{act || "明細"}</span></Link>; })()}</td></tr>)}
     </tbody></table></div>
   );
@@ -365,20 +366,57 @@ export function OwnerCalendar() {
   );
 }
 
+/** 營主訂單的入住日篩選（營主比較常看「這個月、下個月」） */
+function inRange(d, r) {
+  if (!r) return true;
+  const t = today(), y = Number(t.slice(0, 4)), m = Number(t.slice(5, 7));
+  const ym = (yy, mm) => { const x = new Date(yy, mm - 1, 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}`; };
+  if (r === "month") return d.startsWith(ym(y, m));
+  if (r === "next") return d.startsWith(ym(y, m + 1));
+  if (r === "last") return d.startsWith(ym(y, m - 1));
+  if (r === "year") return d.startsWith(String(y));
+  return true;
+}
+const OPER = 15;
 export function OwnerOrders() {
   const [list] = useData("/campboss/orders");
   const { state } = useLocation();
+  const [tab, setTab] = useState(state?.tab || 0);
   const [q, setQ] = useState("");
+  const [camp, setCamp] = useState("");
+  const [range, setRange] = useState("");
+  const [page, setPage] = useState(1);
+  useEffect(() => { setPage(1); }, [tab, q, camp, range]);
   // 待處理：今天要辦理入住、入住中（退房時審核回收或辦理退房）
-  const tabs = ["全部", "待處理", "即將入住", "已完成"];
-  const fil = [() => true, (o) => o.recycleStatus === "pending" || /今日入住|入住中|今日退房/.test(o.st), (o) => o.st === "已付款", (o) => o.st === "已完成" || o.st === "已取消"];
+  const tabs = ["全部", "待處理", "即將入住", "已完成", "已取消"];
+  const fil = [() => true, (o) => o.recycleStatus === "pending" || /今日入住|入住中|今日退房/.test(o.st), (o) => o.st === "已付款", (o) => o.st === "已完成", (o) => o.st === "已取消"];
+  const camps = [...new Set((list || []).map((o) => o.campName))];
+  const k = q.trim().toLowerCase();
+  const base = (list || []).filter((o) => (!camp || o.campName === camp) && inRange(o.inD, range) && (!k || (o.no + o.guest).toLowerCase().includes(k)));
+  const L = base.filter(fil[tab]);
+  const pages = Math.max(1, Math.ceil(L.length / OPER)), pg = Math.min(page, pages);
   return (
     <div data-rv="up">
-      <div className="mh2"><h2>訂單管理</h2><div className="promo" style={{ margin: 0 }}><input className="inp" placeholder="搜尋訂單編號、旅客" style={{ width: 200 }} value={q} maxLength={20} onChange={(e) => setQ(e.target.value)} aria-label="搜尋訂單" /></div></div>
-      {!list ? <Loading /> : <Tabs tabs={tabs} init={state?.tab || 0}>{(t) => {
-        const L = list.filter(fil[t]).filter((o) => !q.trim() || (o.no + o.guest).toLowerCase().includes(q.trim().toLowerCase()));
-        return L.length ? <div className="panel" style={{ padding: "10px 20px" }}><OrderTable list={L} /></div> : <div className="empty" style={{ padding: "40px 0" }}><p>沒有符合的訂單</p></div>;
-      }}</Tabs>}
+      <div className="mh2"><h2>訂單管理</h2></div>
+      {!list ? <Loading /> : <>
+        <div className="recbar">
+          <div className="rec-f">
+            <label className="rec-q"><Icon n="search" w={16} /><span className="sr">搜尋</span>
+              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋訂單編號、旅客" maxLength={20} enterKeyHint="search" /></label>
+            {camps.length > 1 && <label className="rec-r"><span className="sr">營地</span>
+              <select className="sel" value={camp} onChange={(e) => setCamp(e.target.value)} aria-label="營地"><option value="">所有營地</option>{camps.map((c) => <option key={c}>{c}</option>)}</select></label>}
+            <label className="rec-r"><span className="sr">入住日</span>
+              <select className="sel" value={range} onChange={(e) => setRange(e.target.value)} aria-label="入住日">{[["", "全部入住日"], ["month", "入住日：這個月"], ["next", "入住日：下個月"], ["last", "入住日：上個月"], ["year", "入住日：今年"]].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+          </div>
+          <div className="tabs2 rec-tabs" role="tablist">{tabs.map((name, i) => (
+            <button type="button" role="tab" key={name} aria-selected={tab === i} className={tab === i ? "on" : ""} onClick={() => setTab(i)}>{name}<span className="rec-n">{base.filter(fil[i]).length}</span></button>
+          ))}</div>
+        </div>
+        {L.length ? <>
+          <div className="panel" style={{ padding: "10px 20px" }}><OrderTable list={L.slice((pg - 1) * OPER, pg * OPER)} /></div>
+          <div className="rec-foot"><p className="rec-sum">共 {L.length} 筆{pages > 1 ? `・第 ${pg} / ${pages} 頁` : ""}</p>{pages > 1 && <PageNav page={pg} pages={pages} onChange={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: "smooth" }); }} />}</div>
+        </> : <div className="empty" style={{ padding: "40px 0" }}><p>沒有符合的訂單</p>{(k || camp || range) && <button type="button" className="btn btn-o btn-sm" style={{ marginTop: 14 }} onClick={() => { setQ(""); setCamp(""); setRange(""); }}>清除篩選</button>}</div>}
+      </>}
     </div>
   );
 }

@@ -224,6 +224,14 @@ test("管理者：商品訂單出貨 → 會員看到已出貨；補發點數會
   await b.post("/api/adminlogin", { email: "admin@example.com", password: "Demo1234!" }).expect(200);
   await b.patch(`/api/admin/orders/${order.body.no}`, { status: 8 }).expect(422);
   await b.patch(`/api/admin/orders/${order.body.no}`, { status: 5 }).expect(200);
+  // 後台訂單：分頁格式、各狀態筆數、商品名稱搜尋、期間篩選
+  const ao = (await b.get("/api/admin/orders?st=shipped&range=3m").expect(200)).body;
+  assert.ok(ao.counts[""] >= 1 && ao.counts.shipped >= 1 && "unpaid" in ao.counts && "cancel" in ao.counts);
+  assert.ok(ao.data.some((o) => o.no === order.body.no) && ao.pages >= 1);
+  const last = (await b.get("/api/admin/orders?range=lastyear&q=" + encodeURIComponent(order.body.no)).expect(200)).body;
+  assert.equal(last.data.length, 0);
+  const ab = (await b.get("/api/admin/bookings?range=year").expect(200)).body;
+  assert.ok(ab.counts && typeof ab.counts.upcoming === "number" && ab.counts[""] === ab.total);
   const mo = (await b.get(`/api/member/orders/${order.body.no}`).expect(200)).body;
   assert.equal(mo.st, "已出貨");
   const members = (await b.get("/api/admin/members?scope=sandbox&q=" + encodeURIComponent("林小葉")).expect(200)).body;

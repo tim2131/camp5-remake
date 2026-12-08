@@ -39,6 +39,27 @@ function Search({ value, onChange, ph }) {
   useEffect(() => { setT(value || ""); }, [value]);
   return <form className="grow" style={{ display: "flex", gap: 8 }} onSubmit={(e) => { e.preventDefault(); onChange(t.trim()); }}><input className="ainp" placeholder={ph} value={t} maxLength={30} onChange={(e) => setT(e.target.value)} aria-label={ph} /><button className="abtn o" type="submit"><Icon n="search" />搜尋</button></form>;
 }
+/** 分頁頁籤（可帶筆數） */
+function Tabs({ items, value, onChange, counts }) {
+  return <div className="atabs" role="tablist">{items.map(([k, t]) => <button type="button" role="tab" key={k} aria-selected={value === k} className={value === k ? "on" : ""} onClick={() => onChange(k)}>{t}{counts && counts[k] != null && <em>{counts[k]}</em>}</button>)}</div>;
+}
+/** 期間篩選 */
+const RANGES = [["", "全部期間"], ["3m", "近 3 個月"], ["6m", "近 6 個月"], ["year", "今年"], ["lastyear", "去年"]];
+function Range({ value, onChange, label }) {
+  return <select className="ainp" style={{ width: 150 }} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>{RANGES.map(([k, t]) => <option key={k} value={k}>{k ? `${label}・${t}` : `${label}・全部`}</option>)}</select>;
+}
+/** 篩選結果有幾筆＋一鍵清除 */
+function Found({ n, total, onClear }) {
+  if (n === total) return null;
+  return <p className="afound">符合 {n} 筆（共 {total} 筆）<button type="button" className="alink" onClick={onClear}>清除篩選</button></p>;
+}
+/** 前端分頁（整份清單已經在畫面上，只切出這一頁）：回傳這頁的資料與 Pager 要的 d */
+const PER = 20;
+function paged(rows, page) {
+  const total = rows.length, pages = Math.max(1, Math.ceil(total / PER)), p = Math.min(pages, Math.max(1, Number(page) || 1));
+  return [rows.slice((p - 1) * PER, p * PER), { total, page: p, pages }];
+}
+const countBy = (list, tabs, test) => Object.fromEntries(tabs.map(([k]) => [k, list.filter((x) => test(x, k)).length]));
 function Fld({ label, err, children }) { return <label className={"afld" + (err ? " bad" : "")}><span>{label}</span>{children}{err && <small className="err">{err}</small>}</label>; }
 
 // ============================================================ 營運總覽
@@ -126,6 +147,7 @@ export function AdminCamps({ onChange }) {
   const tabs = [["all", "全部"], ["review", "待審核"], ["on", "上架中"], ["off", "下架／停權"]];
   const rows = useMemo(() => (list || []).filter((c) => (q.tab === "review" ? c.valid === 2 : q.tab === "on" ? c.valid === 1 : q.tab === "off" ? [0, 3, 4].includes(c.valid) : true)
     && (!q.q || (c.name + c.owner + c.county).includes(q.q))), [list, q.tab, q.q]);
+  const [cur, pd] = paged(rows, q.page);
   const patch = async (c, body, msg) => { try { await api.patch(`/admin/camps/${c.id}`, body); ui.toast(msg); reload(); onChange?.(); } catch (e) { ui.toast(errMsg(e)); } };
   const setTag = (c, tag) => patch(c, { tag: Number(tag) }, `「${c.name}」標籤已更新，首頁熱門營地會跟著調整`);
   const suspend = (c) => ui.confirm({ title: `停權「${c.name}」？`, text: "停權後前台不會顯示這個營地，營主也不能自己重新上架。已成立的訂位不受影響。", ok: "停權", onOk: async () => { ui.close(); await patch(c, { valid: 4 }, "已停權"); } });
@@ -140,7 +162,7 @@ export function AdminCamps({ onChange }) {
         {!list ? <Loading h={200} /> : !rows.length ? <Empty /> : (
           <div className="atw"><table className="atable cards">
             <thead><tr><th>營地</th><th>營主</th><th className="nw">狀態</th><th className="nw">主打標籤</th><th className="num">評分</th><th className="num">訂位</th><th className="num">最低價</th><th></th></tr></thead>
-            <tbody>{rows.map((c) => (
+            <tbody>{cur.map((c) => (
               <tr key={c.id}>
                 <td className="main"><div className="cellx"><img className="thumb" src={pic(c.img)} alt="" /><div><b>{c.name}</b><small>{c.county}・{c.tents} 種帳型{c.valid === 3 && c.note ? `・退回：${c.note}` : ""}</small></div></div></td>
                 <td data-label="營主" className="nw">{c.owner}</td>
@@ -158,6 +180,7 @@ export function AdminCamps({ onChange }) {
                 </td>
               </tr>))}</tbody>
           </table></div>)}
+        {!!rows.length && <Pager d={pd} onPage={(n) => setQ({ page: String(n) })} />}
       </div>
     </>
   );
@@ -167,20 +190,29 @@ export function AdminCamps({ onChange }) {
 export function AdminProducts() {
   const ui = useUi();
   const nav = useNavigate();
-  const [q, setQ] = useQueryState({ st: "all", q: "" });
   const [list, reload] = useAdmin("/admin/products");
-  const rows = (list || []).filter((p) => (q.st === "on" ? p.valid : q.st === "off" ? !p.valid : q.st === "low" ? p.stock < 10 : true) && (!q.q || (p.name + p.cat).includes(q.q)));
+  const [q, setQ] = useQueryState({ st: "all", q: "", cat: "" });
+  const PT = [["all", "全部"], ["on", "上架中"], ["off", "已下架"], ["low", "庫存不足"]];
+  const stOk = (p, st) => (st === "on" ? p.valid : st === "off" ? !p.valid : st === "low" ? p.stock < 10 : true);
+  const base = (list || []).filter((p) => (!q.cat || p.cat === q.cat) && (!q.q || (p.name + p.cat).toLowerCase().includes(q.q.toLowerCase())));
+  const rows = base.filter((p) => stOk(p, q.st));
+  const [cur, pd] = paged(rows, q.page);
+  const cats = [...new Set((list || []).map((p) => p.cat))];
   const patch = async (p, body, msg) => { try { await api.patch(`/admin/products/${p.id}`, body); ui.toast(msg); reload(); } catch (e) { ui.toast(errMsg(e)); } };
   return (
     <>
       <Head title="商品管理" sub="平台販售的環保商品：價格、兌換點數、庫存、上下架與主打"><button type="button" className="abtn" onClick={() => nav("/admin/products/new")}><Icon n="plus" />新增商品</button></Head>
       <div className="acard2">
-        <div className="atabs" role="tablist">{[["all", "全部"], ["on", "上架中"], ["off", "已下架"], ["low", "庫存不足"]].map(([k, t]) => <button type="button" role="tab" key={k} aria-selected={q.st === k} className={q.st === k ? "on" : ""} onClick={() => setQ({ st: k })}>{t}</button>)}</div>
-        <div className="afilters"><Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋商品名稱、分類" /></div>
+        <Tabs items={PT} value={q.st} onChange={(k) => setQ({ st: k })} counts={list && countBy(base, PT, stOk)} />
+        <div className="afilters">
+          <Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋商品名稱" />
+          <select className="ainp" style={{ width: 150 }} value={q.cat} onChange={(e) => setQ({ cat: e.target.value })} aria-label="商品分類"><option value="">所有分類</option>{cats.map((c) => <option key={c}>{c}</option>)}</select>
+        </div>
+        {list && <Found n={rows.length} total={list.length} onClear={() => setQ({ st: "all", q: "", cat: "" })} />}
         {!list ? <Loading h={200} /> : !rows.length ? <Empty /> : (
           <div className="atw"><table className="atable cards">
             <thead><tr><th>商品</th><th className="num">售價</th><th className="num">兌換點數</th><th className="num">庫存</th><th className="num">已售出</th><th className="nw">主打標籤</th><th className="nw">上架</th><th></th></tr></thead>
-            <tbody>{rows.map((p) => (
+            <tbody>{cur.map((p) => (
               <tr key={p.id}>
                 <td className="main"><div className="cellx"><img className="thumb" src={pic(p.img)} alt="" /><div><b>{p.name}</b><small>{p.cat}</small></div></div></td>
                 <td data-label="售價" className="num">{p.old > p.price && <s style={{ color: "#9C9886", marginRight: 6 }}>{p.old}</s>}{fmt(p.price)}</td>
@@ -192,6 +224,7 @@ export function AdminProducts() {
                 <td className="ops"><button type="button" className="abtn o sm" onClick={() => nav(`/admin/products/${p.id}`)}>編輯</button></td>
               </tr>))}</tbody>
           </table></div>)}
+        {!!rows.length && <Pager d={pd} onPage={(n) => setQ({ page: String(n) })} />}
       </div>
     </>
   );
@@ -285,14 +318,18 @@ export function AdminProductEdit() {
 
 // ============================================================ 訂位紀錄
 export function AdminBookings() {
-  const [q, setQ, qs] = useQueryState({ st: "", q: "", page: "1" });
+  const [q, setQ, qs] = useQueryState({ st: "", q: "", range: "", page: "1" });
   const [d] = useAdmin("/admin/bookings?" + qs());
+  const BT = [["", "全部"], ["upcoming", "即將入住"], ["recycle", "待審核回收"], ["done", "已完成"], ["cancel", "已取消"]];
   return (
     <>
       <Head title="訂位紀錄" sub="全站訂位（平台歷史訂單＋這個示範環境的新訂單）" />
       <div className="acard2">
-        <div className="atabs" role="tablist">{[["", "全部"], ["upcoming", "即將入住"], ["recycle", "待審核回收"], ["done", "已完成"], ["cancel", "已取消"]].map(([k, t]) => <button type="button" role="tab" key={k} aria-selected={q.st === k} className={q.st === k ? "on" : ""} onClick={() => setQ({ st: k })}>{t}</button>)}</div>
-        <div className="afilters"><Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋訂單編號、旅客、營地" /></div>
+        <Tabs items={BT} value={q.st} onChange={(k) => setQ({ st: k })} counts={d?.counts} />
+        <div className="afilters">
+          <Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋訂單編號、旅客、營地" />
+          <Range value={q.range} onChange={(v) => setQ({ range: v })} label="入住日" />
+        </div>
         {!d ? <Loading h={200} /> : !d.data.length ? <Empty /> : (
           <div className="atw"><table className="atable cards">
             <thead><tr><th>訂單</th><th>營地</th><th>旅客</th><th className="nw">入住期間</th><th className="num">金額</th><th className="nw">狀態</th><th className="nw">回收</th></tr></thead>
@@ -316,8 +353,10 @@ export function AdminBookings() {
 // ============================================================ 商品訂單
 export function AdminOrders({ onChange }) {
   const ui = useUi();
-  const [q, setQ, qs] = useQueryState({ st: "", q: "" });
-  const [list, reload] = useAdmin("/admin/orders?" + qs());
+  const [q, setQ, qs] = useQueryState({ st: "", q: "", range: "", page: "1" });
+  const [d, reload] = useAdmin("/admin/orders?" + qs());
+  const list = d?.data;
+  const OT = [["", "全部"], ["unpaid", "待付款"], ["ship", "待出貨"], ["shipped", "已出貨"], ["done", "已完成"], ["cancel", "已取消"]];
   const move = (o, status) => ui.confirm({
     icon: "ok", title: status === 5 ? `${o.no} 標記為已出貨？` : `${o.no} 標記為已完成？`, text: status === 5 ? `${o.ship}・收件人 ${o.receiver}。會員的購買紀錄會顯示「已出貨」。` : "確認會員已收到商品。", ok: status === 5 ? "確認出貨" : "確認完成",
     onOk: async () => { try { const r = await api.patch(`/admin/orders/${o.no}`, { status }); ui.close(); ui.toast(r.data.message); reload(); onChange?.(); } catch (e) { ui.close(); ui.toast(errMsg(e)); } },
@@ -326,8 +365,11 @@ export function AdminOrders({ onChange }) {
     <>
       <Head title="商品訂單" sub="會員在商城的訂單：出貨與完成" />
       <div className="acard2">
-        <div className="atabs" role="tablist">{[["", "全部"], ["ship", "待出貨"], ["shipped", "已出貨"], ["done", "已完成"]].map(([k, t]) => <button type="button" role="tab" key={k} aria-selected={q.st === k} className={q.st === k ? "on" : ""} onClick={() => setQ({ st: k })}>{t}</button>)}</div>
-        <div className="afilters"><Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋訂單編號、會員" /></div>
+        <Tabs items={OT} value={q.st} onChange={(k) => setQ({ st: k })} counts={d?.counts} />
+        <div className="afilters">
+          <Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋訂單編號、會員、商品" />
+          <Range value={q.range} onChange={(v) => setQ({ range: v })} label="訂購日" />
+        </div>
         {!list ? <Loading h={200} /> : !list.length ? <Empty /> : (
           <div className="atw"><table className="atable cards">
             <thead><tr><th>訂單</th><th>會員</th><th>商品</th><th>取貨</th><th className="num">金額</th><th className="nw">狀態</th><th></th></tr></thead>
@@ -342,6 +384,7 @@ export function AdminOrders({ onChange }) {
                 <td className="ops">{o.sid === 6 && <button type="button" className="abtn sm" onClick={() => move(o, 5)}>出貨</button>}{o.sid === 5 && <button type="button" className="abtn o sm" onClick={() => move(o, 8)}>完成</button>}</td>
               </tr>))}</tbody>
           </table></div>)}
+        <Pager d={d} onPage={(p) => setQ({ page: String(p) })} />
       </div>
     </>
   );
@@ -420,14 +463,24 @@ export function AdminMembers() {
 // ============================================================ 營主
 export function AdminOwners() {
   const [list] = useAdmin("/admin/owners");
+  const [q, setQ] = useQueryState({ st: "", q: "" });
+  const OW = [["", "全部"], ["wait", "有待審核營地"], ["none", "尚未上架營地"]];
+  const stOk = (o, st) => (st === "wait" ? o.camps.some((c) => /審核/.test(c.st)) : st === "none" ? !o.camps.length : true);
+  const k = q.q.toLowerCase();
+  const base = (list || []).filter((o) => !k || [o.name, o.company, o.email, ...o.camps.map((c) => c.name)].join(" ").toLowerCase().includes(k));
+  const rows = base.filter((o) => stOk(o, q.st));
+  const [cur, pd] = paged(rows, q.page);
   return (
     <>
       <Head title="營主管理" sub="合作營主與他們的營地（新註冊的營主會出現在這裡）" />
       <div className="acard2">
-        {!list ? <Loading h={200} /> : !list.length ? <Empty /> : (
+        <Tabs items={OW} value={q.st} onChange={(v) => setQ({ st: v })} counts={list && countBy(base, OW, stOk)} />
+        <div className="afilters"><Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋營主、公司、Email、營地名稱" /></div>
+        {list && <Found n={rows.length} total={list.length} onClear={() => setQ({ st: "", q: "" })} />}
+        {!list ? <Loading h={200} /> : !rows.length ? <Empty /> : (
           <div className="atw"><table className="atable cards">
             <thead><tr><th>營主</th><th>聯絡方式</th><th>營地</th><th className="nw">加入日期</th></tr></thead>
-            <tbody>{list.map((o) => (
+            <tbody>{cur.map((o) => (
               <tr key={o.id}>
                 <td className="main"><b style={{ fontWeight: 500 }}>{o.name}</b><small className="sub2">{o.company}{o.tax ? `・統編 ${o.tax}` : ""}</small></td>
                 <td data-label="聯絡方式">{o.email}<small className="sub2">{o.phone}</small></td>
@@ -435,6 +488,7 @@ export function AdminOwners() {
                 <td data-label="加入日期" className="nw">{day(o.created)}</td>
               </tr>))}</tbody>
           </table></div>)}
+        {!!rows.length && <Pager d={pd} onPage={(n) => setQ({ page: String(n) })} />}
       </div>
     </>
   );
@@ -472,15 +526,23 @@ function PromoForm({ onDone }) {
 export function AdminPromos() {
   const ui = useUi();
   const [list, reload] = useAdmin("/admin/promos");
+  const [q, setQ] = useQueryState({ st: "", scope: "" });
+  const PR = [["", "全部"], ["on", "啟用中"], ["off", "已停用"]];
+  const stOk = (p, st) => (st === "on" ? p.valid : st === "off" ? !p.valid : true);
+  const base = (list || []).filter((p) => !q.scope || p.scope === q.scope);
+  const rows = base.filter((p) => stOk(p, q.st));
+  const [cur, pd] = paged(rows, q.page);
   const toggle = async (p) => { try { await api.patch(`/admin/promos/${p.id}`, { valid: p.valid ? 0 : 1 }); ui.toast(p.valid ? `已停用 ${p.code}（已領取的不受影響）` : `已啟用 ${p.code}`); reload(); } catch (e) { ui.toast(errMsg(e)); } };
   return (
     <>
       <Head title="優惠代碼" sub="建立會員可以自行領取的優惠代碼"><button type="button" className="abtn" onClick={() => ui.modal(<PromoForm onDone={reload} />, "adm-modal")}><Icon n="plus" />建立代碼</button></Head>
       <div className="acard2">
-        {!list ? <Loading h={200} /> : !list.length ? <Empty /> : (
+        <Tabs items={PR} value={q.st} onChange={(v) => setQ({ st: v })} counts={list && countBy(base, PR, stOk)} />
+        <div className="afilters"><select className="ainp" style={{ width: 150 }} value={q.scope} onChange={(e) => setQ({ scope: e.target.value })} aria-label="適用範圍"><option value="">所有適用範圍</option><option>訂營</option><option>商城</option><option>全站</option></select></div>
+        {!list ? <Loading h={200} /> : !rows.length ? <Empty /> : (
           <div className="atw"><table className="atable cards">
             <thead><tr><th>代碼</th><th className="num">折抵</th><th className="num">最低消費</th><th className="nw">適用</th><th className="nw">有效天數</th><th className="num">已領取／已使用</th><th className="nw">啟用</th></tr></thead>
-            <tbody>{list.map((p) => (
+            <tbody>{cur.map((p) => (
               <tr key={p.id}>
                 <td className="main"><b style={{ fontWeight: 500, letterSpacing: ".06em" }}>{p.code}</b><small className="sub2">{p.name}</small></td>
                 <td data-label="折抵" className="num">{fmt(p.discount)}</td>
@@ -491,6 +553,7 @@ export function AdminPromos() {
                 <td data-label="啟用"><button type="button" className={"aswitch" + (p.valid ? " on" : "")} role="switch" aria-checked={!!p.valid} aria-label={`${p.code} 啟用`} onClick={() => toggle(p)}></button></td>
               </tr>))}</tbody>
           </table></div>)}
+        {!!rows.length && <Pager d={pd} onPage={(n) => setQ({ page: String(n) })} />}
       </div>
     </>
   );
@@ -500,15 +563,28 @@ export function AdminPromos() {
 export function AdminActs() {
   const ui = useUi();
   const [list, reload] = useAdmin("/admin/acts");
+  const [q, setQ] = useQueryState({ st: "", q: "", camp: "" });
+  const AT = [["", "全部"], ["on", "上架中"], ["off", "已下架"]];
+  const stOk = (a, st) => (st === "on" ? a.valid : st === "off" ? !a.valid : true);
+  const base = (list || []).filter((a) => (!q.camp || a.camp === q.camp) && (!q.q || a.name.toLowerCase().includes(q.q.toLowerCase())));
+  const rows = base.filter((a) => stOk(a, q.st));
+  const [cur, pd] = paged(rows, q.page);
+  const camps = [...new Set((list || []).map((a) => a.camp))];
   const toggle = async (a) => { try { await api.patch(`/admin/acts/${a.id}`, { valid: a.valid ? 0 : 1 }); ui.toast(a.valid ? "已下架" : "已上架"); reload(); } catch (e) { ui.toast(errMsg(e)); } };
   return (
     <>
       <Head title="加購活動" sub="營主為營地建立的加購活動；平台可以下架不適合的活動" />
       <div className="acard2">
-        {!list ? <Loading h={200} /> : !list.length ? <Empty /> : (
+        <Tabs items={AT} value={q.st} onChange={(v) => setQ({ st: v })} counts={list && countBy(base, AT, stOk)} />
+        <div className="afilters">
+          <Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋活動名稱" />
+          <select className="ainp" style={{ width: 170 }} value={q.camp} onChange={(e) => setQ({ camp: e.target.value })} aria-label="舉辦營地"><option value="">所有營地</option>{camps.map((c) => <option key={c}>{c}</option>)}</select>
+        </div>
+        {list && <Found n={rows.length} total={list.length} onClear={() => setQ({ st: "", q: "", camp: "" })} />}
+        {!list ? <Loading h={200} /> : !rows.length ? <Empty /> : (
           <div className="atw"><table className="atable cards">
             <thead><tr><th>活動</th><th>舉辦營地</th><th className="nw">時間</th><th className="num">費用</th><th className="num">已報名</th><th className="nw">上架</th></tr></thead>
-            <tbody>{list.map((a) => (
+            <tbody>{cur.map((a) => (
               <tr key={a.id}>
                 <td className="main"><div className="cellx"><img className="thumb" src={pic(a.img)} alt="" /><div><b>{a.name}</b>{a.eco && <small>平台常態活動</small>}</div></div></td>
                 <td data-label="舉辦營地" className="nw">{a.camp}{a.campValid === 0 && <small className="sub2">營地已下架</small>}</td>
@@ -518,6 +594,7 @@ export function AdminActs() {
                 <td data-label="上架"><button type="button" className={"aswitch" + (a.valid ? " on" : "")} role="switch" aria-checked={!!a.valid} aria-label={`${a.name} 上架`} disabled={a.eco} title={a.eco ? "平台常態活動不能下架" : undefined} onClick={() => toggle(a)}></button></td>
               </tr>))}</tbody>
           </table></div>)}
+        {!!rows.length && <Pager d={pd} onPage={(n) => setQ({ page: String(n) })} />}
       </div>
     </>
   );
@@ -562,18 +639,34 @@ export function AdminReviews() {
 export function AdminMessages({ onChange }) {
   const ui = useUi();
   const [list, reload] = useAdmin("/admin/messages");
+  const [q, setQ] = useQueryState({ st: "", q: "", type: "" });
+  const MT = [["", "全部"], ["open", "未處理"], ["done", "已處理"]];
+  const stOk = (m, st) => (st === "open" ? !m.handled : st === "done" ? m.handled : true);
+  const k = q.q.toLowerCase();
+  const base = (list || []).filter((m) => (!q.type || m.type === q.type) && (!k || [m.name, m.email, m.message].join(" ").toLowerCase().includes(k)));
+  const rows = base.filter((m) => stOk(m, q.st));
+  const [cur, pd] = paged(rows, q.page);
+  const types = [...new Set((list || []).map((m) => m.type))];
   const toggle = async (m) => { try { await api.patch(`/admin/messages/${m.id}`, { handled: !m.handled }); ui.toast(m.handled ? "已改回未處理" : "已標記為已處理"); reload(); onChange?.(); } catch (e) { ui.toast(errMsg(e)); } };
   return (
     <>
       <Head title="客服訊息" sub="前台「聯絡我們／廣告洽談」送出的訊息" />
       <div className="acard2">
-        {!list ? <Loading h={200} /> : !list.length ? <Empty>目前沒有客服訊息。可以到前台「聯絡我們」送出一則試試看。</Empty> : (
-          <ul className="alog">{list.map((m) => (
+        {!!list?.length && <>
+          <Tabs items={MT} value={q.st} onChange={(v) => setQ({ st: v })} counts={countBy(base, MT, stOk)} />
+          <div className="afilters">
+            <Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋姓名、Email、訊息內容" />
+            {types.length > 1 && <select className="ainp" style={{ width: 150 }} value={q.type} onChange={(e) => setQ({ type: e.target.value })} aria-label="訊息類型"><option value="">所有類型</option>{types.map((t) => <option key={t}>{t}</option>)}</select>}
+          </div>
+        </>}
+        {!list ? <Loading h={200} /> : !list.length ? <Empty>目前沒有客服訊息。可以到前台「聯絡我們」送出一則試試看。</Empty> : !rows.length ? <Empty /> : (
+          <ul className="alog">{cur.map((m) => (
             <li key={m.id} style={{ gridTemplateColumns: "auto minmax(0,1fr) auto" }}>
               <Badge s={m.handled ? "已處理" : "未處理"} />
               <span><b style={{ fontWeight: 500 }}>{m.type}・{m.name}</b><span className="d">　{m.email}・{dt(m.created)}</span><div style={{ marginTop: 4, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{m.message}</div></span>
               <button type="button" className={"abtn sm " + (m.handled ? "o" : "")} onClick={() => toggle(m)}>{m.handled ? "改回未處理" : "標記已處理"}</button>
             </li>))}</ul>)}
+        {!!rows.length && <Pager d={pd} onPage={(n) => setQ({ page: String(n) })} />}
       </div>
     </>
   );

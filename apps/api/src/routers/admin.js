@@ -8,7 +8,7 @@ const { transaction } = require("../utils/db");
 const validate = require("../middlewares/validate");
 const { checkAdmin } = require("../middlewares/auth");
 const { HttpError, asInt } = require("../utils/errors");
-const { today, maskPhone } = require("../utils/format");
+const { today, dateAdd, maskPhone } = require("../utils/format");
 const { VISIBLE, AVIS, RVIS, ACT_CAMP } = require("../services/camps");
 const { PVIS, TAGS } = require("../services/products");
 const { ensureCampCopy, ensureProductCopy, ensureActCopy } = require("../services/sandbox");
@@ -233,14 +233,35 @@ router.patch("/products/:id", body("tag").optional().isIn([0, 1, 2]), body("vali
 });
 
 // ---------------- 訂位（平台歷史＋這個沙盒）
+
+/** 期間篩選：近 3／6 個月、今年、去年 → [起, 迄]（YYYY-MM-DD，沒有就是 null） */
+function rangeOf(r) {
+  const t = today(), y = Number(t.slice(0, 4));
+  if (r === "3m") return [dateAdd(-91), null];
+  if (r === "6m") return [dateAdd(-183), null];
+  if (r === "year") return [`${y}-01-01`, `${y}-12-31`];
+  if (r === "lastyear") return [`${y - 1}-01-01`, `${y - 1}-12-31`];
+  return [null, null];
+}
+
 router.get("/bookings", async (req, res) => {
   const sbx = req.sandbox.id, where = ["(o.sandbox_id IS NULL OR o.sandbox_id=?)"], params = [sbx];
   if (req.query.q) { where.push("(o.order_no LIKE ? OR o.contact_name LIKE ? OR c.camp_name LIKE ?)"); params.push(like(req.query.q), like(req.query.q), like(req.query.q)); }
+  const [from, to] = rangeOf(req.query.range);
+  if (from) { where.push("o.orderdate_start >= ?"); params.push(from); }
+  if (to) { where.push("o.orderdate_start <= ?"); params.push(to); }
+  const ST = {
+    upcoming: "o.orderstatus_id IN (6, 7) AND o.orderdate_end >= CURDATE()",
+    done: "(o.orderstatus_id=8 OR (o.orderstatus_id=6 AND o.orderdate_end < CURDATE()))",
+    cancel: "o.orderstatus_id=3",
+    recycle: "o.recycle_status='pending'",
+  };
+  // 各分頁筆數（套用目前的搜尋與期間）
+  const W0 = where.join(" AND ");
+  const [[cn]] = await connection.query(`SELECT COUNT(*) AS \`all\`, ${Object.entries(ST).map(([k, v]) => `SUM(CASE WHEN ${v} THEN 1 ELSE 0 END) AS ${k}`).join(", ")} FROM camp_order o JOIN camp c ON c.Cid=o.camp_id WHERE ${W0}`, params);
+  const counts = Object.fromEntries(Object.entries(cn).map(([k, v]) => [k === "all" ? "" : k, Number(v || 0)]));
   const st = String(req.query.st || "");
-  if (st === "upcoming") where.push("o.orderstatus_id IN (6, 7) AND o.orderdate_end >= CURDATE()");
-  if (st === "done") where.push("(o.orderstatus_id=8 OR (o.orderstatus_id=6 AND o.orderdate_end < CURDATE()))");
-  if (st === "cancel") where.push("o.orderstatus_id=3");
-  if (st === "recycle") where.push("o.recycle_status='pending'");
+  if (ST[st]) where.push(ST[st]);
   const W = where.join(" AND ");
   const [[{ n }]] = await connection.query(`SELECT COUNT(*) AS n FROM camp_order o JOIN camp c ON c.Cid=o.camp_id WHERE ${W}`, params);
   const { page, pages, offset } = pageOf(req, n, 20);
@@ -249,7 +270,7 @@ router.get("/bookings", async (req, res) => {
        o.recycle_status, o.recycle_points, o.coupon, c.camp_name AS camp, o.sandbox_id IS NULL AS history
      FROM camp_order o JOIN camp c ON c.Cid=o.camp_id WHERE ${W} ORDER BY o.created_time DESC, o.id DESC LIMIT ? OFFSET ?`, [...params, 20, offset]);
   res.json({
-    total: n, page, pages,
+    total: n, page, pages, counts,
     data: rows.map((o) => ({ no: o.no, camp: o.camp, guest: o.guest, phone: maskPhone(o.phone), inD: o.orderdate_start, outD: o.orderdate_end, total: o.total, created: o.created, coupon: o.coupon,
       st: bookingState(o), recycle: o.recycle_status === "approved" ? `已核發 ${o.recycle_points} 點` : o.recycle_status === "pending" ? "待審核" : o.recycle_status === "rejected" ? "已退回" : "—", history: !!Number(o.history) })),
   });
@@ -258,19 +279,30 @@ router.get("/bookings", async (req, res) => {
 // ---------------- 商品訂單（出貨狀態）
 router.get("/orders", async (req, res) => {
   const sbx = req.sandbox.id, where = ["u.sandbox_id=?"], params = [sbx];
+  if (req.query.q) {
+    where.push("(o.order_no LIKE ? OR u.name LIKE ? OR EXISTS (SELECT 1 FROM product_orderdet d JOIN product p ON p.Pid=d.product_id WHERE d.product_orderid=o.id AND p.product_name LIKE ?))");
+    params.push(like(req.query.q), like(req.query.q), like(req.query.q));
+  }
+  const [from, to] = rangeOf(req.query.range);
+  if (from) { where.push("o.created_time >= ?"); params.push(from + " 00:00:00"); }
+  if (to) { where.push("o.created_time <= ?"); params.push(to + " 23:59:59"); }
+  const ST = { unpaid: 1, ship: 6, shipped: 5, done: 8, cancel: 3 };
+  const [cnt] = await connection.query(`SELECT o.orderstatus_id AS s, COUNT(*) AS n FROM product_order o JOIN user u ON u.id=o.user_id WHERE ${where.join(" AND ")} GROUP BY o.orderstatus_id`, params);
+  const counts = { "": cnt.reduce((a, r) => a + Number(r.n), 0) };
+  for (const [k, v] of Object.entries(ST)) counts[k] = Number((cnt.find((r) => Number(r.s) === v) || {}).n || 0);
   const st = String(req.query.st || "");
-  if (st === "ship") where.push("o.orderstatus_id=6");
-  if (st === "shipped") where.push("o.orderstatus_id=5");
-  if (st === "done") where.push("o.orderstatus_id=8");
-  if (req.query.q) { where.push("(o.order_no LIKE ? OR u.name LIKE ?)"); params.push(like(req.query.q), like(req.query.q)); }
+  if (ST[st]) { where.push("o.orderstatus_id=?"); params.push(ST[st]); }
+  const W = where.join(" AND ");
+  const [[{ n }]] = await connection.query(`SELECT COUNT(*) AS n FROM product_order o JOIN user u ON u.id=o.user_id WHERE ${W}`, params);
+  const { page, pages, offset } = pageOf(req, n, 20);
   const [rows] = await connection.query(
     `SELECT o.id, o.order_no AS no, o.orderstatus_id AS sid, o.total, o.points_used AS pts, o.fare, o.ship_method AS ship, o.pay_method AS pay, o.receiver, o.receiver_phone AS phone,
        o.receiver_address AS address, o.created_time AS created, u.name AS member, u.user_name AS email
-     FROM product_order o JOIN user u ON u.id=o.user_id WHERE ${where.join(" AND ")} ORDER BY o.created_time DESC`, params);
+     FROM product_order o JOIN user u ON u.id=o.user_id WHERE ${W} ORDER BY o.created_time DESC, o.id DESC LIMIT ? OFFSET ?`, [...params, 20, offset]);
   const ids = rows.map((r) => r.id).concat(0);
   const [items] = await connection.query(
     "SELECT d.product_orderid AS oid, p.product_name AS name, d.color, d.size, d.quantity AS qty, d.price, d.redeem_points AS pts FROM product_orderdet d JOIN product p ON p.Pid=d.product_id WHERE d.product_orderid IN (?) ORDER BY d.id", [ids]);
-  res.json(rows.map(({ id, sid, ...o }) => ({ ...o, phone: maskPhone(o.phone), st: ORDER_TEXT[sid] || "處理中", sid, items: items.filter((i) => i.oid === id).map(({ oid, ...i }) => i) })));
+  res.json({ total: n, page, pages, counts, data: rows.map(({ id, sid, ...o }) => ({ ...o, phone: maskPhone(o.phone), st: ORDER_TEXT[sid] || "處理中", sid, items: items.filter((i) => i.oid === id).map(({ oid, ...i }) => i) })) });
 });
 
 router.patch("/orders/:no", body("status").isIn([5, 8]).withMessage("狀態不正確"), validate, async (req, res) => {

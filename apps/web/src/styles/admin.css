@@ -234,3 +234,6 @@ select.ainp{-webkit-appearance:none;-moz-appearance:none;appearance:none;padding
 }
 .agrid2.eq{-webkit-box-align:stretch;-ms-flex-align:stretch;align-items:stretch}.agrid2.eq>.acard2{margin-bottom:0}
 @media (max-width:720px){.atable.cards td:empty{display:none}}
+/* 篩選結果筆數 */
+.afound{margin:-6px 0 12px;font-size:13px;color:var(--a-ink2)}
+.alink{border:0;background:none;padding:0 0 0 10px;font:inherit;color:var(--dg);text-decoration:underline;cursor:pointer}
