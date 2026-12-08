@@ -1,4 +1,4 @@
-// 營家小幫手「小角」：網站導覽＋AI 問答合在同一個面板
+// 營家小幫手「小蛙」：網站導覽＋AI 問答合在同一個面板
 // - 第一次進首頁自動打開，先顯示原本的導覽（流程、你可以先試試）
 // - 下方可以直接問問題：找營地、查空位、點數與商品（後端用 Gemini 免費額度＋查資料庫；不能用時改規則式回答）
 // - 每一頁右下角都有入口；後台（營主、管理者）不顯示
@@ -7,7 +7,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import api, { errMsg } from "../utils/api";
 import { Icon } from "./Icons";
-import Beetle from "./Beetle";
+import Frog from "./Frog";
 
 const KEY = "camp5-welcome";
 const seen = () => { try { return !!localStorage.getItem(KEY); } catch { return true; } };
@@ -70,7 +70,7 @@ export default function Assistant() {
       const { data } = await api.post("/assistant", { q: t, history }, { timeout: 45000 });
       setMsgs((m) => [...m, { role: "bot", text: data.reply, links: data.links || [] }]);
     } catch (e) {
-      setMsgs((m) => [...m, { role: "bot", err: true, text: errMsg(e, "小角暫時連不上，請稍後再試一次") }]);
+      setMsgs((m) => [...m, { role: "bot", err: true, text: errMsg(e, "小蛙暫時連不上，請稍後再試一次") }]);
     } finally {
       setBusy(false);
       if (!mobile()) inputRef.current?.focus();
@@ -83,8 +83,8 @@ export default function Assistant() {
       {open && (
         <section className="assist" role="dialog" aria-modal="false" aria-labelledby="as-t">
           <header className="as-head">
-            <span className="as-av"><Beetle size={40} /></span>
-            <div className="as-ti"><h2 id="as-t">營家小幫手・小角</h2><small>找營地、查空位、點數問題都可以問我</small></div>
+            <span className="as-av"><Frog size={40} /></span>
+            <div className="as-ti"><h2 id="as-t">營家小幫手・小蛙</h2><small>找營地、查空位、點數問題都可以問我</small></div>
             <button type="button" className="x" onClick={close} aria-label="關閉小幫手"><Icon n="close" /></button>
           </header>
 
@@ -107,7 +107,7 @@ export default function Assistant() {
 
             {msgs.map((m, i) => (
               <div key={i} className={"as-msg " + (m.role === "user" ? "me" : "bot") + (m.err ? " err" : "")}>
-                {m.role === "bot" && <span className="as-mini"><Beetle size={26} /></span>}
+                {m.role === "bot" && <span className="as-mini"><Frog size={26} /></span>}
                 <div className="as-bub">
                   <p>{m.text}</p>
                   {!!m.links?.length && <div className="as-links">{m.links.map((l) => (
@@ -116,13 +116,13 @@ export default function Assistant() {
                 </div>
               </div>
             ))}
-            {busy && <div className="as-msg bot"><span className="as-mini"><Beetle size={26} /></span><div className="as-bub as-typing" aria-label="小角正在想"><i /><i /><i /></div></div>}
+            {busy && <div className="as-msg bot"><span className="as-mini"><Frog size={26} /></span><div className="as-bub as-typing" aria-label="小蛙正在想"><i /><i /><i /></div></div>}
           </div>
 
           <div className="as-foot">
             {msgs.length < 2 && <div className="as-chips">{ASK.map((t) => <button type="button" key={t} onClick={() => ask(t)} disabled={busy}>{t}</button>)}</div>}
             <form className="as-form" onSubmit={(e) => { e.preventDefault(); ask(q); }}>
-              <label htmlFor="as-q" className="sr">問小角</label>
+              <label htmlFor="as-q" className="sr">問小蛙</label>
               <input id="as-q" ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} maxLength={200} placeholder="例如：12/20 台中還有空位嗎？" autoComplete="off" enterKeyHint="send" />
               <button type="submit" className="as-send" disabled={busy || !q.trim()} aria-label="送出問題"><Icon n="right" w={18} /></button>
             </form>
@@ -131,8 +131,8 @@ export default function Assistant() {
         </section>
       )}
       {!open && (
-        <button type="button" className="as-fab" onClick={() => setOpen(true)} aria-label="打開營家小幫手" title="問小角">
-          <Beetle size={44} /><span className="as-fab-t">問小角</span>
+        <button type="button" className="as-fab" onClick={() => setOpen(true)} aria-label="打開營家小幫手" title="問小蛙">
+          <Frog size={44} /><span className="as-fab-t">問小蛙</span>
         </button>
       )}
     </>
