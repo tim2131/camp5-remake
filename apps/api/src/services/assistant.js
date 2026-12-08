@@ -298,6 +298,8 @@ function linksFrom(ctx, text, extra = []) {
   for (const m of text.matchAll(/\/(?:camplist|products|acts|member(?:\/(?:points|bookings|coupons|orders|fav))?|login|camplogin|contact|terms|p_orders\/cart)\b/g)) {
     add(m[0], LABEL[m[0]] || m[0]);
   }
+  // 回答裡寫了頁面名稱（例如「營地一覽」），也附上那一頁的按鈕
+  for (const [to, label] of Object.entries(LABEL)) if (text.includes(`「${label}」`)) add(to, label);
   return out;
 }
 // 回答裡的網址路徑改成文字（連結另外用按鈕顯示）
