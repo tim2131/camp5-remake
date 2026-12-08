@@ -28,7 +28,7 @@ function browser() {
 }
 
 before(async () => {
-  for (const t of ["schema_migrations", "pay_txn", "activity_log", "review_hidden", "promo_code", "admin", "sessions", "contact_message", "upload", "product_rate", "product_orderdet", "product_order", "cart", "product_fav", "product_size", "product_color", "product",
+  for (const t of ["schema_migrations", "assistant_usage", "pay_txn", "activity_log", "review_hidden", "promo_code", "admin", "sessions", "contact_message", "upload", "product_rate", "product_orderdet", "product_order", "cart", "product_fav", "product_size", "product_color", "product",
     "camp_rate", "add_act_orderdet", "camp_orderdet", "camp_order", "camp_fav", "coupon", "point_log", "user", "add_act_intro", "tent", "camp_facility", "camp_pic", "camp",
     "camp_owner", "product_cate_big", "order_status", "tent_cate1", "camp_cate1", "camp_county", "camp_region", "sandbox"]) {
     await connection.query("DROP TABLE IF EXISTS `" + t + "`");
@@ -288,4 +288,25 @@ test("信用卡（綠界測試環境）：訂位待付款 → 付款表單 → �
   const bk2 = await b.post(`/api/camp/${c.id}/booking`, { ...body, start: dateAdd(45), end: dateAdd(46) }).expect(200);
   await b.post(`/api/member/bookings/${bk2.body.no}/cancel`).expect(200);
   assert.equal((await b.get(`/api/member/bookings/${bk2.body.no}`).expect(200)).body.st, "已取消");
+});
+
+test("營家小幫手：沒有 AI 金鑰時用規則式回答，一樣查資料庫；有每日上限與輸入檢查", async () => {
+  const saved = process.env.GEMINI_API_KEY; delete process.env.GEMINI_API_KEY;
+  const prev = process.env.ASSISTANT_PER_DAY; process.env.ASSISTANT_PER_DAY = "3";
+  try {
+    const b = browser(); await b.start();
+    const sat = (await b.send("post", "/api/assistant", { q: "這週末南投還有空位嗎" }).expect(200)).body;
+    assert.equal(sat.ai, false);
+    assert.match(sat.reply, /入住、住 1 晚/);
+    assert.ok(sat.links.every((l) => l.to.startsWith("/camp/")));
+    const pts = (await b.send("post", "/api/assistant", { q: "點數可以換什麼", history: [{ role: "user", text: "嗨" }] }).expect(200)).body;
+    assert.match(pts.reply, /點兌換/);
+    await b.send("post", "/api/assistant", { q: "" }).expect(422);
+    await b.send("post", "/api/assistant", { q: "取消要扣多少" }).expect(200);
+    await b.send("post", "/api/assistant", { q: "再問一題" }).expect(429); // 超過每日上限
+    await b.raw.post("/api/assistant").send({ q: "沒有 CSRF" }).expect(403);
+  } finally {
+    if (saved) process.env.GEMINI_API_KEY = saved;
+    if (prev) process.env.ASSISTANT_PER_DAY = prev; else delete process.env.ASSISTANT_PER_DAY;
+  }
 });

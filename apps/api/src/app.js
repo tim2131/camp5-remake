@@ -102,6 +102,7 @@ function createApp() {
   api.use("/campboss", require("./routers/campboss"));
   api.use("/admin", require("./routers/admin"));
   api.use(require("./routers/pay").router);
+  api.use(require("./routers/assistant"));
 
   // 營主上傳的照片（只有同一個沙盒看得到）
   api.get("/uploads/:id", async (req, res) => {
