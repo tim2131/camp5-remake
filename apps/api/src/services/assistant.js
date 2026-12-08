@@ -112,7 +112,7 @@ function systemPrompt() {
 2. 推薦時列出 1～3 個，附上縣市、特色或價格；查空位時說明剩幾帳、一帳多少錢（total_per_tent 是整段住宿一帳的總價）。
 3. 工具回傳 matched=false 代表沒有完全符合的，要老實說，再推薦其他選項。
 4. 只回答跟這個網站、露營、回收點數有關的問題；其他問題禮貌地帶回網站功能。不要詢問或記錄姓名、電話、Email 等個人資料。
-5. 價格寫成 NT$1,200。
+5. 價格寫成 NT$1,200。提到網站頁面時寫頁面名稱（例如「營地一覽」「我的點數」），不要寫網址。
 網站資訊：
 ${SITE}`;
 }
@@ -285,6 +285,7 @@ async function ruleAnswer(ctx, q) {
 }
 
 /* ---------------------------------------------------------------- 對外 */
+const LABEL = { "/camplist": "營地一覽", "/products": "商城", "/acts": "活動頁", "/member": "會員中心", "/member/points": "我的點數", "/member/bookings": "我的訂位", "/member/coupons": "我的優惠券", "/member/orders": "我的訂單", "/member/fav": "我的收藏", "/login": "會員登入", "/camplogin": "營主登入", "/contact": "聯絡我們", "/terms": "服務條款", "/p_orders/cart": "購物車" };
 function linksFrom(ctx, text, extra = []) {
   const out = [...extra];
   const seen = new Set(out.map((l) => l.to));
@@ -295,13 +296,13 @@ function linksFrom(ctx, text, extra = []) {
   for (const c of camps) if (text.includes(c.name) || text.includes(c.name.split("・").pop())) add(`/camp/${c.id}`, c.name);
   for (const p of prods) if (text.includes(p.name)) add(`/products/${p.id}`, p.name);
   for (const m of text.matchAll(/\/(?:camplist|products|acts|member(?:\/(?:points|bookings|coupons|orders|fav))?|login|camplogin|contact|terms|p_orders\/cart)\b/g)) {
-    const LABEL = { "/camplist": "營地一覽", "/products": "逛商城", "/acts": "看活動", "/member": "會員中心", "/member/points": "我的點數", "/member/bookings": "我的訂位", "/member/coupons": "我的優惠券", "/member/orders": "我的訂單", "/member/fav": "我的收藏", "/login": "會員登入", "/camplogin": "營主登入", "/contact": "聯絡我們", "/terms": "服務條款", "/p_orders/cart": "購物車" };
     add(m[0], LABEL[m[0]] || m[0]);
   }
   return out;
 }
 // 回答裡的網址路徑改成文字（連結另外用按鈕顯示）
-const tidy = (s) => s.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#+\s*/gm, "").replace(/\s*[（(]?\s*\/(?:[a-z_]+)(?:\/[a-z_:0-9]+)*\s*[）)]?/g, "").trim();
+const tidy = (s) => s.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^#+\s*/gm, "")
+  .replace(/[（(]?\s*(\/(?:[a-z_]+)(?:\/[a-z_:0-9]+)*)\s*[）)]?/g, (m, p) => (LABEL[p] ? `「${LABEL[p]}」` : "")).trim();
 
 async function answer({ sbx, mid, q, history = [] }) {
   const ctx = { sbx, mid, camps: [], products: [] };
