@@ -83,7 +83,7 @@ export default function Assistant() {
       {open && (
         <section className="assist" role="dialog" aria-modal="false" aria-labelledby="as-t">
           <header className="as-head">
-            <span className="as-av"><Frog size={40} /></span>
+            <span className="as-av"><Frog size={34} /></span>
             <div className="as-ti"><h2 id="as-t">營家小幫手・小蛙</h2><small>找營地、查空位、點數問題都可以問我</small></div>
             <button type="button" className="x" onClick={close} aria-label="關閉小幫手"><Icon n="close" /></button>
           </header>
@@ -107,7 +107,7 @@ export default function Assistant() {
 
             {msgs.map((m, i) => (
               <div key={i} className={"as-msg " + (m.role === "user" ? "me" : "bot") + (m.err ? " err" : "")}>
-                {m.role === "bot" && <span className="as-mini"><Frog size={26} /></span>}
+                {m.role === "bot" && <span className="as-mini"><Frog size={23} /></span>}
                 <div className="as-bub">
                   <p>{m.text}</p>
                   {!!m.links?.length && <div className="as-links">{m.links.map((l) => (
@@ -116,7 +116,7 @@ export default function Assistant() {
                 </div>
               </div>
             ))}
-            {busy && <div className="as-msg bot"><span className="as-mini"><Frog size={26} /></span><div className="as-bub as-typing" aria-label="小蛙正在想"><i /><i /><i /></div></div>}
+            {busy && <div className="as-msg bot"><span className="as-mini"><Frog size={23} /></span><div className="as-bub as-typing" aria-label="小蛙正在想"><i /><i /><i /></div></div>}
           </div>
 
           <div className="as-foot">
@@ -132,7 +132,7 @@ export default function Assistant() {
       )}
       {!open && (
         <button type="button" className="as-fab" onClick={() => setOpen(true)} aria-label="打開營家小幫手" title="問小蛙">
-          <Frog size={44} /><span className="as-fab-t">問小蛙</span>
+          <Frog size={40} /><span className="as-fab-t">問小蛙</span>
         </button>
       )}
     </>

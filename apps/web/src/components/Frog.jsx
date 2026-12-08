@@ -1,7 +1,7 @@
 // 營家小幫手「小蛙」：綠色 Q 版樹蛙（原創插圖，純 SVG，不需要載入圖片）
 export default function Frog({ size = 48, className = "" }) {
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+    <svg className={className} width={size} height={size} viewBox="4 7.3 56 56" aria-hidden="true" focusable="false">
       <ellipse cx="14" cy="53" rx="8" ry="5" fill="#6FA343"/>
       <ellipse cx="50" cy="53" rx="8" ry="5" fill="#6FA343"/>
       <circle cx="8" cy="56" r="2.2" fill="#9CCB6B"/><circle cx="12" cy="58" r="2.2" fill="#9CCB6B"/>

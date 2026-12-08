@@ -1444,6 +1444,6 @@ select.inp{padding-right:24px;text-overflow:ellipsis}
   .assist{left:0;right:0;bottom:0;width:auto;max-width:none;height:min(86vh,calc(100dvh - 56px));animation:wcUp .5s var(--ease)}
   .as-fab{right:14px;bottom:140px;height:50px;padding:0 6px;width:50px;-webkit-box-pack:center;-ms-flex-pack:center;justify-content:center}
   .as-fab .as-fab-t{display:none}
-  .as-fab svg{width:40px;height:40px}
+  .as-fab svg{width:36px;height:36px}
 }
 @media (prefers-reduced-motion:reduce){.assist,.as-fab svg,.as-typing i{-webkit-animation:none;animation:none}}
