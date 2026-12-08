@@ -2,7 +2,6 @@
 export const fmt = (n) => "NT$" + Number(n || 0).toLocaleString("en-US");
 /** 圖片：示範資料存檔名（camp12），營主上傳的存 /api/uploads/123 */
 export const pic = (n) => (!n ? "/img/camp4.jpg" : String(n).startsWith("/api/") ? n : `/img/${n}.jpg`);
-export const IMG = "/img/";
 
 /** 台灣時間的今天 YYYY-MM-DD */
 export function today() {

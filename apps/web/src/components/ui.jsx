@@ -109,7 +109,7 @@ export function Field({ label, value, onChange, type = "text", ph = "", err, chi
   return (
     <label className={"fld" + (err ? " bad" : "")}>
       <span>{label}</span>
-      <input className="inp" type={type} placeholder={ph} value={value ?? ""} onChange={(e) => onChange(e.target.value)} aria-invalid={err ? true : undefined} {...rest} />
+      <input className="form-control inp" type={type} placeholder={ph} value={value ?? ""} onChange={(e) => onChange(e.target.value)} aria-invalid={err ? true : undefined} {...rest} />
       {children}
       {err && <small className="ferr">{err}</small>}
     </label>
@@ -120,7 +120,7 @@ export function Sel({ label, value, onChange, options, err }) {
   return (
     <label className={"fld" + (err ? " bad" : "")}>
       <span>{label}</span>
-      <select className="inp" value={value ?? ""} onChange={(e) => onChange(e.target.value)}>
+      <select className="form-select inp" value={value ?? ""} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => (typeof o === "object" ? <option key={o.v} value={o.v}>{o.t}</option> : <option key={o} value={o}>{o}</option>))}
       </select>
       {err && <small className="ferr">{err}</small>}
@@ -132,7 +132,7 @@ export function Area({ label, value, onChange, ph = "", err, maxLength = 1000 })
   return (
     <label className={"fld" + (err ? " bad" : "")}>
       <span>{label}</span>
-      <textarea className="inp" placeholder={ph} value={value ?? ""} maxLength={maxLength} onChange={(e) => onChange(e.target.value)} />
+      <textarea className="form-control inp" placeholder={ph} value={value ?? ""} maxLength={maxLength} onChange={(e) => onChange(e.target.value)} />
       {err && <small className="ferr">{err}</small>}
     </label>
   );

@@ -68,7 +68,7 @@ export default function ProductsList() {
             <div className="toolbar"><span>共 <b style={{ color: "var(--dg)" }}>{res ? res.total : "…"}</b> 件商品</span>
               <span style={{ display: "flex", gap: 10, alignItems: "center" }}>
                 <button type="button" className="btn btn-l btn-sm filters-btn" onClick={() => ui.sheet(<PFilterSheet cats={cats} sp={sp} setSp={setSp} />)}><Icon n="filter" w={16} /> 篩選</button>
-                <select className="sel" value={v.sort || ""} onChange={(e) => set({ sort: e.target.value })} aria-label="排序"><option value="">推薦排序</option><option value="hot">依熱門排序</option><option value="price_asc">價格低到高</option><option value="price_desc">價格高到低</option></select>
+                <select className="form-select sel" value={v.sort || ""} onChange={(e) => set({ sort: e.target.value })} aria-label="排序"><option value="">推薦排序</option><option value="hot">依熱門排序</option><option value="price_asc">價格低到高</option><option value="price_desc">價格高到低</option></select>
               </span></div>
             {!v.cate && !v.pts && !v.sale && !v.price && (res?.page || 1) === 1 && (
               <div className="feat-p" data-rv="up">
@@ -168,9 +168,9 @@ export function ProductDetail() {
           <p className="sub" style={{ fontSize: 13, letterSpacing: ".14em" }}><Link to="/products">商品</Link>　/　<Link to={`/products?cate=${p.catId}`}>{p.cat}</Link></p>
           <h1>{p.name}</h1><Stars n={p.stars} cnt={p.rv} />
           <div className="pp">{p.old > 0 && <span className="price-old" style={{ fontSize: 16 }}>NT${p.old}</span>}<span className="price" style={{ color: "var(--or)" }}>NT${p.price.toLocaleString()}</span>{p.pts > 0 && <span className="ptsb">或 {p.pts} 點兌換</span>}</div>
-          <div className="row"><span>顏色</span><div className="sw">{p.colors.map((c, i) => <button type="button" key={c.n} className={i === color ? "on" : ""} style={{ background: c.c }} onClick={() => { setColor(i); setImg(i); }} aria-label={c.n} aria-pressed={i === color}></button>)}</div><span style={{ fontSize: 13 }}>{p.colors[color]?.n}</span></div>
-          {p.sizes.length > 0 && <div className="row"><span>規格</span><div className="sz">{p.sizes.map((s, i) => <button type="button" key={s} className={i === size ? "on" : ""} onClick={() => setSize(i)} aria-pressed={i === size}>{s}</button>)}</div></div>}
-          <div className="row"><span>數量</span><Qty min={1} max={Math.min(9, p.stock || 9)} value={qty} onChange={setQty} /><span style={{ marginLeft: "auto" }}><Heart on={fav.on} n={fav.n} onClick={fav.toggle} /></span></div>
+          <div className="prow"><span>顏色</span><div className="sw">{p.colors.map((c, i) => <button type="button" key={c.n} className={i === color ? "on" : ""} style={{ background: c.c }} onClick={() => { setColor(i); setImg(i); }} aria-label={c.n} aria-pressed={i === color}></button>)}</div><span style={{ fontSize: 13 }}>{p.colors[color]?.n}</span></div>
+          {p.sizes.length > 0 && <div className="prow"><span>規格</span><div className="sz">{p.sizes.map((s, i) => <button type="button" key={s} className={i === size ? "on" : ""} onClick={() => setSize(i)} aria-pressed={i === size}>{s}</button>)}</div></div>}
+          <div className="prow"><span>數量</span><Qty min={1} max={Math.min(9, p.stock || 9)} value={qty} onChange={setQty} /><span style={{ marginLeft: "auto" }}><Heart on={fav.on} n={fav.n} onClick={fav.toggle} /></span></div>
           <div className="acts"><button type="button" className="btn btn-p" onClick={() => add(p, { ...opts, sheet: true })}><span>加入購物車</span></button><button type="button" className="btn btn-o" onClick={buyNow}>立即購買</button></div>
           <div className="ship"><span><Icon n="truck" />滿 NT$1,000 免運</span><span><Icon n="recycle" />點數可全額兌換</span><span><Icon n="shield" />7 天鑑賞期</span></div>
           <p className="desc">{p.desc}</p>

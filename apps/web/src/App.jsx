@@ -1,6 +1,5 @@
 // 路由（沿用原本 Camp-fe/src/App.js 的網址：/camplist、/camp/:campId、/products、/p_orders/cart、/booking/:campId…）
-import { useEffect } from "react";
-import PayResult from "./pages/PayResult";
+import { lazy, Suspense, useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { UiProvider, useUi } from "./context/UiContext";
@@ -12,16 +11,27 @@ import Assistant from "./components/Assistant";
 import Home from "./pages/Home";
 import CampList from "./pages/CampList";
 import CampDetail from "./pages/CampDetail";
-import Booking, { BookingInfo, BookingPay, BookingSuccess } from "./pages/Booking";
 import ProductsList, { ProductDetail } from "./pages/Products";
-import ShoppingCart, { PaymentForGoods, Shipment, OrderSuccess } from "./pages/Cart";
 import Acts, { ActDetail } from "./pages/Acts";
 import { Login, Signup, SignupOk, Forgotpw, InputCode } from "./pages/Auth";
 import { About, Terms, Contact, Search } from "./pages/Misc";
 import NotFound from "./pages/NotFound";
-import { MemberLayout, MemberHome, Bookings, BookingDetail, Orders, OrderDetail, Fav, Points, Coupons, Reviews, Profile } from "./pages/member/Member";
-import AdminApp from "./pages/admin/AdminApp";
-import { OwnerLayout, OwnerHome, OwnerCamps, CampEdit, CampOk, OwnerCalendar, OwnerOrders, OwnerOrder, OwnerProfile } from "./pages/campboss/CampBoss";
+
+// 只有登入後、下單時才用到的頁面：用到才下載（首頁、營地、商品等瀏覽頁的程式比較小，打開更快）
+const lz = (load, name = "default") => lazy(() => load().then((m) => ({ default: m[name] })));
+const member = () => import("./pages/member/Member");
+const owner = () => import("./pages/campboss/CampBoss");
+const booking = () => import("./pages/Booking");
+const cart = () => import("./pages/Cart");
+const [MemberLayout, MemberHome, Bookings, BookingDetail, Orders, OrderDetail, Fav, Points, Coupons, Reviews, Profile] =
+  ["MemberLayout", "MemberHome", "Bookings", "BookingDetail", "Orders", "OrderDetail", "Fav", "Points", "Coupons", "Reviews", "Profile"].map((n) => lz(member, n));
+const [OwnerLayout, OwnerHome, OwnerCamps, CampEdit, CampOk, OwnerCalendar, OwnerOrders, OwnerOrder, OwnerProfile] =
+  ["OwnerLayout", "OwnerHome", "OwnerCamps", "CampEdit", "CampOk", "OwnerCalendar", "OwnerOrders", "OwnerOrder", "OwnerProfile"].map((n) => lz(owner, n));
+const [Booking, BookingInfo, BookingPay, BookingSuccess] = ["default", "BookingInfo", "BookingPay", "BookingSuccess"].map((n) => lz(booking, n));
+const [ShoppingCart, PaymentForGoods, Shipment, OrderSuccess] = ["default", "PaymentForGoods", "Shipment", "OrderSuccess"].map((n) => lz(cart, n));
+const PayResult = lz(() => import("./pages/PayResult"));
+const AdminApp = lz(() => import("./pages/admin/AdminApp"));
+const Wait = () => <div className="loading" style={{ minHeight: "60vh" }}><span className="spin"></span></div>;
 
 const TITLES = [
   [/^\/$/, "首頁"], [/^\/camplist/, "營地一覽"], [/^\/booking|^\/orders\/(booking_info|prepay)/, "訂房"], [/^\/orders\/success/, "訂房完成"],
@@ -46,13 +56,13 @@ function Layout() {
   }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="inner">
-      <a className="sr skip" href="#main">跳到主要內容</a>
+      <a className="visually-hidden-focusable skip" href="#main">跳到主要內容</a>
       <Navbar />
       <main className={"page" + pageMod(pathname)} id="main" key={pathname.split("/").slice(0, 2).join("/")}>
         {!ready && !info.demo ? <div className="loading" style={{ minHeight: "70vh" }}>{bootErr
           ? <><span>{bootErr}</span><button type="button" className="btn btn-o btn-sm" onClick={() => window.location.reload()}>重新整理</button></>
           : <><span className="spin"></span><span>伺服器喚醒中，第一次開啟約需 30 秒，請稍候…</span></>}</div> : (
-          <Routes>
+          <Suspense fallback={<Wait />}><Routes>
             <Route path="/" element={<Home />} />
             <Route path="/camplist" element={<CampList />} />
             <Route path="/camp/:campId" element={<CampDetail />} />
@@ -106,7 +116,7 @@ function Layout() {
             <Route path="/contact/ad" element={<Contact ad />} />
             <Route path="/search" element={<Search />} />
             <Route path="*" element={<NotFound />} />
-          </Routes>
+          </Routes></Suspense>
         )}
       </main>
       <Footer />
@@ -121,7 +131,7 @@ export default function App() {
       <UiProvider>
         <BookingProvider>
           <Routes>
-            <Route path="/admin/*" element={<AdminApp />} />
+            <Route path="/admin/*" element={<Suspense fallback={<Wait />}><AdminApp /></Suspense>} />
             <Route path="*" element={<Layout />} />
           </Routes>
         </BookingProvider>

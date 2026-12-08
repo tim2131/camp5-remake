@@ -47,7 +47,7 @@ export default function Home() {
       </section>
 
       <section className="feat fe1" style={{ "--fc": "#E9E3DA" }}><img className="band top" src="/img/band-p3-top.png" alt="" /><img className="band bot" src="/img/band-p3-bot.png" alt="" />
-        <div className="wrap"><div className="row">
+        <div className="wrap"><div className="frow">
           <div className="ph frame" data-rv="l"><div className="cut2 zoom"><Img n="feat1" alt="優質環保營地" /></div></div>
           <div className="tx" data-rv="r" style={{ "--d": ".15s" }}><span className="num">01</span><img className="ic" src="/img/tri.png" alt="" /><h3>優質環保營地</h3>
             <p>本網站的環保營地，根據當地特色，選用不同的環保路徑，有些人採用當地食材提供旅客用膳；有些提供環保體驗讓人了解到環境與人息息相關；有些則選用Eco-friendly的沐浴用品，不僅保護環境，也讓遊客可以試著踏出舒適圈之外。</p>
@@ -55,7 +55,7 @@ export default function Home() {
         </div></div>
       </section>
       <section className="feat fe2" style={{ "--fc": "#DCE1D9" }}><img className="band bot" src="/img/band-p4-bot.png" alt="" />
-        <div className="wrap"><div className="row rev">
+        <div className="wrap"><div className="frow rev">
           <div className="ph frame" data-rv="r"><div className="cut2 zoom"><Img n="feat2" alt="回收兌換點數" /></div></div>
           <div className="tx" data-rv="l" style={{ "--d": ".15s" }}><span className="num">02</span><img className="ic" src="/img/tri.png" alt="" /><h3>回收兌換點數</h3>
             <p>只要本網站訂購露營營地，即可享有參加活動的資格。參加就是對環保盡一份心力，我們不要求回收的數量，不限定回收的種類，只要整理好在check-out的時候交由營主審核完畢，即可獲得點數！該點數可於本網站購物並直接兌換商品。隨手做環保！世界更美好！！</p>
@@ -68,7 +68,7 @@ export default function Home() {
         </div>
       </section>
       <section className="feat fe3" style={{ "--fc": "#E9E3DA" }}>
-        <div className="wrap"><div className="row">
+        <div className="wrap"><div className="frow">
           <div className="ph frame" data-rv="l"><div className="cut2 zoom"><Img n="feat3" alt="優質環保商品" /></div></div>
           <div className="tx" data-rv="r" style={{ "--d": ".15s" }}><span className="num">03</span><img className="ic" src="/img/tri.png" alt="" /><h3>優質環保商品</h3>
             <p>本網站的商品嚴選對環境盡一份心力，無論是對水質不會造成優養化的沐浴乳，或者是每重複使用一次就少一個塑膠杯的環保杯，至使用回收塑膠做成的夾腳拖，皆是對環保有益處的商品。應有盡有。</p>

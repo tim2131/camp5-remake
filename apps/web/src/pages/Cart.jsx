@@ -31,7 +31,7 @@ function useCart(coupon) {
   return [cart, setCart, load];
 }
 
-export function CartSum({ k }) {
+function CartSum({ k }) {
   return (
     <div className="lines">
       <div><span>商品總額</span><span>{fmt(k.sum)}</span></div>
@@ -109,7 +109,7 @@ export default function ShoppingCart() {
       <div className="wrap"><div className="sum2">
         <div>
           <p style={{ fontSize: 17, letterSpacing: ".14em" }}>有優惠券嗎？</p>
-          <form className="promo" onSubmit={(e) => { e.preventDefault(); applyCoupon(); }}><input className="inp" value={code} maxLength={30} placeholder="輸入優惠碼" onChange={(e) => setCode(e.target.value)} aria-label="優惠碼" /><button className="btn btn-o btn-sm" type="submit">套用</button></form>
+          <form className="promo" onSubmit={(e) => { e.preventDefault(); applyCoupon(); }}><input className="form-control inp" value={code} maxLength={30} placeholder="輸入優惠碼" onChange={(e) => setCode(e.target.value)} aria-label="優惠碼" /><button className="btn btn-o btn-sm" type="submit">套用</button></form>
           {coupons.length > 0 && <div className="chips2" style={{ marginTop: 10 }}>{coupons.map((cp) => <button type="button" key={cp.code} className={co.coupon === cp.code ? "on" : ""} onClick={() => applyCoupon(co.coupon === cp.code ? "" : cp.code)}>{cp.code}・折 {cp.off}{cp.min ? `（滿 ${cp.min}）` : ""}</button>)}</div>}
           {co.coupon && (cart.coupon ? <div className="okbox"><Icon n="check" w={14} /> 已套用優惠券 {cart.coupon}，折 {fmt(cart.off)}</div> : <p className="formerr" style={{ marginTop: 10 }}>{cart.couponMsg || "優惠券無法使用"}</p>)}
           <p style={{ marginTop: 14 }}><Link className="tlink" to="/member/coupons">查看我的優惠券</Link></p>

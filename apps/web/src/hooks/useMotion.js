@@ -78,7 +78,7 @@ export function useMotion() {
     };
     // 按鈕水波紋
     const onDown = (e) => {
-      const b = e.target.closest?.(".btn");
+      const b = e.target.closest?.(".btn:not(.abtn)");
       if (!b || reduce) return;
       const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2, s = document.createElement("span");
       s.className = "rip";

@@ -109,7 +109,7 @@ export function Login({ owner: ownerProp = false, role: roleProp }) {
           {err && <p className="formerr" role="alert">{err}</p>}
           <Field label="帳號" type="email" ph="請輸入 email" value={email} onChange={setEmail} autoComplete="username" maxLength={100} />
           <Field label="密碼" type="password" ph="請輸入密碼" value={pw} onChange={setPw} autoComplete="current-password" maxLength={100} />
-          <div className="row"><Ck on={remember} onChange={setRemember}>記住我</Ck>{!isAdmin && <Link className="tlink" to="/Forgotpw" state={{ owner }}>忘記密碼</Link>}</div>
+          <div className="arow"><Ck on={remember} onChange={setRemember}>記住我</Ck>{!isAdmin && <Link className="tlink" to="/Forgotpw" state={{ owner }}>忘記密碼</Link>}</div>
           <button className="btn btn-p btn-w" type="submit" disabled={busy}><span>{busy ? "登入中…" : "登入"}</span></button>
           {isAdmin
             ? <><div className="or">管理者帳號</div><p className="ownote">管理者帳號由平台建立，不開放註冊。忘記密碼請聯絡系統管理員。</p></>

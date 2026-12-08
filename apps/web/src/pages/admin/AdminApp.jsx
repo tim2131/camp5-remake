@@ -9,7 +9,7 @@ import { Loading } from "../../components/ui";
 import { AdminHome, AdminCamps, AdminProducts, AdminProductEdit, AdminBookings, AdminOrders, AdminMembers, AdminOwners, AdminPromos, AdminActs, AdminReviews, AdminMessages, AdminLogs } from "./AdminPages";
 import "../../styles/admin.css";
 
-export const NAV = [
+const NAV = [
   [null, [["/admin", "營運總覽", "home"]]],
   ["營地與訂位", [["/admin/camps", "營地管理", "tent", "pendingCamps"], ["/admin/bookings", "訂位紀錄", "cal"], ["/admin/acts", "加購活動", "gift"]]],
   ["商品與訂單", [["/admin/products", "商品管理", "box"], ["/admin/orders", "商品訂單", "truck", "toShip"]]],
@@ -72,7 +72,7 @@ export default function AdminApp() {
           <div className="adm-who">
             <span className="ava" aria-hidden="true">{admin.name.slice(0, 1)}</span>
             <span className="nm">{admin.name}<small>{admin.email}</small></span>
-            <button type="button" className="abtn o sm" onClick={out}><Icon n="out" />登出</button>
+            <button type="button" className="btn abtn o sm" onClick={out}><Icon n="out" />登出</button>
           </div>
         </header>
         <main className="adm-body" id="main">

@@ -5,6 +5,8 @@ import react from "@vitejs/plugin-react";
 // DOCKER_POLL=1：Docker 掛載的資料夾收不到檔案變更通知，改用輪詢
 export default defineConfig({
   plugins: [react()],
+  // Bootstrap 5.3 的 Sass 原始碼還用 @import 等舊語法：只隱藏套件內的提醒，自己的檔案照常檢查
+  css: { preprocessorOptions: { scss: { api: "modern-compiler", quietDeps: true, silenceDeprecations: ["import", "global-builtin", "color-functions", "legacy-js-api"] } } },
   server: {
     port: 5173,
     proxy: { "/api": { target: process.env.VITE_API_TARGET || "http://localhost:3002", changeOrigin: false } },

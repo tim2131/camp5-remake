@@ -29,7 +29,7 @@ export function useFav(kind, id, init, n0) {
 }
 
 /** 卡片標籤：縣市（地址）、環境、帳型都由營地資料自動產生；帳型有多種時顯示「第一種 +N」 */
-export const TentTag = ({ c }) => {
+const TentTag = ({ c }) => {
   const names = c.tentNames?.length ? c.tentNames : c.tent ? [c.tent] : [];
   if (!names.length) return null;
   return <span className="tg" title={names.length > 1 ? `帳型：${names.join("、")}` : undefined}>{names[0]}{names.length > 1 && <em className="more">+{names.length - 1}</em>}</span>;

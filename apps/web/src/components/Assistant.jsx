@@ -14,7 +14,7 @@ const seen = () => { try { return !!localStorage.getItem(KEY); } catch { return 
 const markSeen = () => { try { localStorage.setItem(KEY, "1"); } catch { /* 無痕模式存不了：只是下次還會再出現 */ } };
 
 /** 導覽內容（原型也用同一份文字） */
-export const WELCOME = {
+const WELCOME = {
   eyebrow: "第一次來嗎？",
   title: "森活營家是環保露營訂位平台",
   flow: [["tent", "預訂營位"], ["recycle", "退房交回收物"], ["gift", "點數換露營用品"]],
@@ -122,7 +122,7 @@ export default function Assistant() {
           <div className="as-foot">
             {msgs.length < 2 && <div className="as-chips">{ASK.map((t) => <button type="button" key={t} onClick={() => ask(t)} disabled={busy}>{t}</button>)}</div>}
             <form className="as-form" onSubmit={(e) => { e.preventDefault(); ask(q); }}>
-              <label htmlFor="as-q" className="sr">問小蛙</label>
+              <label htmlFor="as-q" className="visually-hidden">問小蛙</label>
               <input id="as-q" ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} maxLength={200} placeholder="例如：12/20 台中還有空位嗎？" autoComplete="off" enterKeyHint="send" />
               <button type="submit" className="as-send" disabled={busy || !q.trim()} aria-label="送出問題"><Icon n="right" w={18} /></button>
             </form>

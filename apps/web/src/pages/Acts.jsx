@@ -83,7 +83,7 @@ export function ActDetail() {
             <div data-rv="up" style={{ "--d": ".3s" }}><img src="/img/step3.png" alt="" /><b>點數兌換商品</b><p>審核後點數入帳，1 點可折 NT$1 或直接兌換商品</p></div>
           </div>
           <div className="panel" style={{ marginTop: 30 }} data-rv="up"><h3>點數怎麼算</h3>
-            <div style={{ overflowX: "auto" }}><table className="tbl"><thead><tr><th>回收物</th><th>標準</th><th>點數</th></tr></thead><tbody>
+            <div style={{ overflowX: "auto" }}><table className="table tbl"><thead><tr><th>回收物</th><th>標準</th><th>點數</th></tr></thead><tbody>
               <tr><td>寶特瓶、鋁罐</td><td>每 10 個</td><td>5 點</td></tr><tr><td>玻璃瓶</td><td>每 5 個</td><td>5 點</td></tr><tr><td>紙類</td><td>每袋（約 2 公斤）</td><td>5 點</td></tr><tr><td>參加營地淨灘、淨山</td><td>每次</td><td>10 點</td></tr></tbody></table></div>
             <p className="sub" style={{ fontSize: 12.5, marginTop: 10 }}>每次入住最多 30 點，點數有效期限 2 年。</p></div>
         </div>

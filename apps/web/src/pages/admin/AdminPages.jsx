@@ -13,7 +13,7 @@ const dt = (s) => String(s || "").slice(0, 16).replace(/-/g, "/");
 const day = (s) => String(s || "").slice(0, 10).replace(/-/g, "/");
 const ROLE = { member: "會員", owner: "營主", admin: "管理者" };
 const tone = (s) => (/上架中|已完成|已核發|已處理|已出貨|啟用|通過/.test(s) ? "ok" : /審核中|待|今日|未處理/.test(s) ? "wait" : /入住中/.test(s) ? "live" : /退回|停權|取消|停用|鎖定|隱藏/.test(s) ? "bad" : "");
-export const Badge = ({ s, t }) => <span className={"abadge " + (t ?? tone(s))}>{s}</span>;
+const Badge = ({ s, t }) => <span className={"abadge " + (t ?? tone(s))}>{s}</span>;
 const Tag = ({ tag }) => (tag ? <span className={"abadge tag" + (tag === "主打" ? 2 : 1)}>{tag}</span> : <span className="abadge">無</span>);
 const Empty = ({ children = "沒有符合的資料" }) => <div className="aempty">{children}</div>;
 const Head = ({ title, sub, children }) => <div className="adm-h"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{children && <div className="acts">{children}</div>}</div>;
@@ -37,7 +37,7 @@ function useQueryState(defaults) {
 function Search({ value, onChange, ph }) {
   const [t, setT] = useState(value || "");
   useEffect(() => { setT(value || ""); }, [value]);
-  return <form className="grow" style={{ display: "flex", gap: 8 }} onSubmit={(e) => { e.preventDefault(); onChange(t.trim()); }}><input className="ainp" placeholder={ph} value={t} maxLength={30} onChange={(e) => setT(e.target.value)} aria-label={ph} /><button className="abtn o" type="submit"><Icon n="search" />搜尋</button></form>;
+  return <form className="grow" style={{ display: "flex", gap: 8 }} onSubmit={(e) => { e.preventDefault(); onChange(t.trim()); }}><input className="form-control ainp" placeholder={ph} value={t} maxLength={30} onChange={(e) => setT(e.target.value)} aria-label={ph} /><button className="btn abtn o" type="submit"><Icon n="search" />搜尋</button></form>;
 }
 /** 分頁頁籤（可帶筆數） */
 function Tabs({ items, value, onChange, counts }) {
@@ -46,7 +46,7 @@ function Tabs({ items, value, onChange, counts }) {
 /** 期間篩選 */
 const RANGES = [["", "全部期間"], ["3m", "近 3 個月"], ["6m", "近 6 個月"], ["year", "今年"], ["lastyear", "去年"]];
 function Range({ value, onChange, label }) {
-  return <select className="ainp" style={{ width: 150 }} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>{RANGES.map(([k, t]) => <option key={k} value={k}>{k ? `${label}・${t}` : `${label}・全部`}</option>)}</select>;
+  return <select className="form-select ainp" style={{ width: 150 }} value={value} onChange={(e) => onChange(e.target.value)} aria-label={label}>{RANGES.map(([k, t]) => <option key={k} value={k}>{k ? `${label}・${t}` : `${label}・全部`}</option>)}</select>;
 }
 /** 篩選結果有幾筆＋一鍵清除 */
 function Found({ n, total, onClear }) {
@@ -95,9 +95,9 @@ export function AdminHome() {
           <h2>待辦事項</h2>
           {!d.pending.length && !d.ship.length && !k.messages ? <Empty>目前沒有待辦事項</Empty> : (
             <ul className="alog">
-              {d.pending.map((c) => <li key={"c" + c.id}><Badge s="待審核" /><span><b style={{ fontWeight: 500 }}>{c.name}</b><span className="d">　{c.owner} 送出</span></span><Link className="abtn o xs" to="/admin/camps?tab=review">審核</Link></li>)}
-              {d.ship.map((o) => <li key={o.no}><Badge s="待出貨" /><span><b style={{ fontWeight: 500 }}>{o.no}</b><span className="d">　{o.name}・{o.ship}・{fmt(o.total)}</span></span><Link className="abtn o xs" to="/admin/orders?st=ship">出貨</Link></li>)}
-              {k.messages > 0 && <li><Badge s="未處理" /><span>{k.messages} 則客服訊息</span><Link className="abtn o xs" to="/admin/messages">查看</Link></li>}
+              {d.pending.map((c) => <li key={"c" + c.id}><Badge s="待審核" /><span><b style={{ fontWeight: 500 }}>{c.name}</b><span className="d">　{c.owner} 送出</span></span><Link className="btn abtn o xs" to="/admin/camps?tab=review">審核</Link></li>)}
+              {d.ship.map((o) => <li key={o.no}><Badge s="待出貨" /><span><b style={{ fontWeight: 500 }}>{o.no}</b><span className="d">　{o.name}・{o.ship}・{fmt(o.total)}</span></span><Link className="btn abtn o xs" to="/admin/orders?st=ship">出貨</Link></li>)}
+              {k.messages > 0 && <li><Badge s="未處理" /><span>{k.messages} 則客服訊息</span><Link className="btn abtn o xs" to="/admin/messages">查看</Link></li>}
             </ul>)}
         </div>
       </div>
@@ -131,10 +131,10 @@ function CampReview({ id, onDone }) {
         <dt>帳型</dt><dd>{c.tents.length ? c.tents.map((t) => `${t.name}（${t.type}・平日 ${t.weekday}／假日 ${t.holiday}・${t.qty} 帳）`).join("、") : <span style={{ color: "#B4462B" }}>尚未設定帳型</span>}</dd>
         <dt>介紹</dt><dd>{c.intro}</dd>{c.note && <><dt>上次退回</dt><dd>{c.note}</dd></>}
       </dl>
-      {review && <div style={{ marginTop: 16 }}><Fld label="退回原因（退回時必填，營主會看到）" err={err}><textarea className="ainp" value={note} maxLength={200} onChange={(e) => { setNote(e.target.value); setErr(""); }} placeholder="例如：照片太少，請補上衛浴與營位照片" /></Fld></div>}
+      {review && <div style={{ marginTop: 16 }}><Fld label="退回原因（退回時必填，營主會看到）" err={err}><textarea className="form-control ainp" value={note} maxLength={200} onChange={(e) => { setNote(e.target.value); setErr(""); }} placeholder="例如：照片太少，請補上衛浴與營位照片" /></Fld></div>}
       <div className="abar">
-        <button type="button" className="abtn o" onClick={ui.close}>關閉</button>
-        {review && <><button type="button" className="abtn d" onClick={() => go(false)}>退回</button><button type="button" className="abtn" onClick={() => go(true)}>審核通過並上架</button></>}
+        <button type="button" className="btn abtn o" onClick={ui.close}>關閉</button>
+        {review && <><button type="button" className="btn abtn d" onClick={() => go(false)}>退回</button><button type="button" className="btn abtn" onClick={() => go(true)}>審核通過並上架</button></>}
       </div>
     </>
   );
@@ -160,23 +160,23 @@ export function AdminCamps({ onChange }) {
         <div className="atabs" role="tablist">{tabs.map(([k, t]) => <button type="button" role="tab" key={k} aria-selected={q.tab === k} className={q.tab === k ? "on" : ""} onClick={() => setQ({ tab: k })}>{t}<em>{count(k)}</em></button>)}</div>
         <div className="afilters"><Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋營地名稱、營主、縣市" /></div>
         {!list ? <Loading h={200} /> : !rows.length ? <Empty /> : (
-          <div className="atw"><table className="atable cards">
+          <div className="atw"><table className="table atable cards">
             <thead><tr><th>營地</th><th>營主</th><th className="nw">狀態</th><th className="nw">主打標籤</th><th className="num">評分</th><th className="num">訂位</th><th className="num">最低價</th><th></th></tr></thead>
             <tbody>{cur.map((c) => (
               <tr key={c.id}>
                 <td className="main"><div className="cellx"><img className="thumb" src={pic(c.img)} alt="" /><div><b>{c.name}</b><small>{c.county}・{c.tents} 種帳型{c.valid === 3 && c.note ? `・退回：${c.note}` : ""}</small></div></div></td>
                 <td data-label="營主" className="nw">{c.owner}</td>
                 <td data-label="狀態"><Badge s={c.st} /></td>
-                <td data-label="主打標籤"><select className="ainp" style={{ width: 96, height: 30 }} value={c.tag} onChange={(e) => setTag(c, e.target.value)} disabled={c.valid !== 1} aria-label={`${c.name} 標籤`}><option value={0}>無</option><option value={2}>主打</option><option value={1}>促銷</option></select></td>
+                <td data-label="主打標籤"><select className="form-select ainp" style={{ width: 96, height: 30 }} value={c.tag} onChange={(e) => setTag(c, e.target.value)} disabled={c.valid !== 1} aria-label={`${c.name} 標籤`}><option value={0}>無</option><option value={2}>主打</option><option value={1}>促銷</option></select></td>
                 <td data-label="評分" className="num">{c.stars ? c.stars.toFixed(1) : "—"}</td>
                 <td data-label="訂位" className="num">{c.orders.toLocaleString()}</td>
                 <td data-label="最低價" className="num">{fmt(c.price)}</td>
                 <td className="ops">
-                  {c.valid === 2 ? <button type="button" className="abtn sm" onClick={() => review(c)}>審核</button>
-                    : <button type="button" className="abtn o sm" onClick={() => review(c)}>查看</button>}
-                  {c.valid === 1 && <button type="button" className="abtn d sm" onClick={() => suspend(c)}>停權</button>}
-                  {c.valid === 4 && <button type="button" className="abtn o sm" onClick={() => patch(c, { valid: 1 }, "已恢復上架")}>恢復上架</button>}
-                  {c.valid === 1 && <a className="abtn o sm" href={`/camp/${c.id}`} target="_blank" rel="noopener">前台</a>}
+                  {c.valid === 2 ? <button type="button" className="btn abtn sm" onClick={() => review(c)}>審核</button>
+                    : <button type="button" className="btn abtn o sm" onClick={() => review(c)}>查看</button>}
+                  {c.valid === 1 && <button type="button" className="btn abtn d sm" onClick={() => suspend(c)}>停權</button>}
+                  {c.valid === 4 && <button type="button" className="btn abtn o sm" onClick={() => patch(c, { valid: 1 }, "已恢復上架")}>恢復上架</button>}
+                  {c.valid === 1 && <a className="btn abtn o sm" href={`/camp/${c.id}`} target="_blank" rel="noopener">前台</a>}
                 </td>
               </tr>))}</tbody>
           </table></div>)}
@@ -201,16 +201,16 @@ export function AdminProducts() {
   const patch = async (p, body, msg) => { try { await api.patch(`/admin/products/${p.id}`, body); ui.toast(msg); reload(); } catch (e) { ui.toast(errMsg(e)); } };
   return (
     <>
-      <Head title="商品管理" sub="平台販售的環保商品：價格、兌換點數、庫存、上下架與主打"><button type="button" className="abtn" onClick={() => nav("/admin/products/new")}><Icon n="plus" />新增商品</button></Head>
+      <Head title="商品管理" sub="平台販售的環保商品：價格、兌換點數、庫存、上下架與主打"><button type="button" className="btn abtn" onClick={() => nav("/admin/products/new")}><Icon n="plus" />新增商品</button></Head>
       <div className="acard2">
         <Tabs items={PT} value={q.st} onChange={(k) => setQ({ st: k })} counts={list && countBy(base, PT, stOk)} />
         <div className="afilters">
           <Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋商品名稱" />
-          <select className="ainp" style={{ width: 150 }} value={q.cat} onChange={(e) => setQ({ cat: e.target.value })} aria-label="商品分類"><option value="">所有分類</option>{cats.map((c) => <option key={c}>{c}</option>)}</select>
+          <select className="form-select ainp" style={{ width: 150 }} value={q.cat} onChange={(e) => setQ({ cat: e.target.value })} aria-label="商品分類"><option value="">所有分類</option>{cats.map((c) => <option key={c}>{c}</option>)}</select>
         </div>
         {list && <Found n={rows.length} total={list.length} onClear={() => setQ({ st: "all", q: "", cat: "" })} />}
         {!list ? <Loading h={200} /> : !rows.length ? <Empty /> : (
-          <div className="atw"><table className="atable cards">
+          <div className="atw"><table className="table atable cards">
             <thead><tr><th>商品</th><th className="num">售價</th><th className="num">兌換點數</th><th className="num">庫存</th><th className="num">已售出</th><th className="nw">主打標籤</th><th className="nw">上架</th><th></th></tr></thead>
             <tbody>{cur.map((p) => (
               <tr key={p.id}>
@@ -219,9 +219,9 @@ export function AdminProducts() {
                 <td data-label="兌換點數" className="num">{p.pts ? `${p.pts} 點` : "不可兌換"}</td>
                 <td data-label="庫存" className="num" style={p.stock < 10 ? { color: "#B4462B" } : undefined}>{p.stock}</td>
                 <td data-label="已售出" className="num">{p.sold}</td>
-                <td data-label="主打標籤"><select className="ainp" style={{ width: 96, height: 30 }} value={p.tag} onChange={(e) => patch(p, { tag: Number(e.target.value) }, "標籤已更新，首頁熱門商品會跟著調整")} aria-label={`${p.name} 標籤`}><option value={0}>無</option><option value={2}>主打</option><option value={1}>促銷</option></select></td>
+                <td data-label="主打標籤"><select className="form-select ainp" style={{ width: 96, height: 30 }} value={p.tag} onChange={(e) => patch(p, { tag: Number(e.target.value) }, "標籤已更新，首頁熱門商品會跟著調整")} aria-label={`${p.name} 標籤`}><option value={0}>無</option><option value={2}>主打</option><option value={1}>促銷</option></select></td>
                 <td data-label="上架"><button type="button" className={"aswitch" + (p.valid ? " on" : "")} role="switch" aria-checked={!!p.valid} aria-label={`${p.name} 上架`} onClick={() => patch(p, { valid: p.valid ? 0 : 1 }, p.valid ? "已下架，前台不再顯示" : "已上架")}></button></td>
-                <td className="ops"><button type="button" className="abtn o sm" onClick={() => nav(`/admin/products/${p.id}`)}>編輯</button></td>
+                <td className="ops"><button type="button" className="btn abtn o sm" onClick={() => nav(`/admin/products/${p.id}`)}>編輯</button></td>
               </tr>))}</tbody>
           </table></div>)}
         {!!rows.length && <Pager d={pd} onPage={(n) => setQ({ page: String(n) })} />}
@@ -269,26 +269,26 @@ export function AdminProductEdit() {
   };
   return (
     <>
-      <Head title={isNew ? "新增商品" : "編輯商品"} sub={isNew ? "新增後會立即上架到商城" : `商品編號 ${id}`}><button type="button" className="abtn o" onClick={() => nav("/admin/products")}>取消</button><button type="button" className="abtn" disabled={busy} onClick={save}>{isNew ? "新增並上架" : "儲存變更"}</button></Head>
+      <Head title={isNew ? "新增商品" : "編輯商品"} sub={isNew ? "新增後會立即上架到商城" : `商品編號 ${id}`}><button type="button" className="btn abtn o" onClick={() => nav("/admin/products")}>取消</button><button type="button" className="btn abtn" disabled={busy} onClick={save}>{isNew ? "新增並上架" : "儲存變更"}</button></Head>
       <div className="agrid2">
         <div>
           <div className="acard2"><h2>基本資料</h2>
-            <Fld label="商品名稱" err={errs.name}><input className="ainp" value={f.name} maxLength={40} onChange={(e) => set("name")(e.target.value)} /></Fld>
+            <Fld label="商品名稱" err={errs.name}><input className="form-control ainp" value={f.name} maxLength={40} onChange={(e) => set("name")(e.target.value)} /></Fld>
             <div className="af2">
-              <Fld label="分類"><select className="ainp" value={f.catId} onChange={(e) => set("catId")(e.target.value)}>{cats.pcate.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Fld>
-              <Fld label="主打標籤"><select className="ainp" value={f.tag} onChange={(e) => set("tag")(e.target.value)}><option value={0}>無</option><option value={2}>主打</option><option value={1}>促銷</option></select></Fld>
-              <Fld label="售價（NT$）" err={errs.price}><input className="ainp" type="number" min={1} value={f.price} onChange={(e) => set("price")(e.target.value)} /></Fld>
-              <Fld label="原價（促銷時填，沒有填 0）" err={errs.old}><input className="ainp" type="number" min={0} value={f.old} onChange={(e) => set("old")(e.target.value)} /></Fld>
-              <Fld label="兌換點數（0＝不能兌換）"><input className="ainp" type="number" min={0} value={f.pts} onChange={(e) => set("pts")(e.target.value)} /></Fld>
-              <Fld label="庫存"><input className="ainp" type="number" min={0} value={f.stock} onChange={(e) => set("stock")(e.target.value)} /></Fld>
+              <Fld label="分類"><select className="form-select ainp" value={f.catId} onChange={(e) => set("catId")(e.target.value)}>{cats.pcate.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></Fld>
+              <Fld label="主打標籤"><select className="form-select ainp" value={f.tag} onChange={(e) => set("tag")(e.target.value)}><option value={0}>無</option><option value={2}>主打</option><option value={1}>促銷</option></select></Fld>
+              <Fld label="售價（NT$）" err={errs.price}><input className="form-control ainp" type="number" min={1} value={f.price} onChange={(e) => set("price")(e.target.value)} /></Fld>
+              <Fld label="原價（促銷時填，沒有填 0）" err={errs.old}><input className="form-control ainp" type="number" min={0} value={f.old} onChange={(e) => set("old")(e.target.value)} /></Fld>
+              <Fld label="兌換點數（0＝不能兌換）"><input className="form-control ainp" type="number" min={0} value={f.pts} onChange={(e) => set("pts")(e.target.value)} /></Fld>
+              <Fld label="庫存"><input className="form-control ainp" type="number" min={0} value={f.stock} onChange={(e) => set("stock")(e.target.value)} /></Fld>
             </div>
-            <Fld label="商品介紹" err={errs.intro}><textarea className="ainp" value={f.intro} maxLength={1000} onChange={(e) => set("intro")(e.target.value)} /></Fld>
+            <Fld label="商品介紹" err={errs.intro}><textarea className="form-control ainp" value={f.intro} maxLength={1000} onChange={(e) => set("intro")(e.target.value)} /></Fld>
           </div>
           <div className="acard2"><h2>商品特色<button type="button" onClick={() => setF((x) => ({ ...x, feats: x.feats.concat("") }))} disabled={f.feats.length >= 8}>＋ 新增一行</button></h2>
-            {f.feats.map((x, i) => <div key={i} style={{ display: "flex", gap: 8, marginBottom: 8 }}><input className="ainp" value={x} maxLength={60} placeholder="例如：可壓縮到 5 公分高" onChange={(e) => listSet("feats", i, e.target.value)} aria-label={`特色 ${i + 1}`} /><button type="button" className="abtn d sm" onClick={() => setF((y) => ({ ...y, feats: y.feats.filter((_, j) => j !== i) }))} aria-label="刪除">刪除</button></div>)}
+            {f.feats.map((x, i) => <div key={i} style={{ display: "flex", gap: 8, marginBottom: 8 }}><input className="form-control ainp" value={x} maxLength={60} placeholder="例如：可壓縮到 5 公分高" onChange={(e) => listSet("feats", i, e.target.value)} aria-label={`特色 ${i + 1}`} /><button type="button" className="btn abtn d sm" onClick={() => setF((y) => ({ ...y, feats: y.feats.filter((_, j) => j !== i) }))} aria-label="刪除">刪除</button></div>)}
           </div>
           <div className="acard2"><h2>尺寸規格<button type="button" onClick={() => setF((x) => ({ ...x, spec: x.spec.concat([["", ""]]) }))} disabled={f.spec.length >= 8}>＋ 新增一行</button></h2>
-            {f.spec.map(([k, v], i) => <div key={i} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,2fr) auto", gap: 8, marginBottom: 8 }}><input className="ainp" value={k} maxLength={12} placeholder="項目，例如：重量" onChange={(e) => listSet("spec", i, [e.target.value, v])} aria-label="規格項目" /><input className="ainp" value={v} maxLength={40} placeholder="內容，例如：160 g" onChange={(e) => listSet("spec", i, [k, e.target.value])} aria-label="規格內容" /><button type="button" className="abtn d sm" onClick={() => setF((y) => ({ ...y, spec: y.spec.filter((_, j) => j !== i) }))}>刪除</button></div>)}
+            {f.spec.map(([k, v], i) => <div key={i} style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,2fr) auto", gap: 8, marginBottom: 8 }}><input className="form-control ainp" value={k} maxLength={12} placeholder="項目，例如：重量" onChange={(e) => listSet("spec", i, [e.target.value, v])} aria-label="規格項目" /><input className="form-control ainp" value={v} maxLength={40} placeholder="內容，例如：160 g" onChange={(e) => listSet("spec", i, [k, e.target.value])} aria-label="規格內容" /><button type="button" className="btn abtn d sm" onClick={() => setF((y) => ({ ...y, spec: y.spec.filter((_, j) => j !== i) }))}>刪除</button></div>)}
           </div>
         </div>
         <div>
@@ -297,9 +297,9 @@ export function AdminProductEdit() {
             {f.colors.map((c, i) => (
               <div key={i} style={{ border: "1px solid var(--a-line)", borderRadius: 8, padding: 10, marginBottom: 10 }}>
                 <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 44px auto", gap: 8, alignItems: "center" }}>
-                  <input className="ainp" value={c.n} maxLength={20} placeholder="顏色名稱" onChange={(e) => listSet("colors", i, { ...c, n: e.target.value })} aria-label="顏色名稱" />
+                  <input className="form-control ainp" value={c.n} maxLength={20} placeholder="顏色名稱" onChange={(e) => listSet("colors", i, { ...c, n: e.target.value })} aria-label="顏色名稱" />
                   <input type="color" value={c.c} onChange={(e) => listSet("colors", i, { ...c, c: e.target.value.toUpperCase() })} aria-label="色碼" style={{ width: 44, height: 36, border: "1px solid var(--a-line)", borderRadius: 6, padding: 2, background: "#fff" }} />
-                  <button type="button" className="abtn d sm" disabled={f.colors.length <= 1} onClick={() => setF((y) => ({ ...y, colors: y.colors.filter((_, j) => j !== i) }))}>刪除</button>
+                  <button type="button" className="btn abtn d sm" disabled={f.colors.length <= 1} onClick={() => setF((y) => ({ ...y, colors: y.colors.filter((_, j) => j !== i) }))}>刪除</button>
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(6,minmax(0,1fr))", gap: 6, marginTop: 8 }}>
                   {PHOTOS.map((m) => <button type="button" key={m} onClick={() => listSet("colors", i, { ...c, img: m })} aria-label={`選擇照片 ${m}`} aria-pressed={c.img === m} style={{ padding: 0, border: c.img === m ? "2px solid var(--dg)" : "2px solid transparent", borderRadius: 4, background: "none", cursor: "pointer" }}><img src={pic(m)} alt="" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", display: "block", borderRadius: 2 }} /></button>)}
@@ -308,7 +308,7 @@ export function AdminProductEdit() {
           </div>
           <div className="acard2"><h2>規格選項<button type="button" onClick={() => setF((x) => ({ ...x, sizes: x.sizes.concat("") }))} disabled={f.sizes.length >= 8}>＋ 新增規格</button></h2>
             {errs.sizes && <p style={{ color: "#B4462B", fontSize: 12, margin: "0 0 8px" }}>{errs.sizes}</p>}
-            {f.sizes.map((s, i) => <div key={i} style={{ display: "flex", gap: 8, marginBottom: 8 }}><input className="ainp" value={s} maxLength={20} placeholder="例如：350ml、M、單人" onChange={(e) => listSet("sizes", i, e.target.value)} aria-label={`規格 ${i + 1}`} /><button type="button" className="abtn d sm" disabled={f.sizes.length <= 1} onClick={() => setF((y) => ({ ...y, sizes: y.sizes.filter((_, j) => j !== i) }))}>刪除</button></div>)}
+            {f.sizes.map((s, i) => <div key={i} style={{ display: "flex", gap: 8, marginBottom: 8 }}><input className="form-control ainp" value={s} maxLength={20} placeholder="例如：350ml、M、單人" onChange={(e) => listSet("sizes", i, e.target.value)} aria-label={`規格 ${i + 1}`} /><button type="button" className="btn abtn d sm" disabled={f.sizes.length <= 1} onClick={() => setF((y) => ({ ...y, sizes: y.sizes.filter((_, j) => j !== i) }))}>刪除</button></div>)}
           </div>
         </div>
       </div>
@@ -331,7 +331,7 @@ export function AdminBookings() {
           <Range value={q.range} onChange={(v) => setQ({ range: v })} label="入住日" />
         </div>
         {!d ? <Loading h={200} /> : !d.data.length ? <Empty /> : (
-          <div className="atw"><table className="atable cards">
+          <div className="atw"><table className="table atable cards">
             <thead><tr><th>訂單</th><th>營地</th><th>旅客</th><th className="nw">入住期間</th><th className="num">金額</th><th className="nw">狀態</th><th className="nw">回收</th></tr></thead>
             <tbody>{d.data.map((o) => (
               <tr key={o.no}>
@@ -371,7 +371,7 @@ export function AdminOrders({ onChange }) {
           <Range value={q.range} onChange={(v) => setQ({ range: v })} label="訂購日" />
         </div>
         {!list ? <Loading h={200} /> : !list.length ? <Empty /> : (
-          <div className="atw"><table className="atable cards">
+          <div className="atw"><table className="table atable cards">
             <thead><tr><th>訂單</th><th>會員</th><th>商品</th><th>取貨</th><th className="num">金額</th><th className="nw">狀態</th><th></th></tr></thead>
             <tbody>{list.map((o) => (
               <tr key={o.no}>
@@ -381,7 +381,7 @@ export function AdminOrders({ onChange }) {
                 <td data-label="取貨">{o.ship}<small className="sub2">{o.receiver}・{o.phone}</small></td>
                 <td data-label="金額" className="num">{fmt(o.total)}{o.pts > 0 && <small className="sub2">＋{o.pts} 點</small>}</td>
                 <td data-label="狀態"><Badge s={o.st} /></td>
-                <td className="ops">{o.sid === 6 && <button type="button" className="abtn sm" onClick={() => move(o, 5)}>出貨</button>}{o.sid === 5 && <button type="button" className="abtn o sm" onClick={() => move(o, 8)}>完成</button>}</td>
+                <td className="ops">{o.sid === 6 && <button type="button" className="btn abtn sm" onClick={() => move(o, 5)}>出貨</button>}{o.sid === 5 && <button type="button" className="btn abtn o sm" onClick={() => move(o, 8)}>完成</button>}</td>
               </tr>))}</tbody>
           </table></div>)}
         <Pager d={d} onPage={(p) => setQ({ page: String(p) })} />
@@ -416,16 +416,16 @@ function MemberDetail({ id, onDone }) {
       {u.editable ? (
         <div className="acard2" style={{ padding: 14 }}>
           <h2 style={{ marginBottom: 10 }}>調整點數</h2>
-          <div className="af2"><Fld label="點數（扣點填負數）"><input className="ainp" type="number" min={-500} max={500} value={pts} onChange={(e) => { setPts(e.target.value); setErr(""); }} placeholder="例如 20 或 -10" /></Fld>
-            <Fld label="原因（會寫進會員的點數紀錄）"><input className="ainp" value={note} maxLength={40} onChange={(e) => { setNote(e.target.value); setErr(""); }} placeholder="例如：客服補償" /></Fld></div>
+          <div className="af2"><Fld label="點數（扣點填負數）"><input className="form-control ainp" type="number" min={-500} max={500} value={pts} onChange={(e) => { setPts(e.target.value); setErr(""); }} placeholder="例如 20 或 -10" /></Fld>
+            <Fld label="原因（會寫進會員的點數紀錄）"><input className="form-control ainp" value={note} maxLength={40} onChange={(e) => { setNote(e.target.value); setErr(""); }} placeholder="例如：客服補償" /></Fld></div>
           {err && <p style={{ color: "#B4462B", fontSize: 12.5, margin: "0 0 8px" }}>{err}</p>}
-          <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>{u.locked && <button type="button" className="abtn o sm" onClick={unlock}>解除鎖定</button>}<button type="button" className="abtn sm" onClick={adjust}>確認調整</button></div>
+          <div style={{ display: "flex", gap: 8, justifyContent: "flex-end" }}>{u.locked && <button type="button" className="btn abtn o sm" onClick={unlock}>解除鎖定</button>}<button type="button" className="btn abtn sm" onClick={adjust}>確認調整</button></div>
         </div>) : <p style={{ fontSize: 12.5, color: "#9C9886", margin: "0 0 12px" }}>平台既有會員在示範環境中是唯讀的；可以對這個示範環境的會員（例如林小葉、新註冊的會員）調整點數。</p>}
       <div className="agrid2" style={{ marginTop: 14, gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)" }}>
         <div><h4 style={{ margin: "0 0 6px", fontSize: 13.5, fontWeight: 500 }}>點數紀錄</h4><ul className="alog">{u.log.slice(0, 8).map((l, i) => <li key={i}><span className="t">{day(l.d)}</span><span>{l.t}</span><b style={{ fontWeight: 500, color: l.v > 0 ? "var(--g3)" : "var(--or)" }}>{l.v > 0 ? "+" : ""}{l.v}</b></li>)}</ul></div>
         <div><h4 style={{ margin: "0 0 6px", fontSize: 13.5, fontWeight: 500 }}>最近訂位</h4>{u.bookings.length ? <ul className="alog">{u.bookings.slice(0, 6).map((b) => <li key={b.no}><span className="t">{day(b.inD)}</span><span>{b.camp}</span><Badge s={b.st} /></li>)}</ul> : <p style={{ color: "#9C9886", fontSize: 12.5 }}>沒有訂位</p>}</div>
       </div>
-      <div className="abar"><button type="button" className="abtn o" onClick={ui.close}>關閉</button></div>
+      <div className="abar"><button type="button" className="btn abtn o" onClick={ui.close}>關閉</button></div>
     </>
   );
 }
@@ -441,7 +441,7 @@ export function AdminMembers() {
         <div className="atabs" role="tablist">{[["", "全部會員"], ["sandbox", "這個示範環境的會員"]].map(([k, t]) => <button type="button" role="tab" key={k} aria-selected={q.scope === k} className={q.scope === k ? "on" : ""} onClick={() => setQ({ scope: k })}>{t}</button>)}</div>
         <div className="afilters"><Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋姓名、Email、手機" /></div>
         {!d ? <Loading h={200} /> : !d.data.length ? <Empty /> : (
-          <div className="atw"><table className="atable cards">
+          <div className="atw"><table className="table atable cards">
             <thead><tr><th>會員</th><th className="nw">等級</th><th className="num">點數</th><th className="num">累積消費</th><th className="num">訂位</th><th className="nw">加入日期</th><th></th></tr></thead>
             <tbody>{d.data.map((u) => (
               <tr key={u.id}>
@@ -451,7 +451,7 @@ export function AdminMembers() {
                 <td data-label="累積消費" className="num">{fmt(u.total)}</td>
                 <td data-label="訂位" className="num">{u.bookings}</td>
                 <td data-label="加入日期" className="nw">{day(u.created)}</td>
-                <td className="ops"><button type="button" className="abtn o sm" onClick={() => ui.modal(<MemberDetail id={u.id} onDone={reload} />, "adm-modal")}>查看</button></td>
+                <td className="ops"><button type="button" className="btn abtn o sm" onClick={() => ui.modal(<MemberDetail id={u.id} onDone={reload} />, "adm-modal")}>查看</button></td>
               </tr>))}</tbody>
           </table></div>)}
         <Pager d={d} onPage={(p) => setQ({ page: String(p) })} />
@@ -478,7 +478,7 @@ export function AdminOwners() {
         <div className="afilters"><Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋營主、公司、Email、營地名稱" /></div>
         {list && <Found n={rows.length} total={list.length} onClear={() => setQ({ st: "", q: "" })} />}
         {!list ? <Loading h={200} /> : !rows.length ? <Empty /> : (
-          <div className="atw"><table className="atable cards">
+          <div className="atw"><table className="table atable cards">
             <thead><tr><th>營主</th><th>聯絡方式</th><th>營地</th><th className="nw">加入日期</th></tr></thead>
             <tbody>{cur.map((o) => (
               <tr key={o.id}>
@@ -510,15 +510,15 @@ function PromoForm({ onDone }) {
     <>
       <h3>建立優惠代碼</h3><p className="lead">會員在「會員中心 → 優惠券」輸入代碼就能領取</p>
       <div className="af2">
-        <Fld label="代碼（英文或數字）"><input className="ainp" value={f.code} maxLength={20} onChange={set("code")} placeholder="例如 SUMMER300" /></Fld>
-        <Fld label="優惠名稱"><input className="ainp" value={f.name} maxLength={30} onChange={set("name")} placeholder="例如 夏季露營禮" /></Fld>
-        <Fld label="折抵金額（NT$）"><input className="ainp" type="number" min={10} max={5000} value={f.discount} onChange={set("discount")} /></Fld>
-        <Fld label="最低消費（沒有填 0）"><input className="ainp" type="number" min={0} value={f.min} onChange={set("min")} /></Fld>
-        <Fld label="適用範圍"><select className="ainp" value={f.scope} onChange={set("scope")}><option>全站</option><option>訂營</option><option>商城</option></select></Fld>
-        <Fld label="領取後有效天數"><input className="ainp" type="number" min={1} max={365} value={f.days} onChange={set("days")} /></Fld>
+        <Fld label="代碼（英文或數字）"><input className="form-control ainp" value={f.code} maxLength={20} onChange={set("code")} placeholder="例如 SUMMER300" /></Fld>
+        <Fld label="優惠名稱"><input className="form-control ainp" value={f.name} maxLength={30} onChange={set("name")} placeholder="例如 夏季露營禮" /></Fld>
+        <Fld label="折抵金額（NT$）"><input className="form-control ainp" type="number" min={10} max={5000} value={f.discount} onChange={set("discount")} /></Fld>
+        <Fld label="最低消費（沒有填 0）"><input className="form-control ainp" type="number" min={0} value={f.min} onChange={set("min")} /></Fld>
+        <Fld label="適用範圍"><select className="form-select ainp" value={f.scope} onChange={set("scope")}><option>全站</option><option>訂營</option><option>商城</option></select></Fld>
+        <Fld label="領取後有效天數"><input className="form-control ainp" type="number" min={1} max={365} value={f.days} onChange={set("days")} /></Fld>
       </div>
       {err && <p style={{ color: "#B4462B", fontSize: 12.5, margin: 0 }}>{err}</p>}
-      <div className="abar"><button type="button" className="abtn o" onClick={ui.close}>取消</button><button type="button" className="abtn" onClick={save}>建立</button></div>
+      <div className="abar"><button type="button" className="btn abtn o" onClick={ui.close}>取消</button><button type="button" className="btn abtn" onClick={save}>建立</button></div>
     </>
   );
 }
@@ -535,12 +535,12 @@ export function AdminPromos() {
   const toggle = async (p) => { try { await api.patch(`/admin/promos/${p.id}`, { valid: p.valid ? 0 : 1 }); ui.toast(p.valid ? `已停用 ${p.code}（已領取的不受影響）` : `已啟用 ${p.code}`); reload(); } catch (e) { ui.toast(errMsg(e)); } };
   return (
     <>
-      <Head title="優惠代碼" sub="建立會員可以自行領取的優惠代碼"><button type="button" className="abtn" onClick={() => ui.modal(<PromoForm onDone={reload} />, "adm-modal")}><Icon n="plus" />建立代碼</button></Head>
+      <Head title="優惠代碼" sub="建立會員可以自行領取的優惠代碼"><button type="button" className="btn abtn" onClick={() => ui.modal(<PromoForm onDone={reload} />, "adm-modal")}><Icon n="plus" />建立代碼</button></Head>
       <div className="acard2">
         <Tabs items={PR} value={q.st} onChange={(v) => setQ({ st: v })} counts={list && countBy(base, PR, stOk)} />
-        <div className="afilters"><select className="ainp" style={{ width: 150 }} value={q.scope} onChange={(e) => setQ({ scope: e.target.value })} aria-label="適用範圍"><option value="">所有適用範圍</option><option>訂營</option><option>商城</option><option>全站</option></select></div>
+        <div className="afilters"><select className="form-select ainp" style={{ width: 150 }} value={q.scope} onChange={(e) => setQ({ scope: e.target.value })} aria-label="適用範圍"><option value="">所有適用範圍</option><option>訂營</option><option>商城</option><option>全站</option></select></div>
         {!list ? <Loading h={200} /> : !rows.length ? <Empty /> : (
-          <div className="atw"><table className="atable cards">
+          <div className="atw"><table className="table atable cards">
             <thead><tr><th>代碼</th><th className="num">折抵</th><th className="num">最低消費</th><th className="nw">適用</th><th className="nw">有效天數</th><th className="num">已領取／已使用</th><th className="nw">啟用</th></tr></thead>
             <tbody>{cur.map((p) => (
               <tr key={p.id}>
@@ -578,11 +578,11 @@ export function AdminActs() {
         <Tabs items={AT} value={q.st} onChange={(v) => setQ({ st: v })} counts={list && countBy(base, AT, stOk)} />
         <div className="afilters">
           <Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋活動名稱" />
-          <select className="ainp" style={{ width: 170 }} value={q.camp} onChange={(e) => setQ({ camp: e.target.value })} aria-label="舉辦營地"><option value="">所有營地</option>{camps.map((c) => <option key={c}>{c}</option>)}</select>
+          <select className="form-select ainp" style={{ width: 170 }} value={q.camp} onChange={(e) => setQ({ camp: e.target.value })} aria-label="舉辦營地"><option value="">所有營地</option>{camps.map((c) => <option key={c}>{c}</option>)}</select>
         </div>
         {list && <Found n={rows.length} total={list.length} onClear={() => setQ({ st: "", q: "", camp: "" })} />}
         {!list ? <Loading h={200} /> : !rows.length ? <Empty /> : (
-          <div className="atw"><table className="atable cards">
+          <div className="atw"><table className="table atable cards">
             <thead><tr><th>活動</th><th>舉辦營地</th><th className="nw">時間</th><th className="num">費用</th><th className="num">已報名</th><th className="nw">上架</th></tr></thead>
             <tbody>{cur.map((a) => (
               <tr key={a.id}>
@@ -613,11 +613,11 @@ export function AdminReviews() {
         <div className="atabs" role="tablist">{[["camp", "營地評價"], ["product", "商品評價"]].map(([k, t]) => <button type="button" role="tab" key={k} aria-selected={q.kind === k} className={q.kind === k ? "on" : ""} onClick={() => setQ({ kind: k, q: "", stars: "", hidden: "" })}>{t}</button>)}</div>
         <div className="afilters">
           <Search value={q.q} onChange={(v) => setQ({ q: v })} ph={q.kind === "camp" ? "搜尋營地名稱、評價內容" : "搜尋商品名稱、評價內容"} />
-          <select className="ainp" style={{ width: 140 }} value={q.stars} onChange={(e) => setQ({ stars: e.target.value })} aria-label="星等"><option value="">所有星等</option><option value="3">3 星以下</option><option value="2">2 星以下</option><option value="1">1 星</option></select>
-          <select className="ainp" style={{ width: 140 }} value={q.hidden} onChange={(e) => setQ({ hidden: e.target.value })} aria-label="顯示狀態"><option value="">全部</option><option value="1">已隱藏</option></select>
+          <select className="form-select ainp" style={{ width: 140 }} value={q.stars} onChange={(e) => setQ({ stars: e.target.value })} aria-label="星等"><option value="">所有星等</option><option value="3">3 星以下</option><option value="2">2 星以下</option><option value="1">1 星</option></select>
+          <select className="form-select ainp" style={{ width: 140 }} value={q.hidden} onChange={(e) => setQ({ hidden: e.target.value })} aria-label="顯示狀態"><option value="">全部</option><option value="1">已隱藏</option></select>
         </div>
         {!d ? <Loading h={200} /> : !d.data.length ? <Empty /> : (
-          <div className="atw"><table className="atable cards">
+          <div className="atw"><table className="table atable cards">
             <thead><tr><th>評價</th><th>{q.kind === "camp" ? "營地" : "商品"}</th><th className="nw">星等</th><th className="nw">日期</th><th className="nw">狀態</th><th></th></tr></thead>
             <tbody>{d.data.map((r) => (
               <tr key={r.id}>
@@ -626,7 +626,7 @@ export function AdminReviews() {
                 <td data-label="星等" className="nw" style={{ color: "#C99A1B" }}>{"★".repeat(r.s)}<span style={{ color: "#DDD7CB" }}>{"★".repeat(5 - r.s)}</span></td>
                 <td data-label="日期" className="nw">{day(r.d)}</td>
                 <td data-label="狀態"><Badge s={r.hidden ? "已隱藏" : "顯示中"} t={r.hidden ? "bad" : "ok"} /></td>
-                <td className="ops"><button type="button" className={"abtn sm " + (r.hidden ? "o" : "d")} onClick={() => toggle(r)}>{r.hidden ? "恢復顯示" : "隱藏"}</button></td>
+                <td className="ops"><button type="button" className={"btn abtn sm " + (r.hidden ? "o" : "d")} onClick={() => toggle(r)}>{r.hidden ? "恢復顯示" : "隱藏"}</button></td>
               </tr>))}</tbody>
           </table></div>)}
         <Pager d={d} onPage={(p) => setQ({ page: String(p) })} />
@@ -656,7 +656,7 @@ export function AdminMessages({ onChange }) {
           <Tabs items={MT} value={q.st} onChange={(v) => setQ({ st: v })} counts={countBy(base, MT, stOk)} />
           <div className="afilters">
             <Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋姓名、Email、訊息內容" />
-            {types.length > 1 && <select className="ainp" style={{ width: 150 }} value={q.type} onChange={(e) => setQ({ type: e.target.value })} aria-label="訊息類型"><option value="">所有類型</option>{types.map((t) => <option key={t}>{t}</option>)}</select>}
+            {types.length > 1 && <select className="form-select ainp" style={{ width: 150 }} value={q.type} onChange={(e) => setQ({ type: e.target.value })} aria-label="訊息類型"><option value="">所有類型</option>{types.map((t) => <option key={t}>{t}</option>)}</select>}
           </div>
         </>}
         {!list ? <Loading h={200} /> : !list.length ? <Empty>目前沒有客服訊息。可以到前台「聯絡我們」送出一則試試看。</Empty> : !rows.length ? <Empty /> : (
@@ -664,7 +664,7 @@ export function AdminMessages({ onChange }) {
             <li key={m.id} style={{ gridTemplateColumns: "auto minmax(0,1fr) auto" }}>
               <Badge s={m.handled ? "已處理" : "未處理"} />
               <span><b style={{ fontWeight: 500 }}>{m.type}・{m.name}</b><span className="d">　{m.email}・{dt(m.created)}</span><div style={{ marginTop: 4, whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{m.message}</div></span>
-              <button type="button" className={"abtn sm " + (m.handled ? "o" : "")} onClick={() => toggle(m)}>{m.handled ? "改回未處理" : "標記已處理"}</button>
+              <button type="button" className={"btn abtn sm " + (m.handled ? "o" : "")} onClick={() => toggle(m)}>{m.handled ? "改回未處理" : "標記已處理"}</button>
             </li>))}</ul>)}
         {!!rows.length && <Pager d={pd} onPage={(n) => setQ({ page: String(n) })} />}
       </div>
@@ -684,14 +684,14 @@ export function AdminLogs() {
       <div className="acard2">
         <div className="atabs" role="tablist">{[["", "全部"], ["上架", "上架"], ["下單", "下單"], ["回收點數", "回收點數"], ["帳號", "帳號"], ["其他", "其他"]].map(([k, t]) => <button type="button" role="tab" key={k} aria-selected={q.cat === k} className={q.cat === k ? "on" : ""} onClick={() => setQ({ cat: k, action: "" })}>{t}</button>)}</div>
         <div className="afilters">
-          <select className="ainp" style={{ width: 120 }} value={q.role} onChange={(e) => setQ({ role: e.target.value })} aria-label="角色"><option value="">所有角色</option><option value="member">會員</option><option value="owner">營主</option><option value="admin">管理者</option></select>
-          <select className="ainp" style={{ width: 170 }} value={q.action} onChange={(e) => setQ({ action: e.target.value })} aria-label="動作"><option value="">所有動作</option>{actions.map((a) => <option key={a.k} value={a.k}>{a.label}</option>)}</select>
-          <span className="adate"><input className="ainp" type="date" style={{ width: 148 }} value={q.from} max={q.to || t0} onChange={(e) => setQ({ from: e.target.value })} aria-label="開始日期" /><span style={{ color: "#9C9886" }}>～</span><input className="ainp" type="date" style={{ width: 148 }} value={q.to} min={q.from || undefined} max={t0} onChange={(e) => setQ({ to: e.target.value })} aria-label="結束日期" /></span>
+          <select className="form-select ainp" style={{ width: 120 }} value={q.role} onChange={(e) => setQ({ role: e.target.value })} aria-label="角色"><option value="">所有角色</option><option value="member">會員</option><option value="owner">營主</option><option value="admin">管理者</option></select>
+          <select className="form-select ainp" style={{ width: 170 }} value={q.action} onChange={(e) => setQ({ action: e.target.value })} aria-label="動作"><option value="">所有動作</option>{actions.map((a) => <option key={a.k} value={a.k}>{a.label}</option>)}</select>
+          <span className="adate"><input className="form-control ainp" type="date" style={{ width: 148 }} value={q.from} max={q.to || t0} onChange={(e) => setQ({ from: e.target.value })} aria-label="開始日期" /><span style={{ color: "#9C9886" }}>～</span><input className="form-control ainp" type="date" style={{ width: 148 }} value={q.to} min={q.from || undefined} max={t0} onChange={(e) => setQ({ to: e.target.value })} aria-label="結束日期" /></span>
           <Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋人名、訂單編號、營地" />
-          {(q.role || q.action || q.from || q.to || q.q || q.cat) && <button type="button" className="abtn o" onClick={() => setQ({ role: "", cat: "", action: "", from: "", to: "", q: "" })}>清除篩選</button>}
+          {(q.role || q.action || q.from || q.to || q.q || q.cat) && <button type="button" className="btn abtn o" onClick={() => setQ({ role: "", cat: "", action: "", from: "", to: "", q: "" })}>清除篩選</button>}
         </div>
         {!d ? <Loading h={200} /> : !d.data.length ? <Empty>這段期間沒有符合的操作</Empty> : (
-          <div className="atw"><table className="atable cards">
+          <div className="atw"><table className="table atable cards">
             <thead><tr><th className="nw">動作／時間</th><th className="nw">角色</th><th className="nw">操作者</th><th className="nw">分類</th><th>對象</th><th>內容</th></tr></thead>
             <tbody>{d.data.map((l) => (
               <tr key={l.id}>

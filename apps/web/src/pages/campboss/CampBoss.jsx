@@ -44,7 +44,7 @@ export function OwnerLayout() {
 
 function OrderTable({ list, compact }) {
   return (
-    <div style={{ overflowX: "auto" }}><table className="tbl rsp otbl"><thead><tr><th>訂單編號</th><th>旅客</th>{!compact && <th>帳型</th>}<th>入住期間</th>{!compact && <th>金額</th>}<th>狀態</th><th>回收</th><th></th></tr></thead><tbody>
+    <div style={{ overflowX: "auto" }}><table className="table tbl rsp otbl"><thead><tr><th>訂單編號</th><th>旅客</th>{!compact && <th>帳型</th>}<th>入住期間</th>{!compact && <th>金額</th>}<th>狀態</th><th>回收</th><th></th></tr></thead><tbody>
       {list.map((o) => <tr key={o.no}><td>{o.no}</td><td>{o.guest}</td>{!compact && <td className="hm wrap">{o.tents}</td>}<td className="hm">{slash(o.inD).slice(5)} – {slash(o.outD).slice(5)}</td>{!compact && <td className="hm">{fmt(o.total)}</td>}<td><StB s={o.st} /></td><td><StB s={o.recycle} /></td>
         <td>{(() => { const act = o.recycleStatus === "pending" ? "審核回收" : o.st === "今日入住" ? "辦理入住" : /入住中|今日退房/.test(o.st) ? "辦理退房" : ""; return <Link className={"btn btn-xs " + (act ? "btn-p" : "btn-l")} to={`/campboss/orders/${o.no}`}><span>{act || "明細"}</span></Link>; })()}</td></tr>)}
     </tbody></table></div>
@@ -85,7 +85,7 @@ const CAMP_HINT = {
   4: "平台停權：前台不會顯示，如有疑問請聯絡平台客服",
 };
 /** 卡片上的標籤由營地資料自動產生：縣市、環境、帳型（多種帳型顯示 +N） */
-export function CardTags({ county, env, tents = [], pet, left }) {
+function CardTags({ county, env, tents = [], pet, left }) {
   return (
     <div className="tags" style={left ? { justifyContent: "flex-start" } : undefined}>
       {county && <span className="tg o">{county}</span>}{env && <span className="tg g">{env}</span>}
@@ -292,7 +292,7 @@ export function CampEdit() {
       <div className="panel"><h3>設施</h3><div className="f2">{FAC.map(([k, t]) => <Field key={k} label={t + "（沒有就留空）"} value={f.facility[k]} onChange={(v) => setF((x) => ({ ...x, facility: { ...x.facility, [k]: v } }))} maxLength={100} />)}</div></div>
       <div className="panel"><h3>帳型與價格<button type="button" className="btn btn-l btn-xs" onClick={() => editTent(-1)}>＋ 新增帳型</button></h3>
         {errs.tents && <p className="formerr">{errs.tents}</p>}
-        <div style={{ overflowX: "auto" }}><table className="tbl rsp"><thead><tr><th>帳型</th><th>平日</th><th>假日</th><th>人數</th><th>數量</th><th></th></tr></thead><tbody>
+        <div style={{ overflowX: "auto" }}><table className="table tbl rsp"><thead><tr><th>帳型</th><th>平日</th><th>假日</th><th>人數</th><th>數量</th><th></th></tr></thead><tbody>
           {f.tents.map((t, i) => <tr key={i}><td>{t.name}<small style={{ color: "var(--ink3)", marginLeft: 6 }}>{typeName(t.type)}</small></td><td>{fmt(t.weekday)}</td><td>{fmt(t.holiday)}</td><td className="hm">{t.cap}</td><td className="hm">{t.qty} 帳</td>
             <td style={{ whiteSpace: "nowrap" }}><button type="button" className="btn btn-l btn-xs" onClick={() => editTent(i)}>編輯</button> <button type="button" className="btn btn-o btn-xs" onClick={() => setF((x) => ({ ...x, tents: x.tents.filter((_, k) => k !== i) }))}>刪除</button></td></tr>)}
         </tbody></table></div></div>
@@ -348,7 +348,7 @@ export function OwnerCalendar() {
   const todayList = (orders || []).filter((o) => o.inD === t0 || o.outD === t0 || o.st === "入住中");
   return (
     <div data-rv="up">
-      <div className="mh2"><h2>房況日曆</h2>{d?.camps?.length > 1 ? <select className="sel" value={camp || d.camp?.id || ""} onChange={(e) => setCamp(e.target.value)} aria-label="選擇營地">{d.camps.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select> : <span className="sub" style={{ fontSize: 13 }}>{d?.camp?.name}</span>}</div>
+      <div className="mh2"><h2>房況日曆</h2>{d?.camps?.length > 1 ? <select className="form-select sel" value={camp || d.camp?.id || ""} onChange={(e) => setCamp(e.target.value)} aria-label="選擇營地">{d.camps.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select> : <span className="sub" style={{ fontSize: 13 }}>{d?.camp?.name}</span>}</div>
       <div className="panel"><h3><span style={{ display: "flex", gap: 10, alignItems: "center" }}><button type="button" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="上個月"><Icon n="left" w={18} /></button>{y} 年 {mo} 月<button type="button" onClick={() => setMonth(shiftMonth(month, 1))} aria-label="下個月"><Icon n="right" w={18} /></button></span>
         <span className="oleg"><i className="lv1"></i>空位多<i className="lv2"></i>普通<i className="lv3"></i>快滿<i className="lv4"></i>客滿</span></h3>
         {!d ? <Loading h={300} /> : !d.camp ? <p className="sub">還沒有上架中的營地</p> : <div style={{ overflowX: "auto" }}><table className="ocal"><thead><tr>{["日", "一", "二", "三", "四", "五", "六"].map((x) => <th key={x}>{x}</th>)}</tr></thead><tbody>
@@ -401,12 +401,12 @@ export function OwnerOrders() {
       {!list ? <Loading /> : <>
         <div className="recbar">
           <div className="rec-f">
-            <label className="rec-q"><Icon n="search" w={16} /><span className="sr">搜尋</span>
+            <label className="rec-q"><Icon n="search" w={16} /><span className="visually-hidden">搜尋</span>
               <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="搜尋訂單編號、旅客" maxLength={20} enterKeyHint="search" /></label>
-            {camps.length > 1 && <label className="rec-r"><span className="sr">營地</span>
-              <select className="sel" value={camp} onChange={(e) => setCamp(e.target.value)} aria-label="營地"><option value="">所有營地</option>{camps.map((c) => <option key={c}>{c}</option>)}</select></label>}
-            <label className="rec-r"><span className="sr">入住日</span>
-              <select className="sel" value={range} onChange={(e) => setRange(e.target.value)} aria-label="入住日">{[["", "全部入住日"], ["month", "入住日：這個月"], ["next", "入住日：下個月"], ["last", "入住日：上個月"], ["year", "入住日：今年"]].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+            {camps.length > 1 && <label className="rec-r"><span className="visually-hidden">營地</span>
+              <select className="form-select sel" value={camp} onChange={(e) => setCamp(e.target.value)} aria-label="營地"><option value="">所有營地</option>{camps.map((c) => <option key={c}>{c}</option>)}</select></label>}
+            <label className="rec-r"><span className="visually-hidden">入住日</span>
+              <select className="form-select sel" value={range} onChange={(e) => setRange(e.target.value)} aria-label="入住日">{[["", "全部入住日"], ["month", "入住日：這個月"], ["next", "入住日：下個月"], ["last", "入住日：上個月"], ["year", "入住日：今年"]].map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
           </div>
           <div className="tabs2 rec-tabs" role="tablist">{tabs.map((name, i) => (
             <button type="button" role="tab" key={name} aria-selected={tab === i} className={tab === i ? "on" : ""} onClick={() => setTab(i)}>{name}<span className="rec-n">{base.filter(fil[i]).length}</span></button>

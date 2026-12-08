@@ -1,7 +1,7 @@
 # 森活營家 Camp-5 Remake
 
 [![docker](https://github.com/tim2131/camp5-remake/actions/workflows/docker.yml/badge.svg)](https://github.com/tim2131/camp5-remake/actions/workflows/docker.yml)
-![React 18](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
+![React 18](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white) ![Bootstrap 5.3](https://img.shields.io/badge/Bootstrap-5.3-7952B3?logo=bootstrap&logoColor=white)
 ![Node.js 22](https://img.shields.io/badge/Node.js-22-339933?logo=node.js&logoColor=white)
 ![TiDB](https://img.shields.io/badge/DB-TiDB%20Cloud-E30C34)
 ![ECPay](https://img.shields.io/badge/金流-綠界測試環境-2E8B57)
@@ -110,7 +110,7 @@
 
 | | |
 | --- | --- |
-| 前端 | React 18、React Router 6、axios、Vite；原生 CSS（沿用原始設計稿的色票與版型，RWD） |
+| 前端 | React 18、React Router 6、axios、Vite；Bootstrap 5.3.9（原專案用 Bootstrap 4.6，升級到最新穩定版；用 Sass 換成原始設計稿的色票、字體與斷點，只打包用到的樣式）＋網站自己的 CSS（RWD）；會員、營主、後台、訂位與購物頁面用到才載入 |
 | 後端 | Node.js 22、Express 5、mysql2、express-session（存在資料庫）、express-validator、helmet、express-rate-limit、bcryptjs、multer |
 | 資料庫 | TiDB Cloud Starter（正式環境，相容 MySQL、TLS 連線）；本機可用 Docker 的 TiDB，或 MySQL／MariaDB |
 | 金流 | 綠界科技 ECPay 全方位金流（測試環境） |

@@ -16,7 +16,7 @@ import { useQuote } from "./CampDetail";
 const BSTEPS = ["訂房資訊", "您的資料", "付款資訊"];
 const BookingTitle = ({ on }) => <><div className="wrap"><PTitle t="您的訂房資訊" /><Steps list={BSTEPS} on={on} /></div><hr className="hr" /></>;
 
-export function BookingSum({ q }) {
+function BookingSum({ q }) {
   if (!q) return <div className="lines"><div className="tot"><span>訂單總額</span><b>—</b></div></div>;
   return (
     <div className="lines">
@@ -83,7 +83,7 @@ export default function Booking() {
         <div>
           <p style={{ fontSize: 17, letterSpacing: ".14em" }}>有優惠券嗎？</p>
           <form className="promo" onSubmit={(e) => { e.preventDefault(); applyCoupon(); }}>
-            <input className="inp" value={code} maxLength={30} placeholder="輸入優惠碼" onChange={(e) => setCode(e.target.value)} aria-label="優惠碼" />
+            <input className="form-control inp" value={code} maxLength={30} placeholder="輸入優惠碼" onChange={(e) => setCode(e.target.value)} aria-label="優惠碼" />
             <button className="btn btn-o btn-sm" type="submit">套用</button>
           </form>
           {coupons.length > 0 && <div className="chips2" style={{ marginTop: 10 }}>{coupons.map((cp) => <button type="button" key={cp.code} className={book.coupon === cp.code ? "on" : ""} onClick={() => applyCoupon(book.coupon === cp.code ? "" : cp.code)}>{cp.code}・折 {cp.off}{cp.min ? `（滿 ${cp.min}）` : ""}</button>)}</div>}

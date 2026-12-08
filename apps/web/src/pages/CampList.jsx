@@ -61,7 +61,7 @@ export default function CampList() {
               <span>共 <b style={{ color: "var(--dg)" }}>{res ? res.total : "…"}</b> 個營地{names.length ? "・已選：" + names.join("、") : ""}</span>
               <span style={{ display: "flex", gap: 10, alignItems: "center" }}>
                 <button type="button" className="btn btn-l btn-sm filters-btn" onClick={openSheet}><Icon n="filter" w={16} /> 篩選</button>
-                <select className="sel" value={sort} onChange={(e) => setParam({ sort: e.target.value, page: "" })} aria-label="排序">
+                <select className="form-select sel" value={sort} onChange={(e) => setParam({ sort: e.target.value, page: "" })} aria-label="排序">
                   <option value="">推薦排序</option><option value="price_asc">價格低到高</option><option value="price_desc">價格高到低</option><option value="stars">依評價排序</option><option value="hot">依熱門排序</option>
                 </select>
               </span>

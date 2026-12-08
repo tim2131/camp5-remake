@@ -56,7 +56,7 @@ export default function Navbar() {
   const owner = !!campmember && !member && pathname.startsWith("/campboss");
 
   return (
-    <header className={`nav${sh.shadow ? " shadow" : ""}${sh.hide ? " hide" : ""}`} id="nav">
+    <header className={`nav${sh.shadow ? " scrolled" : ""}${sh.hide ? " hide" : ""}`} id="nav">
       <div className="nav-in">
         <Link className="nav-brand" to="/" aria-label="森活營家首頁"><span className="nav-logo"><img src="/img/logo.png" alt="" /></span><img className="nav-wm" src="/img/wordmark-d.png" alt="森活營家" /></Link>
         <nav className="nav-links" aria-label="主選單">
@@ -71,9 +71,9 @@ export default function Navbar() {
           {admin && <Link className="nav-owner" to="/admin">管理後台</Link>}
           {campmember && <Link className="nav-owner" to="/campboss">營主中心</Link>}
           {member
-            ? <button type="button" className="nav-ava" onClick={() => ui.raw(<UserMenu />)} aria-label="帳號選單">{member.name.slice(-1)}</button>
+            ? <UserMenu />
             : campmember
-              ? <button type="button" className="nav-ava" onClick={() => ui.raw(<OwnerMenu />)} aria-label="營主帳號選單">{campmember.name.slice(0, 1)}</button>
+              ? <OwnerMenu />
               : !admin && <Link className="nav-login" to="/login" state={{ from: pathname }}>登入</Link>}
           <button type="button" className="nav-burger" onClick={() => ui.sheet(<MenuSheet />)} aria-label="選單"><Icon n="menu" /></button>
         </nav>

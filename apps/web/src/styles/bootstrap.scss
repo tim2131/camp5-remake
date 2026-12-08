@@ -1,0 +1,191 @@
+// 森活營家 × Bootstrap 5.3.9
+// - 原本的專案用 Bootstrap 4.6，重製版升級到 5.3 最新穩定版
+// - 變數換成網站的設計（Variables.scss 的配色、字體、無圓角），外觀跟原本定版一致
+// - 只編譯用得到的部分（Reboot、格線、表單、按鈕、下拉選單、表格、分頁、工具類別），不載入 Bootstrap 的 JS：
+//   互動（下拉選單開關、彈窗）由 React 處理，檔案小、沒有重複的程式
+@import "bootstrap/scss/functions";
+
+// ---------- 配色（跟 style.css 的 :root 一致）
+$dg: #6A6842;
+$or: #C15F2E;
+$ink: #3E3C2A;
+$ink2: #6F6C58;
+$ink3: #9A9686;
+$line: #D9D3C7;
+$iv: #FCF9F5;
+$be: #E9E3DA;
+
+$primary: $dg;
+$secondary: $or;
+$success: #88A28F;
+$danger: #B4462B;
+$warning: #FFBA34;
+$info: #9CAF89;
+$light: $iv;
+$dark: $ink;
+
+$body-bg: $iv;
+$body-color: $ink;
+$body-secondary-color: $ink2;
+$body-tertiary-color: $ink3;
+$border-color: $line;
+$link-color: $ink;
+$link-hover-color: $dg;
+$link-decoration: none;
+
+// ---------- 斷點：跟網站的 RWD 切點一致（480／767／959／1199／1440）
+$grid-breakpoints: (xs: 0, sm: 481px, md: 768px, lg: 960px, xl: 1200px, xxl: 1441px);
+
+// ---------- 字體與排版（跟原本瀏覽器預設＋網站設定一樣，避免 Reboot 改變版面）
+$font-family-sans-serif: "Noto Sans TC", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+$font-size-base: 1rem;
+$line-height-base: 1.7;
+$enable-rfs: false;
+$enable-rounded: false;
+$enable-shadows: false;
+$enable-negative-margins: true;
+$headings-margin-bottom: 0;
+$headings-font-weight: 700;
+$headings-line-height: inherit;
+$h1-font-size: 2rem;
+$h2-font-size: 1.5rem;
+$h3-font-size: 1.17rem;
+$h4-font-size: 1rem;
+$h5-font-size: .83rem;
+$h6-font-size: .67rem;
+$paragraph-margin-bottom: 0;
+$small-font-size: smaller;
+$font-weight-bolder: 700;
+
+// ---------- 焦點外框：網站的深綠
+$focus-ring-color: rgba($dg, .25);
+$focus-ring-width: .2rem;
+
+// ---------- 按鈕（顏色在下面用 CSS 變數定義各種樣式）
+$btn-border-width: 0;
+$btn-font-size: 16px;
+$btn-line-height: 1.7;
+$btn-padding-x: 30px;
+$btn-padding-y: 0;
+$btn-font-weight: inherit;
+$btn-focus-box-shadow: 0 0 0 .2rem rgba($dg, .25);
+$btn-disabled-opacity: .45;
+
+// ---------- 表單：底線輸入框（.inp）、方框下拉（.sel）
+$input-bg: transparent;
+$input-color: inherit;
+$input-border-color: $dg;
+$input-border-width: 1px;
+$input-focus-bg: transparent;
+$input-focus-border-color: $or;
+$input-focus-color: inherit;
+$input-focus-box-shadow: 0 1px 0 $or;
+$input-placeholder-color: #C4C4C4;
+$input-padding-y: 8px;
+$input-padding-x: 2px;
+$input-font-size: 15px;
+$input-line-height: 1.7;
+$form-select-indicator-color: $dg;
+$form-select-indicator: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8'><path d='M1 1l5 5 5-5' fill='none' stroke='#{$form-select-indicator-color}' stroke-width='1.5'/></svg>");
+$form-select-bg-size: 12px 8px;
+$form-select-padding-x: 2px;
+$form-select-indicator-padding: 22px;
+$form-select-bg-position: right 4px center;
+$form-select-focus-box-shadow: 0 1px 0 $or;
+$form-check-input-checked-bg-color: $dg;
+$form-check-input-checked-border-color: $dg;
+$form-check-input-focus-border: $dg;
+
+// ---------- 下拉選單：跟網站的帳號選單一樣（米白底、深綠上邊條、米色滑過）
+$dropdown-min-width: 236px;
+$dropdown-padding-y: 0;
+$dropdown-font-size: 14.5px;
+$dropdown-color: $ink;
+$dropdown-bg: $iv;
+$dropdown-border-width: 0;
+$dropdown-box-shadow: 0 18px 40px rgba(40, 38, 20, .22);
+$dropdown-divider-bg: $line;
+$dropdown-divider-margin-y: 6px;
+$dropdown-link-color: $ink;
+$dropdown-link-hover-color: $dg;
+$dropdown-link-hover-bg: $be;
+$dropdown-link-active-color: #fff;
+$dropdown-link-active-bg: $dg;
+$dropdown-item-padding-y: 10px;
+$dropdown-item-padding-x: 20px;
+$dropdown-header-color: $dg;
+$dropdown-header-padding-x: 20px;
+$dropdown-header-padding-y: 20px;
+$dropdown-spacer: 10px;
+
+// ---------- 表格
+$table-color: inherit;
+$table-bg: transparent;
+$table-border-color: #F0ECE4;
+$table-cell-padding-y: 14px;
+$table-cell-padding-x: 12px;
+$table-hover-bg: #FBF8F2;
+$table-th-font-weight: 400;
+$table-cell-vertical-align: middle;
+
+// ---------- 分頁（頁碼列）
+$pagination-padding-y: 0;
+$pagination-padding-x: 6px;
+$pagination-font-size: 14px;
+$pagination-color: $dg;
+$pagination-bg: transparent;
+$pagination-border-color: $dg;
+$pagination-margin-start: 6px;
+$pagination-hover-color: #fff;
+$pagination-hover-bg: $dg;
+$pagination-hover-border-color: $dg;
+$pagination-focus-color: $dg;
+$pagination-focus-bg: transparent;
+$pagination-focus-box-shadow: 0 0 0 .2rem rgba($dg, .25);
+$pagination-active-color: #fff;
+$pagination-active-bg: $dg;
+$pagination-active-border-color: $dg;
+$pagination-disabled-color: $dg;
+$pagination-disabled-bg: transparent;
+$pagination-disabled-border-color: $dg;
+
+@import "bootstrap/scss/variables";
+@import "bootstrap/scss/variables-dark";
+@import "bootstrap/scss/maps";
+@import "bootstrap/scss/mixins";
+@import "bootstrap/scss/utilities";
+
+// 只產生網站用得到的工具類別（全部產生會多 200KB）
+$utilities: map-get-multiple($utilities, ("display", "flex", "flex-direction", "flex-grow", "flex-shrink", "flex-wrap", "justify-content", "align-items", "align-self", "gap", "row-gap", "column-gap", "margin", "margin-top", "margin-bottom", "margin-start", "margin-end", "padding", "text-align", "white-space", "width", "overflow", "position", "font-weight", "visibility"));
+
+@import "bootstrap/scss/root";
+@import "bootstrap/scss/reboot";
+@import "bootstrap/scss/grid";
+@import "bootstrap/scss/tables";
+@import "bootstrap/scss/forms";
+@import "bootstrap/scss/buttons";
+@import "bootstrap/scss/dropdown";
+@import "bootstrap/scss/pagination";
+@import "bootstrap/scss/helpers";
+@import "bootstrap/scss/utilities/api";
+
+// ---------- 網站的按鈕樣式，用 Bootstrap 5.3 的按鈕變數定義（滑過、按下、停用都由 .btn 處理）
+@mixin camp-btn($color, $bg, $border, $hover-color, $hover-bg, $hover-border) {
+  --bs-btn-color: #{$color};
+  --bs-btn-bg: #{$bg};
+  --bs-btn-border-color: #{$border};
+  --bs-btn-hover-color: #{$hover-color};
+  --bs-btn-hover-bg: #{$hover-bg};
+  --bs-btn-hover-border-color: #{$hover-border};
+  --bs-btn-active-color: #{$hover-color};
+  --bs-btn-active-bg: #{$hover-bg};
+  --bs-btn-active-border-color: #{$hover-border};
+  --bs-btn-disabled-color: #{$color};
+  --bs-btn-disabled-bg: #{$bg};
+  --bs-btn-disabled-border-color: #{$border};
+}
+.btn-p { @include camp-btn(#fff, $or, $or, #fff, $or, $or); }          // 主要：橘底（滑過有深橘掃過的動畫）
+.btn-o { @include camp-btn($or, transparent, $or, #fff, $or, $or); }  // 次要：橘框
+.btn-l { @include camp-btn($dg, transparent, $dg, #fff, $dg, $dg); }  // 深綠框
+.btn-g { @include camp-btn(#fff, $dg, $dg, #fff, #56542f, #56542f); } // 深綠底
+.btn-o, .btn-l { --bs-btn-border-width: 1px; }

@@ -1,6 +1,6 @@
 // 浮層內容：搜尋、帳號選單、手機選單、請先登入、撰寫評價、帳型大圖、迷你購物車
-import { useEffect, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import api, { errMsg } from "../utils/api";
 import { fmt, pic } from "../utils/format";
 import { useAuth } from "../context/AuthContext";
@@ -35,20 +35,6 @@ export function SearchBox() {
   );
 }
 
-function MenuBox({ head, items, onLogout }) {
-  const ui = useUi();
-  const nav = useNavigate();
-  return (
-    <div className="modal umodal" onMouseDown={(e) => { if (e.target === e.currentTarget) ui.close(); }}>
-      <div className="modal-in umenu" role="menu">
-        {head}
-        {items.map(([to, t]) => <button type="button" role="menuitem" key={to} onClick={() => { ui.close(); nav(to); }}>{t}</button>)}
-        <button type="button" className="lo2" onClick={onLogout}><Icon n="out" w={16} />登出</button>
-      </div>
-    </div>
-  );
-}
-
 export function useLogout(role) {
   const { logout } = useAuth();
   const ui = useUi();
@@ -59,21 +45,48 @@ export function useLogout(role) {
   });
 }
 
+/** 帳號下拉選單（Bootstrap .dropdown-menu，樣式在 bootstrap.scss／style.css 換成網站風格）
+ *  點頭像開關；點選單外面、按 Esc、換頁都會收起 */
+function AccountDropdown({ label, ava, head, items, role }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef(null);
+  const { pathname } = useLocation();
+  const out = useLogout(role);
+  useEffect(() => { setOpen(false); }, [pathname]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const down = (e) => { if (!box.current?.contains(e.target)) setOpen(false); };
+    const key = (e) => { if (e.key === "Escape") { setOpen(false); box.current?.querySelector(".nav-ava")?.focus(); } };
+    document.addEventListener("pointerdown", down);
+    document.addEventListener("keydown", key);
+    return () => { document.removeEventListener("pointerdown", down); document.removeEventListener("keydown", key); };
+  }, [open]);
+  return (
+    <div className="dropdown nav-dd" ref={box}>
+      <button type="button" className="nav-ava" onClick={() => setOpen((o) => !o)} aria-label={label} aria-haspopup="menu" aria-expanded={open}>{ava}</button>
+      <div className={"dropdown-menu dropdown-menu-end umenu" + (open ? " show" : "")} data-bs-popper="static" role="menu">
+        <div className="dropdown-header uh">{head}</div>
+        {items.map(([to, t]) => <Link role="menuitem" className="dropdown-item" key={to} to={to} onClick={() => setOpen(false)}>{t}</Link>)}
+        <div className="dropdown-divider" />
+        <button type="button" role="menuitem" className="dropdown-item lo2" onClick={() => { setOpen(false); out(); }}><Icon n="out" w={16} />登出</button>
+      </div>
+    </div>
+  );
+}
+
 export function UserMenu() {
   const { member, points } = useAuth();
-  const out = useLogout("member");
   if (!member) return null;
-  return <MenuBox onLogout={out}
-    head={<div className="uh"><span className="ava">{member.name.slice(-1)}</span><div><b>{member.name}</b><small>森活點數 {points ?? "—"} 點</small></div></div>}
+  return <AccountDropdown role="member" label="帳號選單" ava={member.name.slice(-1)}
+    head={<><span className="ava">{member.name.slice(-1)}</span><div><b>{member.name}</b><small>森活點數 {points ?? "—"} 點</small></div></>}
     items={[["/member", "會員總覽"], ["/member/bookings", "訂位紀錄"], ["/member/orders", "購買紀錄"], ["/member/points", "我的點數"], ["/member/profile", "會員資料"]]} />;
 }
 
 export function OwnerMenu() {
   const { campmember } = useAuth();
-  const out = useLogout("campmember");
   if (!campmember) return null;
-  return <MenuBox onLogout={out}
-    head={<div className="uh"><span className="ava">{campmember.name.slice(0, 1)}</span><div><b>{campmember.name}</b><small>{campmember.company_name}</small></div></div>}
+  return <AccountDropdown role="campmember" label="營主帳號選單" ava={campmember.name.slice(0, 1)}
+    head={<><span className="ava">{campmember.name.slice(0, 1)}</span><div><b>{campmember.name}</b><small>{campmember.company_name}</small></div></>}
     items={[["/campboss", "營運總覽"], ["/campboss/camps", "營地列表"], ["/campboss/calendar", "房況日曆"], ["/campboss/orders", "訂單管理"], ["/campboss/profile", "營主資料"]]} />;
 }
 
@@ -144,7 +157,7 @@ export function ReviewBox({ name, url, extra = {}, onDone }) {
       <p style={{ textAlign: "center" }}>{name}</p>
       <StarsInput value={stars} onChange={setStars} />
       <label className={"fld" + (err ? " bad" : "")}><span>評價內容</span>
-        <textarea className="inp" placeholder="分享你的露營或使用心得" value={comment} maxLength={500} onChange={(e) => { setComment(e.target.value); setErr(""); }} />
+        <textarea className="form-control inp" placeholder="分享你的露營或使用心得" value={comment} maxLength={500} onChange={(e) => { setComment(e.target.value); setErr(""); }} />
         {err && <small className="ferr">{err}</small>}
       </label>
       <p className="sub" style={{ fontSize: 12.5 }}>撰寫評價可獲得 2 點森活點數</p>

@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 const NARROW = "(max-width: 480px)";
 
 /** 算出要顯示的頁碼：數字或 "prev-gap"／"next-gap" */
-export function pageItems(page, pages, slots = 7) {
+function pageItems(page, pages, slots = 7) {
   if (pages <= slots) return Array.from({ length: pages }, (_, i) => i + 1);
   const side = slots === 5 ? 1 : 2; // 中段除了目前頁以外，左右各顯示幾頁
   const head = slots - 2; // 靠近開頭或結尾時連續顯示的格數
@@ -37,15 +37,23 @@ export default function PageNav({ page, pages, onChange, className = "pager" }) 
   const go = (p) => { const n = Math.min(pages, Math.max(1, p)); if (n !== page) onChange(n); };
   const items = pageItems(page, pages, narrow ? 5 : 7);
   const jump = narrow ? 3 : 5;
+  // Bootstrap 的分頁元件（.pagination／.page-item／.page-link），樣式在 bootstrap.scss 換成網站配色
+  const Item = ({ on, off, cls = "", label, onClick, children }) => (
+    <li className={"page-item" + (on ? " active" : "") + (off ? " disabled" : "")}>
+      <button type="button" className={"page-link " + cls} onClick={onClick} disabled={off} aria-label={label} title={label} aria-current={on ? "page" : undefined}>{children}</button>
+    </li>
+  );
   return (
     <nav className={"pnav " + className} aria-label="頁碼">
-      <button type="button" className="pe" onClick={() => go(1)} disabled={page <= 1} aria-label="最前頁" title="最前頁"><Arrow d={FIRST} /></button>
-      <button type="button" className="pe" onClick={() => go(page - 1)} disabled={page <= 1} aria-label="上一頁" title="上一頁"><Arrow d={PREV} /></button>
-      {items.map((k) => (typeof k === "string"
-        ? <button type="button" key={k} className="gap" onClick={() => go(k === "prev-gap" ? page - jump : page + jump)} aria-label={k === "prev-gap" ? `往前 ${jump} 頁` : `往後 ${jump} 頁`} title={k === "prev-gap" ? `往前 ${jump} 頁` : `往後 ${jump} 頁`}>…</button>
-        : <button type="button" key={k} className={k === page ? "on" : ""} onClick={() => go(k)} aria-label={`第 ${k} 頁`} aria-current={k === page ? "page" : undefined}>{k}</button>))}
-      <button type="button" className="pe" onClick={() => go(page + 1)} disabled={page >= pages} aria-label="下一頁" title="下一頁"><Arrow d={NEXT} /></button>
-      <button type="button" className="pe" onClick={() => go(pages)} disabled={page >= pages} aria-label="最後頁" title="最後頁"><Arrow d={LAST} /></button>
+      <ul className="pagination">
+        <Item cls="pe" off={page <= 1} label="最前頁" onClick={() => go(1)}><Arrow d={FIRST} /></Item>
+        <Item cls="pe" off={page <= 1} label="上一頁" onClick={() => go(page - 1)}><Arrow d={PREV} /></Item>
+        {items.map((k) => (typeof k === "string"
+          ? <Item key={k} cls="gap" label={k === "prev-gap" ? `往前 ${jump} 頁` : `往後 ${jump} 頁`} onClick={() => go(k === "prev-gap" ? page - jump : page + jump)}>…</Item>
+          : <Item key={k} on={k === page} label={`第 ${k} 頁`} onClick={() => go(k)}>{k}</Item>))}
+        <Item cls="pe" off={page >= pages} label="下一頁" onClick={() => go(page + 1)}><Arrow d={NEXT} /></Item>
+        <Item cls="pe" off={page >= pages} label="最後頁" onClick={() => go(pages)}><Arrow d={LAST} /></Item>
+      </ul>
     </nav>
   );
 }

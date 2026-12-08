@@ -16,7 +16,7 @@ import NotFound from "./NotFound";
 const FAC = [["food", "meal", "供早餐"], ["car", "car", "可停車"], ["ac", "wind", "冷氣"], ["wifi", "wifi", "免費 Wi-Fi"], ["tel", "phone", "手機訊號"], ["people", "bed", "寢具"]];
 
 /** 預設日期：一週後的週五入住、住兩晚 */
-export function defaultDates() {
+function defaultDates() {
   let d = addDays(today(), 7);
   while (new Date(d + "T00:00:00Z").getUTCDay() !== 5) d = addDays(d, 1);
   return { start: d, end: addDays(d, 2) };

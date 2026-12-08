@@ -131,10 +131,10 @@ function RecordBar({ v, set, tabs, counts, ph, rangeLabel }) {
   return (
     <div className="recbar">
       <div className="rec-f">
-        <label className="rec-q"><Icon n="search" w={16} /><span className="sr">搜尋</span>
+        <label className="rec-q"><Icon n="search" w={16} /><span className="visually-hidden">搜尋</span>
           <input type="search" value={q} onChange={(e) => type(e.target.value)} placeholder={ph} maxLength={30} enterKeyHint="search" /></label>
-        <label className="rec-r"><span className="sr">{rangeLabel}</span>
-          <select className="sel" value={v.range} onChange={(e) => set({ range: e.target.value })} aria-label={rangeLabel}>{RANGES.map(([k, l]) => <option key={k} value={k}>{k ? `${rangeLabel}：${l}` : l}</option>)}</select></label>
+        <label className="rec-r"><span className="visually-hidden">{rangeLabel}</span>
+          <select className="form-select sel" value={v.range} onChange={(e) => set({ range: e.target.value })} aria-label={rangeLabel}>{RANGES.map(([k, l]) => <option key={k} value={k}>{k ? `${rangeLabel}：${l}` : l}</option>)}</select></label>
       </div>
       <div className="tabs2 rec-tabs" role="tablist">{tabs.map((name, i) => (
         <button type="button" role="tab" key={name} aria-selected={String(i) === v.tab} className={String(i) === v.tab ? "on" : ""} onClick={() => set({ tab: i })}>
@@ -230,7 +230,7 @@ export function Orders() {
       {none ? <div className="panel empty" style={{ padding: "50px 20px" }}><h3>還沒有購買紀錄</h3><p>去商城逛逛，也可以用點數兌換商品</p><Link className="btn btn-p btn-sm" style={{ marginTop: 16 }} to="/products"><span>去逛商品</span></Link></div> : <>
         <RecordBar v={v} set={set} tabs={names} counts={d && d.counts} ph="搜尋商品名稱或訂單編號" rangeLabel="訂購日" />
         {!d ? <Loading /> : !d.data.length ? (v.q || v.range ? <NoMatch set={set} /> : <div className="empty" style={{ padding: "40px 0" }}><p>沒有{names[Number(v.tab) || 0]}的訂單</p></div>)
-          : <><div className="panel"><div style={{ overflowX: "auto" }}><table className="tbl rsp"><thead><tr><th>訂單編號</th><th>日期</th><th>商品</th><th>金額</th><th>狀態</th><th></th></tr></thead><tbody>
+          : <><div className="panel"><div style={{ overflowX: "auto" }}><table className="table tbl rsp"><thead><tr><th>訂單編號</th><th>日期</th><th>商品</th><th>金額</th><th>狀態</th><th></th></tr></thead><tbody>
             {d.data.map((o) => <tr key={o.no}><td>{o.no}</td><td className="hm">{o.d}</td><td>{o.items[0]?.name}{o.items.length > 1 ? ` 等 ${o.items.length} 件` : ""}</td><td>{o.total ? fmt(o.total) : ""}{o.pts ? `${o.total ? "＋" : ""}${o.pts} 點` : ""}</td><td><StB s={o.st} /></td><td><Link className="btn btn-l btn-xs" to={`/member/orders/${o.no}`}>明細</Link></td></tr>)}
           </tbody></table></div></div><RecordFoot d={d} v={v} set={set} /></>}
       </>}
@@ -319,9 +319,9 @@ function PointLog({ log }) {
   const [cur, pd, setP] = usePage(L, 10, [tab, range]);
   return (
     <div className="panel"><div className="mh2" style={{ marginBottom: 12 }}><h3 style={{ margin: 0 }}>點數紀錄</h3>
-      <label className="rec-r"><span className="sr">期間</span><select className="sel" value={range} onChange={(e) => setRange(e.target.value)} aria-label="期間">{RANGES.map(([k, l]) => <option key={k} value={k}>{k ? `期間：${l}` : l}</option>)}</select></label></div>
+      <label className="rec-r"><span className="visually-hidden">期間</span><select className="form-select sel" value={range} onChange={(e) => setRange(e.target.value)} aria-label="期間">{RANGES.map(([k, l]) => <option key={k} value={k}>{k ? `期間：${l}` : l}</option>)}</select></label></div>
       <div className="tabs2 rec-tabs" role="tablist">{PT_TABS.map((n, i) => <button type="button" role="tab" key={n} aria-selected={tab === i} className={tab === i ? "on" : ""} onClick={() => setTab(i)}>{n}<span className="rec-n">{base.filter((l) => ok(l, i)).length}</span></button>)}</div>
-      {L.length ? <><div style={{ overflowX: "auto" }}><table className="tbl"><thead><tr><th>日期</th><th>項目</th><th style={{ textAlign: "right" }}>點數</th></tr></thead><tbody>
+      {L.length ? <><div style={{ overflowX: "auto" }}><table className="table tbl"><thead><tr><th>日期</th><th>項目</th><th style={{ textAlign: "right" }}>點數</th></tr></thead><tbody>
         {cur.map((p, i) => <tr key={p.d + i}><td style={{ color: "var(--ink2)", whiteSpace: "nowrap" }}>{p.d}</td><td className="wrap">{p.t}</td><td style={{ textAlign: "right", color: p.v > 0 ? "var(--g3)" : "var(--or)" }}>{p.v > 0 ? "+" : ""}{p.v}</td></tr>)}
       </tbody></table></div><RecordFoot d={pd} set={setP} /></> : <div className="empty" style={{ padding: "30px 0" }}><p>這段期間沒有{tab === 1 ? "獲得" : tab === 2 ? "使用" : ""}點數的紀錄</p></div>}
     </div>
@@ -329,7 +329,7 @@ function PointLog({ log }) {
 }
 
 /** 點數怎麼賺・怎麼用（數字跟後端一致：營主核發 5～30 點、評價 2 點、註冊 15 點、活動「參加贈 N 點」退房時發；商品標示所需點數，在購物車兌換） */
-export const PTS_EARN = [["recycle", "退房交回收物", "營主審核後核發", "5～30 點"], ["pen", "撰寫評價", "營地、商品評價每則", "2 點"], ["user", "新會員註冊", "加入會員時贈送", "15 點"], ["cal", "參加指定活動", "活動標示「參加贈○點」，退房時發", "依活動"]];
+const PTS_EARN = [["recycle", "退房交回收物", "營主審核後核發", "5～30 點"], ["pen", "撰寫評價", "營地、商品評價每則", "2 點"], ["user", "新會員註冊", "加入會員時贈送", "15 點"], ["cal", "參加指定活動", "活動標示「參加贈○點」，退房時發", "依活動"]];
 function PtsGuide() {
   const [prods, setProds] = useState(null);
   useEffect(() => { api.get("/productslist", { params: { pts: 1 } }).then((r) => setProds(r.data.data.slice(0, 4))).catch(() => setProds([])); }, []);
@@ -358,7 +358,7 @@ export function Coupons() {
   };
   return (
     <div data-rv="up">
-      <div className="mh2"><h2>優惠券</h2><form className="promo" style={{ margin: 0 }} onSubmit={claim}><input className="inp" placeholder="輸入代碼，例如 GREENCAMP" style={{ width: 210 }} value={code} maxLength={30} onChange={(e) => setCode(e.target.value.toUpperCase())} aria-label="優惠代碼" /><button className="btn btn-p btn-sm" type="submit"><span>領取</span></button></form></div>
+      <div className="mh2"><h2>優惠券</h2><form className="promo" style={{ margin: 0 }} onSubmit={claim}><input className="form-control inp" placeholder="輸入代碼，例如 GREENCAMP" style={{ width: 210 }} value={code} maxLength={30} onChange={(e) => setCode(e.target.value.toUpperCase())} aria-label="優惠代碼" /><button className="btn btn-p btn-sm" type="submit"><span>領取</span></button></form></div>
       {!list ? <Loading /> : <CouponList list={list} nav={nav} />}
     </div>
   );
