@@ -1,4 +1,4 @@
-# 開發模式（改程式自動更新）：docker compose -f docker-compose.dev.yml up，然後開 http://localhost:5173
+# 開發模式（改程式自動更新）：docker compose -f docker-compose.dev.yml up，然後開 http://localhost:5177
 # - 前端：Vite 開發伺服器，存檔後畫面立即更新
 # - 後端：nodemon 監看 apps/api/src，存檔後自動重啟
 # - 資料庫：TiDB（compose.db.yml），跟正式站相同
@@ -38,7 +38,7 @@ services:
       # API 測試用另一個資料庫（測試會清空資料表）：docker compose -f docker-compose.dev.yml exec api npm test
       TEST_DATABASE_URL: mysql://camp5:camp5@tidb:4000/camp5_test
       COOKIE_SECURE: "false"
-      CORS_ORIGINS: http://localhost:${WEB_PORT:-5173}
+      CORS_ORIGINS: http://localhost:${WEB_PORT:-5177}
       SESSION_SECRET: local-docker-dev-secret-please-change-0123456789
       NO_RATE_LIMIT: "1"
     ports: ["${API_PORT:-3002}:3002"]   # 主機 3002 被占用時：API_PORT=3003
@@ -52,7 +52,7 @@ services:
     environment:
       DOCKER_POLL: "1"
       VITE_API_TARGET: http://api:3002
-    ports: ["${WEB_PORT:-5173}:5173"]   # 主機 5173 被占用時（例如另一個 Vite 專案）：WEB_PORT=5174
+    ports: ["${WEB_PORT:-5177}:5173"]   # 主機 5177 被占用時：WEB_PORT=其他埠號
 
 volumes:
   node_modules:

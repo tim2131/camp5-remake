@@ -164,15 +164,15 @@ docs/CHANGES.md           與原始專題的差異
 
 | 用途 | 指令 | 網址 |
 | --- | --- | --- |
-| 開發（改程式自動更新） | `docker compose -f docker-compose.dev.yml up` | http://localhost:5173 |
+| 開發（改程式自動更新） | `docker compose -f docker-compose.dev.yml up` | http://localhost:5177 |
 | 本機跑正式版建置 | `docker compose up --build` | http://localhost:3002 |
 | 在 TiDB 上跑 API 測試 | `docker compose -f docker-compose.dev.yml exec api npm test` | — |
 
 - 開發模式：前端（Vite）存檔立即更新，後端（nodemon）存檔自動重啟；原始碼直接掛進容器，套件裝在 Docker volume，不會跟主機的套件混用。
 - 第一次啟動會自動建立 `camp5`、`camp5_test` 資料庫與帳號，網站啟動時自動建表並寫入示範資料。資料存在容器裡，`docker compose down` 後重新啟動會回到初始資料。
-- 連接埠被其他專案占用時可以換，可換的有 `WEB_PORT`、`API_PORT`、`APP_PORT`、`TIDB_PORT`。例如 5173 已經被另一個 Vite 專案使用：
-  - macOS／Linux：`WEB_PORT=5174 docker compose -f docker-compose.dev.yml up`
-  - Windows PowerShell：`$env:WEB_PORT=5174; docker compose -f docker-compose.dev.yml up`
+- 連接埠被其他專案占用時可以換，可換的有 `WEB_PORT`、`API_PORT`、`APP_PORT`、`TIDB_PORT`。例如 5177 已經被其他程式使用：
+  - macOS／Linux：`WEB_PORT=5178 docker compose -f docker-compose.dev.yml up`
+  - Windows PowerShell：`$env:WEB_PORT=5178; docker compose -f docker-compose.dev.yml up`
 - 本機的網址綠界連不到，所以付款通知不會送達；付款後導回本站時，伺服器會改用查詢訂單確認付款結果，一樣能完成流程。
 
 ### 方法二：Node.js＋MySQL／MariaDB
