@@ -48,7 +48,7 @@
 - 登入頁上方可以切換身分，帳號密碼會自動填好，直接按「登入」即可。
 - 同一個瀏覽器可以同時登入會員、營主、管理者，方便測試「營主核發點數 → 會員點數增加」這類跨角色流程。
 - **付款是綠界科技的測試環境，不會扣款。** 在綠界頁選「信用卡」，卡號 `4311 9522 2222 2222`、有效期限填任一未來月份（例如 12 / 30）、安全碼 `222`。
-- 網站放在 Render 免費方案。台灣時間每天 09:00～18:00 會自動保持喚醒；其他時間第一次開啟需要等 30～60 秒，畫面會顯示「伺服器喚醒中」。
+- 網站部署在 Vercel（前端走 CDN、API 為無伺服器函式），資料庫為 TiDB Cloud，不會休眠。
 
 ## 功能
 
@@ -101,7 +101,7 @@
 
 **6. 測試與自動化**
 - API 整合測試 13 組、瀏覽器端對端測試 3 套（前台流程、管理後台跨角色流程、綠界付款）、版面檢查 2 套（前台與後台各頁在 320～1920px 共 10 種寬度檢查水平捲軸、按鈕換行、元素重疊）。
-- GitHub Actions：每次推上去自動用 Docker 建置並啟動正式版、在開發模式跑 API 測試；另一個排程在白天保持網站喚醒。
+- GitHub Actions：每次推上去自動用 Docker 建置並啟動正式版、在開發模式跑 API 測試。
 
 **7. 設計稿與網站一致**
 網站每個畫面、每個彈窗都有對應的 Figma 設計稿（電腦版 1440px、手機版 390px），並設定好原型連結，可以在 Figma 裡從首頁一路點到付款完成；修改網站時同步更新設計稿。
@@ -115,23 +115,24 @@
 | 資料庫 | TiDB Cloud Starter（正式環境，相容 MySQL、TLS 連線）；本機可用 Docker 的 TiDB，或 MySQL／MariaDB |
 | 金流 | 綠界科技 ECPay 全方位金流（測試環境） |
 | 測試 | node:test＋supertest（API）、Playwright（端對端、版面檢查） |
-| 部署與 CI | Docker 多階段建置、Docker Compose（TiDB＋開發模式熱更新）、Render Blueprint（`render.yaml`）、GitHub Actions |
+| 部署與 CI | Docker 多階段建置、Docker Compose（TiDB＋開發模式熱更新）、Vercel（`vercel.json`）、GitHub Actions |
 | 設計 | Figma（設計稿與可操作原型） |
 
 ## 架構
 
 ```mermaid
 flowchart LR
-  U[瀏覽器] -->|HTTPS| E
-  subgraph R[Render：Docker 容器]
-    E[Express API<br>同時提供 React 建置檔]
+  U[瀏覽器] -->|HTTPS| C
+  U -->|/api| E
+  subgraph R[Vercel]
+    E[Express API<br>無伺服器函式]
+    C[React 建置檔<br>CDN]
   end
   E -->|TLS| T[(TiDB Cloud)]
   U -->|付款表單| P[綠界測試付款頁]
   P -->|付款結果通知| E
   P -->|付款後導回| U
   E -->|通知未到時查詢訂單| P
-  G[GitHub Actions] -->|白天每 10 分鐘喚醒| E
 ```
 
 ## 專案結構
@@ -152,7 +153,7 @@ apps/
       components/         Navbar、Footer、Cards、Calendar、PayForm、TestCard、PageNav、Onboard、Overlays、ui
       context/            AuthContext、UiContext、BookingContext
 e2e/                      flows、admin-flows、ecpay（端對端）；front-audit、admin-audit（版面檢查）
-.github/workflows/        docker.yml（Docker 自動測試）、keep-awake.yml（白天保持喚醒）
+.github/workflows/        docker.yml（Docker 自動測試）
 docs/CHANGES.md           與原始專題的差異
 ```
 
@@ -209,13 +210,13 @@ npm run dev
 
 端對端測試需要先 `npm run build && npm start`，並安裝 Playwright 瀏覽器（`npx playwright install chromium`）。API 測試需要 `camp5_test` 資料庫（帳密同上），或直接用 Docker 開發模式跑。
 
-## 部署（Render＋TiDB Cloud，皆為免費方案）
+## 部署（Vercel＋TiDB Cloud，皆為免費方案）
 
 1. 在 [TiDB Cloud](https://tidbcloud.com) 建立免費的 Starter 叢集，建立資料庫 `camp5`，在 Connect 取得連線字串：
    `mysql://使用者:密碼@gateway01.ap-southeast-1.prod.aws.tidbcloud.com:4000/camp5`
-2. 在 [Render](https://render.com) 選 **New → Blueprint**，選這個 repo，Render 會讀 `render.yaml`。
-3. 建立時填入 `DATABASE_URL`（上一步的連線字串）；`SESSION_SECRET` 會自動產生。
-4. （選填）要使用真的 Google 登入：在 Google Cloud Console 建立 OAuth 用戶端 ID（已授權的 JavaScript 來源填 Render 網址），填入 `GOOGLE_CLIENT_ID`。
+2. 在 [Vercel](https://vercel.com) 匯入這個 repo，Application Preset 選 **Other**（`vercel.json` 已設定好建置與路由）。
+3. 環境變數填入 `DATABASE_URL`（上一步的連線字串）；沒設定 `SESSION_SECRET` 時會由連線字串自動衍生。
+4. （選填）要使用真的 Google 登入：在 Google Cloud Console 建立 OAuth 用戶端 ID（已授權的 JavaScript 來源填 Vercel 網址），填入 `GOOGLE_CLIENT_ID`。
 
 第一次啟動會自動建立資料表與示範資料。
 
