@@ -218,7 +218,7 @@ select.ainp{padding-right:30px;background-position:right 10px center}
   .atable.cards td.ops::before{display:none}
   .atable.cards td.num{text-align:right}
   .atable.cards .cellx b{max-width:none;white-space:normal}
-  .alog li{grid-template-columns:minmax(0,1fr) auto}
+  .alog li{grid-template-columns:auto minmax(0,1fr)}
   .alog li .t{grid-column:1 / -1}
   .abars{gap:6px}
 }
