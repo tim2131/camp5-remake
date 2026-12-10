@@ -201,8 +201,8 @@ select.ainp{padding-right:30px;background-position:right 10px center}
   .adm-body{padding:18px 16px}
   .adm-foot{padding:14px 16px}
 }
-/* 後台表格：平板直式（900px 以下）改成卡片，避免表格比畫面寬、右邊按鈕被切掉；平板兩欄、手機一欄 */
-@media (max-width:900px){
+/* 後台表格：平板與小筆電（1199px 以下，表格會比內容區寬）改成卡片，右邊按鈕不會被切掉；平板／小筆電兩欄、手機一欄 */
+@media (max-width:1199px){
   .atw{margin:0;padding:0;overflow:visible}
   .atable.cards thead{display:none}
   .atable.cards,.atable.cards tbody,.atable.cards tr,.atable.cards td{display:block;width:100%}
@@ -217,7 +217,7 @@ select.ainp{padding-right:30px;background-position:right 10px center}
   .atable.cards td.num{text-align:right}
   .atable.cards .cellx b{max-width:none;white-space:normal}
 }
-@media (min-width:721px) and (max-width:900px){
+@media (min-width:721px) and (max-width:1199px){
   .atable.cards tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .atable.cards tr{margin-bottom:0}
 }
@@ -252,3 +252,5 @@ select.ainp{padding-right:30px;background-position:right 10px center}
 /* 篩選結果筆數 */
 .afound{margin:-6px 0 12px;font-size:13px;color:var(--a-ink2)}
 .alink{border:0;background:none;padding:0 0 0 10px;font:inherit;color:var(--dg);text-decoration:underline;cursor:pointer}
+/* 後台按鈕：窄螢幕不被壓扁裁字（旁邊的輸入框會縮） */
+.btn.abtn{flex-shrink:0}

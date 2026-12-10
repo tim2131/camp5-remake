@@ -1459,3 +1459,5 @@ select.inp{padding-right:24px;text-overflow:ellipsis}
   .rec-tabs button{padding:9px 2px;border-bottom:1px solid var(--line);text-align:center;font-size:14px;letter-spacing:.04em}
 }
 .otbl th,.otbl td{padding-left:9px;padding-right:9px}.otbl td.wrap{min-width:96px}
+/* 優惠券右側按鈕、狀態標籤：窄螢幕不被壓扁裁字 */
+.coupon .cb .btn,.coupon .cb .st-b{flex-shrink:0}
