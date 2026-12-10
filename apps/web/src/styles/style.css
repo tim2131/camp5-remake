@@ -1417,6 +1417,8 @@ select.inp{padding-right:24px;text-overflow:ellipsis}
 .as-chips button:hover{border-color:var(--dg)}
 .as-form{display:flex;gap:6px}
 .as-form input{flex:1;min-width:0;height:42px;padding:0 12px;border:1px solid var(--line);background:#fff;font:inherit;font-size:16px;color:var(--ink);appearance:none;border-radius:0}
+/* 提示文字跟網站其他輸入框一樣用淺灰（Bootstrap $input-placeholder-color） */
+.as-form input::placeholder,.rec-q input::placeholder{color:var(--gy);opacity:1}
 .as-form input:focus{outline:2px solid var(--dg);outline-offset:-1px;border-color:var(--dg)}
 .as-send{width:42px;height:42px;display:grid;place-items:center;background:var(--dg);color:#fff;flex-shrink:0}
 .as-send:disabled{opacity:.45;cursor:default}
