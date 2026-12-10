@@ -230,7 +230,7 @@ export function Orders() {
       {none ? <div className="panel empty" style={{ padding: "50px 20px" }}><h3>還沒有購買紀錄</h3><p>去商城逛逛，也可以用點數兌換商品</p><Link className="btn btn-p btn-sm" style={{ marginTop: 16 }} to="/products"><span>去逛商品</span></Link></div> : <>
         <RecordBar v={v} set={set} tabs={names} counts={d && d.counts} ph="搜尋商品名稱或訂單編號" rangeLabel="訂購日" />
         {!d ? <Loading /> : !d.data.length ? (v.q || v.range ? <NoMatch set={set} /> : <div className="empty" style={{ padding: "40px 0" }}><p>沒有{names[Number(v.tab) || 0]}的訂單</p></div>)
-          : <><div className="panel"><div style={{ overflowX: "auto" }}><table className="table tbl rsp"><thead><tr><th>訂單編號</th><th>日期</th><th>商品</th><th>金額</th><th>狀態</th><th></th></tr></thead><tbody>
+          : <><div className="panel"><div style={{ overflowX: "auto" }}><table className="table tbl rsp"><thead><tr><th>訂單編號</th><th className="hm">日期</th><th>商品</th><th>金額</th><th>狀態</th><th></th></tr></thead><tbody>
             {d.data.map((o) => <tr key={o.no}><td>{o.no}</td><td className="hm">{o.d}</td><td>{o.items[0]?.name}{o.items.length > 1 ? ` 等 ${o.items.length} 件` : ""}</td><td>{o.total ? fmt(o.total) : ""}{o.pts ? `${o.total ? "＋" : ""}${o.pts} 點` : ""}</td><td><StB s={o.st} /></td><td><Link className="btn btn-l btn-xs" to={`/member/orders/${o.no}`}>明細</Link></td></tr>)}
           </tbody></table></div></div><RecordFoot d={d} v={v} set={set} /></>}
       </>}

@@ -201,10 +201,8 @@ select.ainp{padding-right:30px;background-position:right 10px center}
   .adm-body{padding:18px 16px}
   .adm-foot{padding:14px 16px}
 }
-@media (max-width:720px){
-  .adm-who .nm{display:none}
-  .af2{grid-template-columns:minmax(0,1fr)}
-  .adl{grid-template-columns:90px minmax(0,1fr)}
+/* 後台表格：平板直式（900px 以下）改成卡片，避免表格比畫面寬、右邊按鈕被切掉；平板兩欄、手機一欄 */
+@media (max-width:900px){
   .atw{margin:0;padding:0;overflow:visible}
   .atable.cards thead{display:none}
   .atable.cards,.atable.cards tbody,.atable.cards tr,.atable.cards td{display:block;width:100%}
@@ -218,9 +216,24 @@ select.ainp{padding-right:30px;background-position:right 10px center}
   .atable.cards td.ops::before{display:none}
   .atable.cards td.num{text-align:right}
   .atable.cards .cellx b{max-width:none;white-space:normal}
+}
+@media (min-width:721px) and (max-width:900px){
+  .atable.cards tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .atable.cards tr{margin-bottom:0}
+}
+@media (max-width:720px){
+  .adm-who .nm{display:none}
+  .af2{grid-template-columns:minmax(0,1fr)}
+  .adl{grid-template-columns:90px minmax(0,1fr)}
   .alog li{grid-template-columns:auto minmax(0,1fr)}
   .alog li .t{grid-column:1 / -1}
   .abars{gap:6px}
+}
+/* 後台手機：頁籤排成格狀（每列 3 個）全部看得到，不用左右滑也不會被切掉 */
+@media (max-width:720px){
+  .atabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:0;overflow:visible;border-bottom:0}
+  .atabs button{padding:9px 4px;border-bottom:1px solid var(--a-line);text-align:center}
+  .atabs button.on::after{left:6px;right:6px}
 }
 /* 篩選列：窄螢幕不撐破 */
 .afilters .grow{min-width:0}

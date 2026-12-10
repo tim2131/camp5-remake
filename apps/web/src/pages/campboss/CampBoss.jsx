@@ -44,7 +44,7 @@ export function OwnerLayout() {
 
 function OrderTable({ list, compact }) {
   return (
-    <div style={{ overflowX: "auto" }}><table className="table tbl rsp otbl"><thead><tr><th>訂單編號</th><th>旅客</th>{!compact && <th>帳型</th>}<th>入住期間</th>{!compact && <th>金額</th>}<th>狀態</th><th>回收</th><th></th></tr></thead><tbody>
+    <div style={{ overflowX: "auto" }}><table className="table tbl rsp otbl"><thead><tr><th>訂單編號</th><th>旅客</th>{!compact && <th className="hm">帳型</th>}<th className="hm">入住期間</th>{!compact && <th className="hm">金額</th>}<th>狀態</th><th>回收</th><th></th></tr></thead><tbody>
       {list.map((o) => <tr key={o.no}><td>{o.no}</td><td>{o.guest}</td>{!compact && <td className="hm wrap">{o.tents}</td>}<td className="hm">{slash(o.inD).slice(5)} – {slash(o.outD).slice(5)}</td>{!compact && <td className="hm">{fmt(o.total)}</td>}<td><StB s={o.st} /></td><td><StB s={o.recycle} /></td>
         <td>{(() => { const act = o.recycleStatus === "pending" ? "審核回收" : o.st === "今日入住" ? "辦理入住" : /入住中|今日退房/.test(o.st) ? "辦理退房" : ""; return <Link className={"btn btn-xs " + (act ? "btn-p" : "btn-l")} to={`/campboss/orders/${o.no}`}><span>{act || "明細"}</span></Link>; })()}</td></tr>)}
     </tbody></table></div>
@@ -292,7 +292,7 @@ export function CampEdit() {
       <div className="panel"><h3>設施</h3><div className="f2">{FAC.map(([k, t]) => <Field key={k} label={t + "（沒有就留空）"} value={f.facility[k]} onChange={(v) => setF((x) => ({ ...x, facility: { ...x.facility, [k]: v } }))} maxLength={100} />)}</div></div>
       <div className="panel"><h3>帳型與價格<button type="button" className="btn btn-l btn-xs" onClick={() => editTent(-1)}>＋ 新增帳型</button></h3>
         {errs.tents && <p className="formerr">{errs.tents}</p>}
-        <div style={{ overflowX: "auto" }}><table className="table tbl rsp"><thead><tr><th>帳型</th><th>平日</th><th>假日</th><th>人數</th><th>數量</th><th></th></tr></thead><tbody>
+        <div style={{ overflowX: "auto" }}><table className="table tbl rsp"><thead><tr><th>帳型</th><th>平日</th><th>假日</th><th className="hm">人數</th><th className="hm">數量</th><th></th></tr></thead><tbody>
           {f.tents.map((t, i) => <tr key={i}><td>{t.name}<small style={{ color: "var(--ink3)", marginLeft: 6 }}>{typeName(t.type)}</small></td><td>{fmt(t.weekday)}</td><td>{fmt(t.holiday)}</td><td className="hm">{t.cap}</td><td className="hm">{t.qty} 帳</td>
             <td style={{ whiteSpace: "nowrap" }}><button type="button" className="btn btn-l btn-xs" onClick={() => editTent(i)}>編輯</button> <button type="button" className="btn btn-o btn-xs" onClick={() => setF((x) => ({ ...x, tents: x.tents.filter((_, k) => k !== i) }))}>刪除</button></td></tr>)}
         </tbody></table></div></div>
