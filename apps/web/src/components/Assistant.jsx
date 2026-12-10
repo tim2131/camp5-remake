@@ -15,13 +15,13 @@ const markSeen = () => { try { localStorage.setItem(KEY, "1"); } catch { /* 無�
 
 /** 導覽內容（原型也用同一份文字） */
 const WELCOME = {
-  eyebrow: "第一次來嗎？",
+  hi: "嗨！我是小蛙",
   title: "森活營家是環保露營訂位平台",
-  flow: [["tent", "預訂營位"], ["recycle", "退房交回收物"], ["gift", "點數換露營用品"]],
+  flow: ["預訂營位", "交回收物", "換露營用品"],
   next: [
-    ["tent", "找營地、訂營位", "看營地介紹、空位和價格", "/camplist"],
-    ["bag", "逛露營用品", "有些商品可以用點數兌換", "/products"],
-    ["user", "用營主或管理者身分看後台", "登入頁上方可以切換身分，帳號已經填好", "/camplogin"],
+    ["tent", "找營地、訂營位", "/camplist"],
+    ["bag", "逛露營用品（可用點數兌換）", "/products"],
+    ["user", "用營主或管理者身分看後台", "/camplogin"],
   ],
 };
 const ASK = ["這週末南投還有空位嗎？", "推薦可以帶狗的營地", "點數可以換什麼？", "取消訂位要扣多少？"];
@@ -89,17 +89,19 @@ export default function Assistant() {
           </header>
 
           <div className="as-body" ref={listRef} aria-live="polite">
-            {/* 導覽：沒有對話時完整顯示，開始對話後收成一行 */}
+            {/* 導覽：小蛙的第一則訊息＋快速入口＋範例問題（筆電高度不用捲動就看得完）；開始對話後收成一行 */}
             {!msgs.length ? (
               <div className="as-guide">
-                <p className="wc-e">{WELCOME.eyebrow}</p>
-                <h3>{WELCOME.title}</h3>
-                <ol className="wc-flow">{WELCOME.flow.map(([ic, t], i) => <li key={t}><span><Icon n={ic} w={20} /></span><b>{i + 1}</b>{t}</li>)}</ol>
-                <p className="wc-h">你可以先試試：</p>
-                <div className="wc-next">{WELCOME.next.map(([ic, t, d, to]) => (
-                  <button type="button" key={to} onClick={() => go(to)}><span className="wc-ic"><Icon n={ic} w={18} /></span><span className="wc-tx"><b>{t}</b><small>{d}</small></span><Icon n="right" w={16} /></button>
+                <div className="as-msg bot as-hello"><span className="as-mini"><Frog size={23} /></span>
+                  <div className="as-bub"><b className="as-hi">{WELCOME.hi}</b><p>{WELCOME.title}，三步驟玩法：</p>
+                    <ol className="as-flow">{WELCOME.flow.map((t, i) => <li key={t}><b>{i + 1}</b>{t}</li>)}</ol>
+                    {!member && <small className="as-tip">訂位、購物要先登入，登入頁已填好示範帳號。</small>}</div></div>
+                <p className="as-h">你可以先試試</p>
+                <div className="as-next">{WELCOME.next.map(([ic, t, to]) => (
+                  <button type="button" key={to} onClick={() => go(to)}><Icon n={ic} w={17} /><span>{t}</span><Icon n="right" w={14} /></button>
                 ))}</div>
-                {!member && <p className="wc-tip">訂位、購物要先登入：登入頁已經填好示範帳號，直接按「登入」就可以。</p>}
+                <p className="as-h">也可以直接問我</p>
+                <div className="as-chips">{ASK.map((t) => <button type="button" key={t} onClick={() => ask(t)} disabled={busy}>{t}</button>)}</div>
               </div>
             ) : (
               <button type="button" className="as-back" onClick={() => setMsgs([])}><Icon n="left" w={14} />回到網站導覽</button>
@@ -120,13 +122,12 @@ export default function Assistant() {
           </div>
 
           <div className="as-foot">
-            {msgs.length < 2 && <div className="as-chips">{ASK.map((t) => <button type="button" key={t} onClick={() => ask(t)} disabled={busy}>{t}</button>)}</div>}
             <form className="as-form" onSubmit={(e) => { e.preventDefault(); ask(q); }}>
               <label htmlFor="as-q" className="visually-hidden">問小蛙</label>
               <input id="as-q" ref={inputRef} value={q} onChange={(e) => setQ(e.target.value)} maxLength={200} placeholder="例如：12/20 台中還有空位嗎？" autoComplete="off" enterKeyHint="send" />
               <button type="submit" className="as-send" disabled={busy || !q.trim()} aria-label="送出問題"><Icon n="right" w={18} /></button>
             </form>
-            <p className="wc-note"><Icon n="shield" w={14} />回答由 AI 產生，可能有誤，請勿輸入個人資料・示範網站付款不會扣款・資料 {info.expiresInHours || 24} 小時後重置</p>
+            <p className="wc-note" title={`回答由 AI 產生，可能有誤・示範網站付款不會扣款・資料 ${info.expiresInHours || 24} 小時後重置`}><Icon n="shield" w={14} />AI 回答僅供參考・請勿輸入個人資料・付款不會扣款</p>
           </div>
         </section>
       )}

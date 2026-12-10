@@ -1364,7 +1364,7 @@ select.inp{padding-right:24px;text-overflow:ellipsis}
 @media (min-width:768px) and (max-width:959px){.recycle .fs p{font-size:13px;letter-spacing:0;max-width:none;white-space:nowrap}}
 
 /* 營家小幫手（導覽＋AI 問答）：桌機右下角浮動面板、手機底部面板 */
-.assist{position:fixed;right:28px;bottom:28px;z-index:90;width:400px;max-width:calc(100vw - 32px);height:min(640px,calc(100vh - 110px));display:flex;flex-direction:column;background:var(--iv);border-top:4px solid var(--dg);box-shadow:0 18px 50px rgba(40,38,22,.28);animation:wcIn .55s var(--ease)}
+.assist{position:fixed;right:28px;bottom:16px;z-index:90;width:400px;max-width:calc(100vw - 32px);height:min(660px,calc(100vh - 96px));display:flex;flex-direction:column;background:var(--iv);border-top:4px solid var(--dg);box-shadow:0 18px 50px rgba(40,38,22,.28);animation:wcIn .55s var(--ease)}
 .as-head{display:flex;align-items:center;gap:10px;padding:14px 12px 12px 16px;border-bottom:1px solid var(--line);flex-shrink:0}
 .as-av{width:46px;height:46px;border-radius:50%;background:#fff;border:1.5px solid var(--g2);display:grid;place-items:center;flex-shrink:0}
 .as-ti{min-width:0;flex:1}
@@ -1372,9 +1372,27 @@ select.inp{padding-right:24px;text-overflow:ellipsis}
 .as-ti small{display:block;font-size:12px;color:var(--ink3);line-height:1.5}
 .as-head .x{width:36px;height:36px;display:grid;place-items:center;color:var(--ink3);flex-shrink:0}
 .as-head .x svg{width:18px}
-.as-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px 16px 8px}
+.as-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 16px 8px}
 .as-guide h3{font-size:18px;font-weight:500;color:var(--dg);letter-spacing:.06em;line-height:1.45;margin:0 0 16px}
 .as-guide .wc-e{font-size:12.5px;color:var(--or);letter-spacing:.14em;margin:0 0 6px}
+/* 開場：小蛙的第一則訊息（三步驟）、快速入口、範例問題，都在內容區；下方只留輸入框與一行說明 */
+.as-msg.as-hello{margin:0 0 12px;align-items:flex-start}
+.as-hello .as-bub{max-width:none;flex:1;min-width:0}
+.as-hi{display:block;font-size:15.5px;font-weight:500;color:var(--dg);letter-spacing:.06em;line-height:1.5}
+.as-hello .as-bub p{font-size:13.5px;line-height:1.6;color:var(--ink2)}
+.as-flow{list-style:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:8px 0 0;padding:0;font-size:12.5px;color:var(--dg);letter-spacing:.04em}
+.as-flow li{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.as-flow li b{width:18px;height:18px;border-radius:50%;background:var(--dg);color:#fff;font-size:11px;font-weight:500;display:grid;place-items:center;line-height:1;letter-spacing:0}
+.as-flow li+li::before{content:"";width:10px;border-top:1px dashed var(--g2);margin-right:1px}
+.as-tip{display:block;margin-top:6px;padding-top:6px;border-top:1px dashed var(--line);font-size:12px;line-height:1.6;color:var(--ink3)}
+.as-h{margin:0 0 6px;font-size:12.5px;color:var(--ink3);letter-spacing:.1em}
+.as-next{display:grid;gap:6px;margin-bottom:12px}
+.as-next button{display:grid;grid-template-columns:18px 1fr 14px;gap:10px;align-items:center;text-align:left;min-height:40px;padding:7px 12px;border:1px solid var(--line);background:#fff;color:var(--dg);font-size:14px;letter-spacing:.05em;line-height:1.4;transition:border-color .25s,background .25s}
+.as-next button:hover{border-color:var(--dg);background:#FBF9F3}
+.as-next button>svg:last-child,.as-next button>.ico:last-child svg{color:var(--ink3)}
+.as-guide .as-chips{flex-wrap:wrap;overflow:visible;padding-bottom:0}
+.as-guide .as-chips button{white-space:normal;text-align:left;padding:5px 10px}
+.as-foot .wc-note svg{margin-top:3px}
 .as-back{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;color:var(--ink2);padding:4px 0;margin-bottom:10px}
 .as-back:hover{color:var(--dg)}
 .as-msg{display:flex;gap:8px;margin:12px 0;align-items:flex-end}
