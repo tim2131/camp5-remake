@@ -897,7 +897,7 @@ textarea.inp:focus{border-color:var(--or)}
   .btn{min-height:44px;padding:0 20px;font-size:15px}
   .btn-sm{min-height:34px;padding:0 14px;font-size:13px}
   .btn-xs{min-height:28px;padding:0 10px;font-size:12px}
-  .mside .me small{display:block;word-break:break-all;line-height:1.5}
+  .mside .me small{display:block;word-break:normal;overflow-wrap:anywhere;line-height:1.5}
   /* 首頁 */
   .hero .copy{left:20px;right:20px;top:24%;width:auto}
   .hero .copy .wm{width:300px}
