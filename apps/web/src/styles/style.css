@@ -1461,3 +1461,8 @@ select.inp{padding-right:24px;text-overflow:ellipsis}
 .otbl th,.otbl td{padding-left:9px;padding-right:9px}.otbl td.wrap{min-width:96px}
 /* 優惠券右側按鈕、狀態標籤：窄螢幕不被壓扁裁字 */
 .coupon .cb .btn,.coupon .cb .st-b{flex-shrink:0}
+
+/* 標題列：右邊有篩選時，標題不折行，由篩選欄讓出寬度 */
+.mh2{gap:12px}
+.mh2 h3{flex:none;white-space:nowrap}
+.mh2 h3 + *{min-width:0}
