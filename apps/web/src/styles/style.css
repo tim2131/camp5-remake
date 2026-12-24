@@ -226,6 +226,8 @@ h1,h2,h3,h4,h5,h6,p{margin:0}
 .hero .cue.gone{opacity:0;transform:translate(-50%,16px);pointer-events:none}
 .hero .cue i{width:1px;height:46px;background:rgba(255,255,255,.5);position:relative;overflow:hidden}
 .hero .cue i::after{content:"";position:absolute;left:0;top:-20px;width:1px;height:20px;background:#fff;animation:cue 1.8s infinite}
+/* 平板：主視覺比較矮，往下看的提示往下移、縮短，不要貼到上面的按鈕 */
+@media (min-width:761px) and (max-width:1199px){.hero .cue{bottom:calc(13.1vw - 8px);gap:6px}.hero .cue i{height:36px}}
 @keyframes cue{to{top:46px}}
 .recycle{position:relative;margin-top:calc(-13.1vw - 6px);padding-bottom:calc(7vw + 64px);clip-path:polygon(72% 0,100% 0,100% calc(100% - 5.625vw),91% calc(100% - 5vw),71% 100%,43% 100%,20% calc(100% - 6.875vw),0 100%,0 0,31% 0);color:#fff;z-index:4}
 .recycle .rbg{position:absolute;inset:0;background:url(/img/bg-p2-m.jpg) center/cover}
