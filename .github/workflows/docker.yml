@@ -64,7 +64,7 @@ jobs:
         run: |
           for i in $(seq 1 90); do
             a=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3002/api/health) || a=000
-            w=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:5173/) || w=000
+            w=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:5177/) || w=000
             [ "$a" = "200" ] && [ "$w" = "200" ] && echo "API 與 Vite 已啟動（第 $i 次檢查）" && exit 0
             sleep 5
           done
@@ -73,8 +73,8 @@ jobs:
       - name: 檢查 Vite 代理 API
         run: |
           set -e
-          curl -sf http://localhost:5173/ | grep -q '/src/main' && echo "✓ Vite 開發伺服器"
-          curl -sf http://localhost:5173/api/health | grep -q '"ok":true' && echo "✓ /api 轉到後端容器"
+          curl -sf http://localhost:5177/ | grep -q '/src/main' && echo "✓ Vite 開發伺服器"
+          curl -sf http://localhost:5177/api/health | grep -q '"ok":true' && echo "✓ /api 轉到後端容器"
 
       - name: 改檔後 API 自動重啟（nodemon）
         run: |
