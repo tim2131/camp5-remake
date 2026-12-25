@@ -18,7 +18,7 @@ const W = (process.env.WIDTHS || "1920,1440,1280,1024,900,768,600,390,360").spli
   const email = await p.inputValue("input[type=email]").catch(() => "");
   console.log("autofill:", email);
   await p.click(".auth form button[type=submit]");
-  await p.waitForURL(/\/admin/, { timeout: 10000 });
+  await p.waitForURL(/\/admin$/, { timeout: 15000 }); // 結尾的 $：不要把 /adminlogin 當成已經登入
   const issues = [];
   for (const w of W) {
     await p.setViewportSize({ width: w, height: 900 });
