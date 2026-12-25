@@ -3,7 +3,8 @@ import { fmt } from "../utils/format";
 import { Icon } from "./Icons";
 import { TestCardNote } from "./TestCard";
 
-const METHODS = [["信用卡", "綠界科技 ECPay（測試環境）"], ["ATM 轉帳", "示範畫面，不產生真帳號"], ["行動支付", "示範畫面，不會跳轉"]];
+// 說明拆成短句：放不下時整句換行，不會從字中間斷開
+const METHODS = [["信用卡", ["綠界科技 ECPay", "（測試環境）"]], ["ATM 轉帳", ["示範畫面，", "不產生真帳號"]], ["行動支付", ["示範畫面，", "不會跳轉"]]];
 
 export default function PayForm({ value, onChange, total }) {
   return (
@@ -11,7 +12,7 @@ export default function PayForm({ value, onChange, total }) {
       <div className="pm three" role="radiogroup">
         {METHODS.map(([m, d]) => (
           <button type="button" key={m} role="radio" aria-checked={value === m} className={value === m ? "on" : ""} onClick={() => onChange(m)}>
-            <span className={"ck rd" + (value === m ? " on" : "")}><i></i></span><span><b>{m}</b><small>{d}</small></span>
+            <span className={"ck rd" + (value === m ? " on" : "")}><i></i></span><span><b>{m}</b><small>{d.map((t) => <span key={t}>{t}</span>)}</small></span>
           </button>
         ))}
       </div>

@@ -34,7 +34,7 @@ export function MemberLayout() {
   return (
     <div className="wrap"><div className="mc">
       <aside className="mside">
-        <div className="me"><span className="ava">{member.name.slice(-1)}</span><div><b>{member.name}</b><small>{me ? me.level : "森友"}・{member.user_name}</small></div><div className="pts">森活點數 <b>{points ?? me?.point ?? "—"}</b></div></div>
+        <div className="me"><span className="ava">{member.name.slice(-1)}</span><div><b>{member.name}</b><small><span>{me ? me.level : "森友"}</span><i className="dot">・</i><span>{member.user_name}</span></small></div><div className="pts">森活點數 <b>{points ?? me?.point ?? "—"}</b></div></div>
         <nav aria-label="會員中心">{MNAV.map(([to, t, ic]) => <button type="button" key={to} className={cur === to ? "on" : ""} onClick={() => nav(to)} aria-current={cur === to ? "page" : undefined}><Icon n={ic} />{t}</button>)}</nav>
         <button type="button" className="lo" onClick={out}><Icon n="out" w={16} />登出</button>
       </aside>
@@ -358,7 +358,7 @@ export function Coupons() {
   };
   return (
     <div data-rv="up">
-      <div className="mh2"><h2>優惠券</h2><form className="promo" style={{ margin: 0 }} onSubmit={claim}><input className="form-control inp" placeholder="例如 GREENCAMP" style={{ width: 210 }} value={code} maxLength={30} onChange={(e) => setCode(e.target.value.toUpperCase())} aria-label="優惠代碼" /><button className="btn btn-p btn-sm" type="submit"><span>領取</span></button></form></div>
+      <div className="mh2 cpn"><h2>優惠券</h2><form className="promo" style={{ margin: 0 }} onSubmit={claim}><input className="form-control inp" placeholder="例如 GREENCAMP" style={{ width: 210 }} value={code} maxLength={30} onChange={(e) => setCode(e.target.value.toUpperCase())} aria-label="優惠代碼" /><button className="btn btn-p btn-sm" type="submit"><span>領取</span></button></form></div>
       {!list ? <Loading /> : <CouponList list={list} nav={nav} />}
     </div>
   );
@@ -376,7 +376,7 @@ function CouponList({ list, nav }) {
         <div className={"coupon" + (c.used || c.expired ? " used" : "")} key={c.code}>
           <div className="cv"><small>NT$</small><b>{c.off}</b><small>{c.min ? "滿 " + c.min : "無門檻"}</small></div>
           <div className="cb" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
-            <div><h4>{c.name}</h4><p>代碼 {c.code}・適用：{c.use}</p><p>使用期限至 {c.exp}</p></div>
+            <div><h4>{c.name}</h4><p><span>代碼 {c.code}</span><i className="dot">・</i><span>適用：{c.use}</span></p><p><i className="lg">使用</i>期限至 {c.exp}</p></div>
             {c.used ? <span className="st-b done">已使用</span> : c.expired ? <span className="st-b off">已過期</span> : <button type="button" className="btn btn-o btn-sm" onClick={() => nav(c.use === "訂營" ? "/camplist" : "/products")}>去使用</button>}
           </div>
         </div>))}</div><RecordFoot d={pd} set={setP} /></>}

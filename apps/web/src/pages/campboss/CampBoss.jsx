@@ -33,7 +33,7 @@ export function OwnerLayout() {
   return (
     <div className="wrap"><div className="mc">
       <aside className="mside oside" style={{ background: "#E3E1D3" }}>
-        <div className="me"><span className="ava">{campmember.name.slice(0, 1)}</span><div><b>{campmember.name}</b><small>營主・{campmember.company_name}</small></div><div className="pts">待審核 <b>{d ? d.kpi.pendingRecycle : "—"}</b></div></div>
+        <div className="me"><span className="ava">{campmember.name.slice(0, 1)}</span><div><b>{campmember.name}</b><small><span>營主</span><i className="dot">・</i><span>{campmember.company_name}</span></small></div><div className="pts">待審核 <b>{d ? d.kpi.pendingRecycle : "—"}</b></div></div>
         <nav aria-label="營主中心">{ONAV.map(([to, t, ic]) => <button type="button" key={to} className={cur === to ? "on" : ""} onClick={() => nav(to)} aria-current={cur === to ? "page" : undefined}><Icon n={ic} />{t}</button>)}</nav>
         <button type="button" className="lo" onClick={out}><Icon n="out" w={16} />登出</button>
       </aside>
