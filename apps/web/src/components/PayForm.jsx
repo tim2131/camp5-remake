@@ -3,7 +3,7 @@ import { fmt } from "../utils/format";
 import { Icon } from "./Icons";
 import { TestCardNote } from "./TestCard";
 
-const METHODS = [["信用卡", "綠界科技 ECPay（測試環境）"], ["ATM 轉帳", "示範畫面，不會產生真的帳號"], ["行動支付", "示範畫面，不會跳轉付款"]];
+const METHODS = [["信用卡", "綠界科技 ECPay（測試環境）"], ["ATM 轉帳", "示範畫面，不產生真帳號"], ["行動支付", "示範畫面，不會跳轉"]];
 
 export default function PayForm({ value, onChange, total }) {
   return (

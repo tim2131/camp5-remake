@@ -451,7 +451,7 @@ export function OwnerOrder() {
   const reject = () => ui.modal(<RejectBox no={o.no} onDone={() => nav("/campboss/orders", { state: { tab: 3 } })} />);
   return (
     <div data-rv="up">
-      <div className="mh2"><h2><Back to="/campboss/orders" />訂單 {o.no}</h2><StB s={o.st} /></div>
+      <div className="mh2"><h2><Back to="/campboss/orders" />訂單 <span className="ono">{o.no}</span></h2><StB s={o.st} /></div>
       <div className="panel"><h3>訂位資料</h3><dl className="kv"><dt>旅客</dt><dd>{o.guest}・{o.phone}{o.contactEmail ? `・${o.contactEmail}` : ""}{o.isMember ? "（會員）" : ""}</dd><dt>營地</dt><dd>{o.campName}</dd><dt>入住期間</dt><dd>{slash(o.inD)} – {slash(o.outD)}</dd><dt>帳型</dt><dd>{o.tents}</dd>
         {o.acts?.length > 0 && <><dt>加購</dt><dd>{o.acts.map((a) => `${a.name} × ${a.qty}`).join("、")}</dd></>}<dt>人數</dt><dd>{o.people} 人</dd><dt>金額</dt><dd>{fmt(o.total)}（{o.pay}・已付款）</dd></dl>
         <p className="sub" style={{ fontSize: 12, marginTop: 10 }}>為保護旅客隱私，姓名與電話會部分遮蔽。</p></div>

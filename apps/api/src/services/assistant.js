@@ -116,7 +116,7 @@ const SITE = `森活營家：環保露營訂位平台（作品集示範網站）
 - 商品：7 天鑑賞期；用點數兌換的商品退貨時點數退回。
 - 帳號：會員、營主、管理者三種身分，登入頁已填好示範帳號，按「登入」即可。營主可以上架營地、看訂位、審核回收；管理者可以審核營地、管理商品與點數。
 - 每位訪客有自己的一份示範資料，24 小時後自動清除。
-網站頁面（回答時可以提到）：營地一覽 /camplist、商城 /products、活動 /acts、購物車 /p_orders/cart、會員中心 /member、我的點數 /member/points、我的訂位 /member/bookings、優惠券 /member/coupons、登入 /login、營主登入 /camplogin、聯絡我們 /contact、服務條款 /terms。`;
+網站頁面（回答時可以提到）：營地一覽 /camplist、商城 /products、活動 /acts、購物車 /p_orders/cart、會員中心 /member、我的點數 /member/points、訂位紀錄 /member/bookings、優惠券 /member/coupons、登入 /login、營主登入 /camplogin、聯絡我們 /contact、服務條款 /terms。`;
 
 function systemPrompt(loggedIn = false) {
   const t = new Date(Date.now() + 8 * 3600e3);
@@ -265,13 +265,13 @@ const pick = (q, list) => list.find((x) => q.toLowerCase().includes(x.toLowerCas
 const nt = (n) => "NT$" + Number(n).toLocaleString("en-US");
 
 const FAQ = [
-  [/取消|退訂|退款|改期/, "住宿日前 1 天取消，扣訂金 80%；當日取消或未到，沒收 100%。可以在「會員中心 › 我的訂位」查看訂單。", [["/member/bookings", "我的訂位"], ["/terms", "服務條款"]]],
+  [/取消|退訂|退款|改期/, "住宿日前 1 天取消，扣訂金 80%；當日取消或未到，沒收 100%。可以在「會員中心 › 訂位紀錄」查看訂單。", [["/member/bookings", "訂位紀錄"], ["/terms", "服務條款"]]],
   [/怎麼(賺|拿|得到)|點數.*(來|賺)|賺點/, "點數怎麼來：退房交回收物，營主審核後給 5～30 點；寫評價每則 2 點；新會員註冊送 15 點；參加標示「參加贈○點」的活動也會送。", [["/member/points", "我的點數"]]],
   [/回收|寶特瓶|鋁罐|紙類/, "寶特瓶、鋁罐沖洗後壓扁，紙類綁好，退房時交給營主就可以。營主審核後會直接把 5～30 點記進你的點數紀錄。", [["/member/points", "我的點數"]]],
   [/付款|刷卡|信用卡|綠界|扣款/, "付款用綠界的測試環境，頁面上有測試卡號，不會真的扣款。送出訂單後會先是「待付款」，付款成功才會變成已付款。", []],
   [/登入|帳號|密碼|註冊/, "登入頁已經填好示範帳號，直接按「登入」就可以。上方可以切換會員、營主、管理者三種身分。", [["/login", "會員登入"], ["/camplogin", "營主登入"]]],
   [/營主|上架|後台/, "營主可以上架營地、看訂位行事曆、審核回收物並發點數。登入頁切換成營主身分就能試用。", [["/camplogin", "營主登入"]]],
-  [/優惠券|折價|折扣碼|代碼/, "優惠券在「會員中心 › 優惠券」，結帳時輸入代碼就能折抵。", [["/member/coupons", "我的優惠券"]]],
+  [/優惠券|折價|折扣碼|代碼/, "優惠券在「會員中心 › 優惠券」，結帳時輸入代碼就能折抵。", [["/member/coupons", "優惠券"]]],
   [/活動|體驗|手作/, "活動頁有各營地的加購活動，有些活動參加就送點數，可以在訂位時一起加購。", [["/acts", "看活動"]]],
   [/寵物|狗|貓|毛孩/, null, []], // 交給營地搜尋
 ];
@@ -330,7 +330,7 @@ async function ruleAnswer(ctx, q) {
 }
 
 /* ---------------------------------------------------------------- 對外 */
-const LABEL = { "/camplist": "營地一覽", "/products": "商城", "/acts": "活動頁", "/member": "會員中心", "/member/points": "我的點數", "/member/bookings": "我的訂位", "/member/coupons": "我的優惠券", "/member/orders": "我的訂單", "/member/fav": "我的收藏", "/login": "會員登入", "/camplogin": "營主登入", "/contact": "聯絡我們", "/terms": "服務條款", "/p_orders/cart": "購物車" };
+const LABEL = { "/camplist": "營地一覽", "/products": "商城", "/acts": "活動頁", "/member": "會員中心", "/member/points": "我的點數", "/member/bookings": "訂位紀錄", "/member/coupons": "優惠券", "/member/orders": "購買紀錄", "/member/fav": "我的最愛", "/login": "會員登入", "/camplogin": "營主登入", "/contact": "聯絡我們", "/terms": "服務條款", "/p_orders/cart": "購物車" };
 function linksFrom(ctx, text, extra = []) {
   const out = [...extra];
   const seen = new Set(out.map((l) => l.to));

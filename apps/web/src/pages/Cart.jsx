@@ -43,8 +43,8 @@ function CartSum({ k }) {
   );
 }
 
-function CartFav({ pid }) {
-  const fav = useFav("product", pid, false);
+function CartFav({ pid, init }) {
+  const fav = useFav("product", pid, init);
   return <Heart on={fav.on} onClick={fav.toggle} />;
 }
 
@@ -96,7 +96,7 @@ export default function ShoppingCart() {
               <div><Link className="cn" to={`/products/${it.pid}`}>{it.name}</Link><p className="cs">SKU：ECO-{String(it.pid).padStart(3, "0")}</p><p className="cs">Color：{it.color}{it.size ? `・${it.size}` : ""}</p></div>
               <div className="q2"><Qty min={1} max={Math.min(9, it.stock || 9)} value={it.qty} onChange={(n) => patch(it, { qty: n })} /></div>
               <p className="cp">{it.redeem ? <>NT$ {(it.price * (it.qty - 1)).toLocaleString()}<br /><s style={{ color: "var(--ink3)", fontSize: 14 }}>NT${(it.price * it.qty).toLocaleString()}</s></> : `NT$ ${(it.price * it.qty).toLocaleString()}`}</p>
-              <div className="ops"><button type="button" className="btn btn-o btn-xs" onClick={() => remove(it)}>移除</button><CartFav pid={it.pid} /></div>
+              <div className="ops"><button type="button" className="btn btn-o btn-xs" onClick={() => remove(it)}>移除</button><CartFav pid={it.pid} init={it.isFav} /></div>
             </div>
             <div className="cred">{it.redeem
               ? <>您使用 {it.pts} 點兌換其中 1 件 <button type="button" className="btn btn-o btn-xs" onClick={() => patch(it, { redeem: false })}>取消</button></>

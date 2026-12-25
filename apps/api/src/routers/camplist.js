@@ -69,18 +69,20 @@ router.get("/home", async (req, res) => {
   });
 });
 
-// 搜尋：營地＋商品
+// 搜尋：營地（名稱、地址、縣市、環境、主題、帳型、寵物友善）＋商品；熱門搜尋的每個關鍵字都要有結果
 router.get("/search", async (req, res) => {
   const sbx = req.sandbox.id, mid = memberId(req);
   const q = String(req.query.q || "").trim().slice(0, 30);
   if (!q) return res.json({ q, camps: [], products: [] });
   const like = `%${q}%`;
   const [camps] = await connection.query(
-    `SELECT ${CAMP_FIELDS} ${CAMP_JOINS} WHERE c.valid=1 AND ${VISIBLE} AND (c.camp_name LIKE ? OR c.camp_add LIKE ? OR cc.camp_county LIKE ? OR ce.camp_item LIKE ? OR c.camp_intro LIKE ?) LIMIT 12`,
-    [...fieldParams(sbx, mid), sbx, sbx, like, like, like, like, like],
+    `SELECT ${CAMP_FIELDS} ${CAMP_JOINS} WHERE c.valid=1 AND ${VISIBLE} AND (c.camp_name LIKE ? OR c.camp_add LIKE ? OR cc.camp_county LIKE ? OR ce.camp_item LIKE ? OR c.camp_intro LIKE ? OR c.theme LIKE ? OR (c.pet=1 AND '寵物友善' LIKE ?)
+       OR EXISTS (SELECT 1 FROM tent st JOIN tent_cate1 sc ON sc.id=st.tentcate_id WHERE st.camp_id=c.Cid AND st.valid=1 AND sc.tent_item LIKE ?))
+     ORDER BY c.camp_tag=2 DESC, COALESCE(c.base_cid, c.Cid) LIMIT 12`,
+    [...fieldParams(sbx, mid), sbx, sbx, like, like, like, like, like, like, like, like],
   );
   const [products] = await connection.query(
-    `SELECT ${PRODUCT_FIELDS} WHERE p.valid=1 AND ${PVIS} AND (p.product_name LIKE ? OR pc.name LIKE ? OR p.product_intro LIKE ?) LIMIT 12`,
+    `SELECT ${PRODUCT_FIELDS} WHERE p.valid=1 AND ${PVIS} AND (p.product_name LIKE ? OR pc.name LIKE ? OR p.product_intro LIKE ?) ORDER BY p.product_tag=2 DESC, COALESCE(p.base_pid, p.Pid) LIMIT 12`,
     [...productParams(sbx, mid), sbx, sbx, like, like, like],
   );
   res.json({ q, camps: camps.map(shapeCamp), products: products.map(shapeProduct) });

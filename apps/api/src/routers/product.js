@@ -91,9 +91,10 @@ async function cartItems(uid) {
   const [rows] = await connection.execute(
     `SELECT c.id, c.product_id AS pid, c.color, c.size, c.quantity AS qty, c.redeem, p.product_name AS name, p.product_price AS price,
             p.product_price_old AS old, p.product_point AS pts, p.product_stock AS stock,
-            COALESCE((SELECT img FROM product_color WHERE product_id=p.Pid AND color=c.color LIMIT 1), (SELECT img FROM product_color WHERE product_id=p.Pid ORDER BY sort LIMIT 1)) AS img
+            COALESCE((SELECT img FROM product_color WHERE product_id=p.Pid AND color=c.color LIMIT 1), (SELECT img FROM product_color WHERE product_id=p.Pid ORDER BY sort LIMIT 1)) AS img,
+            EXISTS (SELECT 1 FROM product_fav f WHERE f.product_id=c.product_id AND f.user_id=c.user_id) AS isFav
      FROM cart c JOIN product p ON p.Pid=c.product_id WHERE c.user_id=? AND p.valid=1 ORDER BY c.id`, [uid]);
-  return rows.map((r) => ({ ...r, redeem: !!r.redeem }));
+  return rows.map((r) => ({ ...r, redeem: !!r.redeem, isFav: !!Number(r.isFav) }));
 }
 
 /** 購物車金額：每一列勾選「用點數兌換」時，其中一件改用點數；滿 NT$1,000 免運 */

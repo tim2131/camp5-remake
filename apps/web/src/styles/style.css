@@ -1468,3 +1468,14 @@ select.inp{padding-right:24px;text-overflow:ellipsis}
 .mh2{gap:12px}
 .mh2 h3{flex:none;white-space:nowrap}
 .mh2 h3 + *{min-width:0}
+
+/* 訂單明細標題：訂單編號不拆成兩行 */
+.mh2 h2 .ono{white-space:nowrap;letter-spacing:.06em}
+.mh2 h2{flex:none}
+.mh2 h2 + *{min-width:0}
+
+/* 短字不拆成兩行：商品頁的配送說明、訂單進度、後台營地名稱 */
+.ship{flex-wrap:wrap;gap:8px 20px}
+.ship span{white-space:nowrap}
+.atable td[data-label="營地"] div>span:first-child{white-space:nowrap}
+@media (max-width:480px){.flowst{gap:4px!important;font-size:12px!important;letter-spacing:0;white-space:nowrap}}

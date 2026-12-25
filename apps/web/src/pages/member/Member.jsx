@@ -178,7 +178,7 @@ export function Bookings() {
 }
 
 const Flow = ({ steps, done }) => (
-  <div style={{ display: "grid", gridTemplateColumns: `repeat(${steps.length},1fr)`, gap: 10, textAlign: "center", fontSize: 13 }}>
+  <div className="flowst" style={{ display: "grid", gridTemplateColumns: `repeat(${steps.length},1fr)`, gap: 10, textAlign: "center", fontSize: 13 }}>
     {steps.map((s, i) => <div key={s}><div style={{ width: 34, height: 34, borderRadius: "50%", margin: "0 auto 6px", display: "grid", placeItems: "center", background: i < done ? "var(--dg)" : "var(--be)", color: i < done ? "#fff" : "var(--ink3)" }}>{i < done ? <Icon n="check" w={16} /> : i + 1}</div>{s}</div>)}
   </div>
 );
@@ -358,7 +358,7 @@ export function Coupons() {
   };
   return (
     <div data-rv="up">
-      <div className="mh2"><h2>優惠券</h2><form className="promo" style={{ margin: 0 }} onSubmit={claim}><input className="form-control inp" placeholder="輸入代碼，例如 GREENCAMP" style={{ width: 210 }} value={code} maxLength={30} onChange={(e) => setCode(e.target.value.toUpperCase())} aria-label="優惠代碼" /><button className="btn btn-p btn-sm" type="submit"><span>領取</span></button></form></div>
+      <div className="mh2"><h2>優惠券</h2><form className="promo" style={{ margin: 0 }} onSubmit={claim}><input className="form-control inp" placeholder="例如 GREENCAMP" style={{ width: 210 }} value={code} maxLength={30} onChange={(e) => setCode(e.target.value.toUpperCase())} aria-label="優惠代碼" /><button className="btn btn-p btn-sm" type="submit"><span>領取</span></button></form></div>
       {!list ? <Loading /> : <CouponList list={list} nav={nav} />}
     </div>
   );

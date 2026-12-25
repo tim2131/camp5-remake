@@ -475,7 +475,7 @@ export function AdminOwners() {
       <Head title="營主管理" sub="合作營主與他們的營地（新註冊的營主會出現在這裡）" />
       <div className="acard2">
         <Tabs items={OW} value={q.st} onChange={(v) => setQ({ st: v })} counts={list && countBy(base, OW, stOk)} />
-        <div className="afilters"><Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋營主、公司、Email、營地名稱" /></div>
+        <div className="afilters"><Search value={q.q} onChange={(v) => setQ({ q: v })} ph="搜尋營主、公司、營地" /></div>
         {list && <Found n={rows.length} total={list.length} onClear={() => setQ({ st: "", q: "" })} />}
         {!list ? <Loading h={200} /> : !rows.length ? <Empty /> : (
           <div className="atw"><table className="table atable cards">
