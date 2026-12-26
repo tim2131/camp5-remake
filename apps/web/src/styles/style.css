@@ -15,7 +15,7 @@
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--iv);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
+body{text-wrap:pretty;/* 段落最後一行不要只剩一個字 */margin:0;background:var(--iv);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.7;-webkit-font-smoothing:antialiased}
 img{display:block;max-width:100%}
 /* Bootstrap Reboot 把圖示改成垂直置中；網站的圖示位置是照預設基線排的，維持原樣 */
 img,svg{vertical-align:baseline}
