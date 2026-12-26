@@ -1,0 +1,133 @@
+/* 色票：全站用到的顏色都在這裡，樣式檔只寫 var(--…)。命名：色系-深淺（000 最淺、999 最深），-aNN 是透明度百分比 */
+:root {
+  /* 白 */
+  --c-white: #FFFFFF;
+  --c-white-a07: rgba(255, 255, 255, 0.07);
+  --c-white-a08: rgba(255, 255, 255, 0.08);
+  --c-white-a10: rgba(255, 255, 255, 0.1);
+  --c-white-a15: rgba(255, 255, 255, 0.15);
+  --c-white-a20: rgba(255, 255, 255, 0.2);
+  --c-white-a45: rgba(255, 255, 255, 0.45);
+  --c-white-a50: rgba(255, 255, 255, 0.5);
+  --c-white-a60: rgba(255, 255, 255, 0.6);
+  --c-white-a70: rgba(255, 255, 255, 0.7);
+  --c-white-a75: rgba(255, 255, 255, 0.75);
+  --c-white-a80: rgba(255, 255, 255, 0.8);
+  /* 黑 */
+  --c-black-a03: rgba(0, 0, 0, 0.03);
+  --c-black-a08: rgba(0, 0, 0, 0.08);
+  --c-black-a12: rgba(0, 0, 0, 0.12);
+  --c-black-a15: rgba(0, 0, 0, 0.15);
+  --c-black-a18: rgba(0, 0, 0, 0.18);
+  --c-black-a25: rgba(0, 0, 0, 0.25);
+  --c-black-a35: rgba(0, 0, 0, 0.35);
+  --c-black-a40: rgba(0, 0, 0, 0.4);
+  --c-black-a50: rgba(0, 0, 0, 0.5);
+  /* 灰階 */
+  --c-gray-020: #FCFBF8;
+  --c-gray-025-a85: rgba(252, 249, 245, 0.85);
+  --c-gray-025-a90: rgba(252, 249, 245, 0.9);
+  --c-gray-025-a92: rgba(252, 249, 245, 0.92);
+  --c-gray-025-a96: rgba(252, 249, 245, 0.96);
+  --c-gray-025-a98: rgba(252, 249, 245, 0.98);
+  --c-gray-031: #FBF9F3;
+  --c-gray-033: #FBF8F2;
+  --c-gray-033-2: #FAF8F3;
+  --c-gray-067: #EEF2EA;
+  --c-gray-094: #E2E4EC;
+  --c-gray-133: #DCE1D9;
+  --c-gray-200: #CCCCCC;
+  --c-gray-267: #BBBBBB;
+  --c-gray-773: #3A3A3A;
+  --c-gray-937-a92: rgba(20, 20, 12, 0.92);
+  --c-gray-941-a25: rgba(20, 20, 10, 0.25);
+  --c-gray-941-a45: rgba(20, 20, 10, 0.45);
+  --c-gray-941-a50: rgba(20, 20, 10, 0.5);
+  --c-gray-941-a55: rgba(20, 20, 10, 0.55);
+  --c-gray-941-a60: rgba(20, 20, 10, 0.6);
+  /* 紅 */
+  --c-red-088: #F6E1DB;
+  --c-red-461: #C9604A;
+  --c-red-563: #B4462B;
+  --c-red-627: #9C3C22;
+  /* 橘 */
+  --c-orange-049: #FBEFEA;
+  --c-orange-055: #FBEDE7;
+  --c-orange-073: #FBE9DE;
+  --c-orange-088: #FBE3D6;
+  --c-orange-196: #E6C2B4;
+  --c-orange-531-a25: rgba(193, 95, 46, 0.25);
+  --c-orange-551: #A7643E;
+  --c-orange-551-a60: rgba(167, 100, 62, 0.6);
+  --c-orange-602: #A94F22;
+  --c-orange-608: #A9501F;
+  --c-orange-627: #9E4A20;
+  --c-orange-667: #8A3A20;
+  --c-orange-714: #7A3518;
+  /* 琥珀 */
+  --c-amber-041: #FBF7EE;
+  --c-amber-073: #F3F0E6;
+  --c-amber-082: #F0ECE4;
+  --c-amber-088: #EFEBE2;
+  --c-amber-096: #EEE9DF;
+  --c-amber-098: #EEE9DE;
+  --c-amber-106: #FFF1C9;
+  --c-amber-114: #EAE5DA;
+  --c-amber-116: #E9E3DA;
+  --c-amber-116-2: #EDE6D6;
+  --c-amber-163: #E7DCC4;
+  --c-amber-196: #D6D1C4;
+  --c-amber-702: #6A5A2E;
+  --c-amber-729: #8A6400;
+  --c-amber-824: #5A4100;
+  /* 黃 */
+  --c-yellow-069: #F3F1E8;
+  --c-yellow-120: #E9E6D8;
+  --c-yellow-257: #C9C6B2;
+  --c-yellow-290: #C2BFA8;
+  --c-yellow-431: #9C9886;
+  --c-yellow-624: #6B6855;
+  --c-yellow-663-a08: rgba(106, 104, 66, 0.08);
+  --c-yellow-663-a12: rgba(106, 104, 66, 0.12);
+  --c-yellow-663-a15: rgba(106, 104, 66, 0.15);
+  --c-yellow-663-a18: rgba(106, 104, 66, 0.18);
+  --c-yellow-663-a20: rgba(106, 104, 66, 0.2);
+  --c-yellow-663-a25: rgba(106, 104, 66, 0.25);
+  --c-yellow-741: #4A4A3A;
+  --c-yellow-755: #4F4D2E;
+  --c-yellow-824-a06: rgba(60, 58, 30, 0.06);
+  --c-yellow-824-a08: rgba(60, 58, 30, 0.08);
+  --c-yellow-824-a12: rgba(60, 58, 30, 0.12);
+  --c-yellow-878-a20: rgba(40, 38, 22, 0.2);
+  --c-yellow-878-a25: rgba(40, 38, 22, 0.25);
+  --c-yellow-878-a28: rgba(40, 38, 22, 0.28);
+  --c-yellow-878-a48: rgba(40, 38, 22, 0.48);
+  --c-yellow-882-a10: rgba(40, 38, 20, 0.1);
+  --c-yellow-882-a18: rgba(40, 38, 20, 0.18);
+  --c-yellow-882-a22: rgba(40, 36, 20, 0.22);
+  --c-yellow-882-a25: rgba(40, 38, 20, 0.25);
+  --c-yellow-882-a35: rgba(40, 38, 20, 0.35);
+  --c-yellow-882-a60: rgba(40, 38, 20, 0.6);
+  --c-yellow-906-a40: rgba(30, 28, 18, 0.4);
+  --c-yellow-910-a08: rgba(30, 30, 16, 0.08);
+  --c-yellow-910-a10: rgba(30, 30, 16, 0.1);
+  --c-yellow-910-a12: rgba(30, 30, 16, 0.12);
+  --c-yellow-910-a18: rgba(30, 30, 16, 0.18);
+  --c-yellow-910-a42: rgba(30, 30, 16, 0.42);
+  --c-yellow-910-a55: rgba(30, 30, 16, 0.55);
+  --c-yellow-924-a12: rgba(25, 25, 14, 0.12);
+  --c-yellow-924-a55: rgba(25, 25, 14, 0.55);
+  /* 黃綠 */
+  --c-lime-104: #E6EADF;
+  --c-lime-218: #CAD9B6;
+  --c-lime-388: #9CAF89;
+  --c-lime-902-a05: rgba(30, 32, 18, 0.05);
+  --c-lime-902-a15: rgba(30, 32, 18, 0.15);
+  --c-lime-902-a45: rgba(30, 32, 18, 0.45);
+  --c-lime-902-a55: rgba(30, 32, 18, 0.55);
+  /* 綠 */
+  --c-green-106: #E3EBDD;
+  --c-green-655: #4E6B45;
+  /* 藍 */
+  --c-blue-676: #3F4766;
+}
