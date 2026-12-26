@@ -1,4 +1,5 @@
 // 樣式順序：Bootstrap（基礎）→ 後台 admin.css（隨 App 載入）→ 網站 style.css
+import "./styles/palette.css";
 import "./styles/bootstrap.scss";
 import React from "react";
 import ReactDOM from "react-dom/client";
